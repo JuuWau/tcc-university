@@ -14,6 +14,7 @@ use App\Http\Controllers\AppointmentConfirmationController;
 use App\Http\Controllers\AppointmentReportsController;
 use App\Http\Controllers\ClinicManagementController;
 use App\Http\Controllers\ClinicReportController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PatientsReportController;
 use App\Http\Controllers\PrePatientController;
 use App\Http\Controllers\ScheduleSlotController;
@@ -43,6 +44,14 @@ Route::get('/', function () {
 Route::get('initialPage', function () {
     return Inertia::render('InitialPage');
 })->middleware(['auth', 'verified'])->name('initialPage');
+
+Route::prefix('dashboard')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/admin/data', [DashboardController::class, 'admin'])->name('admin.data');
+    Route::get('/admin/appointments', [DashboardController::class, 'appointments'])->name('dashboard.admin.appointments');
+    Route::get('/admin/students', [DashboardController::class, 'students'])->name('dashboard.admin.students');
+    Route::get('/admin/patients', [DashboardController::class, 'patients'])->name('dashboard.admin.patients');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::get('/my-profile', [ProfileController::class, 'redirect'])
     ->middleware(['auth'])
