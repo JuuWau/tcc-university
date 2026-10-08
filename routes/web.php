@@ -51,6 +51,9 @@ Route::prefix('dashboard')->group(function () {
     Route::get('/admin/appointments', [DashboardController::class, 'appointments'])->name('dashboard.admin.appointments');
     Route::get('/admin/students', [DashboardController::class, 'students'])->name('dashboard.admin.students');
     Route::get('/admin/patients', [DashboardController::class, 'patients'])->name('dashboard.admin.patients');
+    Route::get('/receptionist/data', [DashboardController::class, 'receptionist'])->name('receptionist.data');
+    Route::get('/receptionist/appointments', [DashboardController::class, 'receptionistAppointments'])->name('dashboard.receptionist.appointments');
+    Route::patch('/receptionist/appointments/{appointment}/status', [DashboardController::class, 'updateAppointmentStatus'])->name('dashboard.receptionist.appointments.status');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::get('/my-profile', [ProfileController::class, 'redirect'])
@@ -136,6 +139,7 @@ Route::prefix('periods')->group(function () {
     Route::post('/', [PeriodsController::class, 'store'])->name('periods.store')->middleware('permission:periods.create');
     Route::put('/{period}', [PeriodsController::class, 'update'])->name('periods.update')->middleware('permission:periods.update');
     Route::delete('/{period}', [PeriodsController::class, 'destroy'])->name('periods.destroy')->middleware('permission:periods.delete');
+    Route::get('/options', [PeriodsController::class, 'options'])->name('periods.options');
 })->middleware(['auth', 'verified', 'permission:registrations.view']);
 
 Route::prefix('clinics')->group(function () {
