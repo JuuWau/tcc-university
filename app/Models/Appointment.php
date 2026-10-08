@@ -11,6 +11,7 @@ class Appointment extends Model
 
     public const STATUS_SCHEDULED = 'scheduled';
     public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_WAITING = 'waiting';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELED = 'canceled';
     public const STATUS_NO_SHOW = 'no_show';
@@ -21,6 +22,7 @@ class Appointment extends Model
         return [
             self::STATUS_SCHEDULED,
             self::STATUS_CONFIRMED,
+            self::STATUS_WAITING,
             self::STATUS_COMPLETED,
             self::STATUS_CANCELED,
             self::STATUS_NO_SHOW,
