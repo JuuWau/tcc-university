@@ -6,10 +6,13 @@ use App\Data\Dashboards\Admin\DashboardAppointmentsTableFiltersData;
 use App\Data\Dashboards\Admin\DashboardFiltersData;
 use App\Data\Dashboards\Admin\DashboardPatientsTableFiltersData;
 use App\Data\Dashboards\Admin\DashboardStudentsTableFiltersData;
+use App\Data\Dashboards\Receptionist\ReceptionistDashboardAppointmentsFiltersData;
+use App\Http\Requests\AppointmentStatusRequest;
 use App\Http\Requests\DashboardAppointmentsTableRequest;
 use App\Http\Requests\DashboardPatientsTableRequest;
 use App\Http\Requests\DashboardRequest;
 use App\Http\Requests\DashboardStudentsTableRequest;
+use App\Http\Requests\ReceptionistDashboardAppointmentsRequest;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,6 +20,9 @@ use App\Http\Resources\AdminDashboardResource;
 use App\Http\Resources\DashboardAppointmentsTableResource;
 use App\Http\Resources\DashboardPatientsTableResource;
 use App\Http\Resources\DashboardStudentsTableResource;
+use App\Http\Resources\ReceptionistDashboardAppointmentResource;
+use App\Http\Resources\ReceptionistDashboardResource;
+use App\Models\Appointment;
 
 class DashboardController extends Controller
 {
@@ -41,6 +47,13 @@ class DashboardController extends Controller
         return new AdminDashboardResource($dashboard);
     }
 
+    public function receptionist()
+    {
+        $dashboard = $this->dashboardService->receptionist();
+
+        return new ReceptionistDashboardResource($dashboard);
+    }
+
     public function appointments(DashboardAppointmentsTableRequest $request)
     {
         $appointments = $this->dashboardService->paginateAppointments(
@@ -59,12 +72,38 @@ class DashboardController extends Controller
         return DashboardStudentsTableResource::collection($students);
     }
 
-    public function patients(DashboardPatientsTableRequest $request) 
+    public function patients(DashboardPatientsTableRequest $request)
     {
         $patients = $this->dashboardService->paginatePatients(
             DashboardPatientsTableFiltersData::fromRequest($request)
         );
 
         return DashboardPatientsTableResource::collection($patients);
+    }
+
+    public function receptionistAppointments(ReceptionistDashboardAppointmentsRequest $request)
+    {
+        $appointments = $this->dashboardService->paginateReceptionistAppointments(
+            ReceptionistDashboardAppointmentsFiltersData::fromRequest($request)
+        );
+
+        return ReceptionistDashboardAppointmentResource::collection(
+            $appointments
+        );
+    }
+
+    public function updateAppointmentStatus(AppointmentStatusRequest $request, Appointment $appointment) 
+    {
+        $appointment = $this->dashboardService->updateAppointmentStatus(
+            $appointment,
+            $request->string('status')->toString()
+        );
+
+        return response()->json([
+            'data' => [
+                'id' => $appointment->id,
+                'status' => $appointment->status,
+            ],
+        ]);
     }
 }
