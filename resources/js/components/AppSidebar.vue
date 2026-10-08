@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { BarChart, Building2, Calendar, ClipboardList, GraduationCap, LayoutGrid, ListPlus, Stethoscope, User, Users, Timer, CalendarPlus, CalendarCog, CalendarCheck, Hospital, LogIn, Notebook, FileUser, BookUser, UsersRound, Layers, UserPlus, LayoutDashboard, ChartNoAxesCombined } from 'lucide-vue-next';
+import { BarChart, Building2, Calendar, ClipboardList, GraduationCap, LayoutGrid, ListPlus, Stethoscope, User, Users, Timer, CalendarPlus, CalendarCog, CalendarCheck, Hospital, LogIn, Notebook, FileUser, BookUser, UsersRound, Layers, UserPlus, ChartNoAxesCombined } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 import { computed } from 'vue';
 const { state, isMobile } = useSidebar();
@@ -24,8 +24,6 @@ const page = usePage();
 const permissions = computed(
     () => page.props.auth.permissions ?? []
 );
-
-
 
 const can = (permission: string) => {
     return permissions.value.includes(permission);
