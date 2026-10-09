@@ -31,3 +31,22 @@ export interface ReceptionistDashboardAppointmentsPagination {
         to: number | null;
     };
 }
+
+export interface ReceptionistDashboardStudent {
+    id: number
+    student: string
+    clinic: string
+    period: string | null
+    start_time: string
+    end_time: string
+    status: 'active' | 'canceled' | 'missed' | 'attended'
+}
+
+export interface ReceptionistDashboardStudentsFilters {
+    page: number
+    per_page: number
+    search?: string
+    clinic_id?: number
+    period_id?: number
+    status?: string
+}
