@@ -7,12 +7,15 @@ use App\Data\Dashboards\Admin\DashboardFiltersData;
 use App\Data\Dashboards\Admin\DashboardPatientsTableFiltersData;
 use App\Data\Dashboards\Admin\DashboardStudentsTableFiltersData;
 use App\Data\Dashboards\Receptionist\ReceptionistDashboardAppointmentsFiltersData;
+use App\Data\Dashboards\Receptionist\ReceptionistDashboardStudentsFiltersData;
 use App\Models\Appointment;
 use App\Models\Patient;
+use App\Models\ScheduleEnrollment;
 use App\Models\Student;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
@@ -577,6 +580,46 @@ class DashboardService
 
                 $appointment->update(['status' => $status,]);
                 return $appointment->refresh();
+        }
+
+        public function paginateReceptionistStudents(ReceptionistDashboardStudentsFiltersData $filters): LengthAwarePaginator
+        {
+                return ScheduleEnrollment::query()
+                        ->with([
+                                'student.person:id,name',
+                                'slot.clinic:id,name',
+                                'slot.period:id,academic_year,semester',
+                        ])
+                        ->withCount('appointments')
+                        ->whereHas('slot', function (Builder $query) use ($filters) {
+                                $query
+                                        ->where('university_id', $filters->universityId)
+                                        ->whereDate('date', today());
+
+                                if ($filters->clinicId) {
+                                        $query->where('clinic_id', $filters->clinicId);
+                                }
+
+                                if ($filters->periodId) {
+                                        $query->where('period_id', $filters->periodId);
+                                }
+                        })
+                        ->when($filters->status, function (Builder $query) use ($filters) {
+                                $query->where('status', $filters->status);
+                        })
+                        ->when($filters->search, function (Builder $query) use ($filters) {
+                                $query->whereHas('student.person', function (Builder $query) use ($filters) {
+                                        $query->where('name', 'ilike', "%{$filters->search}%");
+                                });
+                        })
+                        ->orderBy('schedule_slot_id')
+                        ->orderBy('student_id')
+                        ->paginate(
+                                $filters->perPage,
+                                ['*'],
+                                'page',
+                                $filters->page,
+                        );
         }
 
         private function resolvePeriod(string $period, ?string $startDate = null, ?string $endDate = null): array

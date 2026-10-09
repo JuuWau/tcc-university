@@ -7,12 +7,14 @@ use App\Data\Dashboards\Admin\DashboardFiltersData;
 use App\Data\Dashboards\Admin\DashboardPatientsTableFiltersData;
 use App\Data\Dashboards\Admin\DashboardStudentsTableFiltersData;
 use App\Data\Dashboards\Receptionist\ReceptionistDashboardAppointmentsFiltersData;
+use App\Data\Dashboards\Receptionist\ReceptionistDashboardStudentsFiltersData;
 use App\Http\Requests\AppointmentStatusRequest;
 use App\Http\Requests\DashboardAppointmentsTableRequest;
 use App\Http\Requests\DashboardPatientsTableRequest;
 use App\Http\Requests\DashboardRequest;
 use App\Http\Requests\DashboardStudentsTableRequest;
 use App\Http\Requests\ReceptionistDashboardAppointmentsRequest;
+use App\Http\Requests\ReceptionistDashboardStudentsRequest;
 use App\Services\DashboardService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,6 +24,7 @@ use App\Http\Resources\DashboardPatientsTableResource;
 use App\Http\Resources\DashboardStudentsTableResource;
 use App\Http\Resources\ReceptionistDashboardAppointmentResource;
 use App\Http\Resources\ReceptionistDashboardResource;
+use App\Http\Resources\ReceptionistDashboardStudentResource;
 use App\Models\Appointment;
 
 class DashboardController extends Controller
@@ -92,7 +95,7 @@ class DashboardController extends Controller
         );
     }
 
-    public function updateAppointmentStatus(AppointmentStatusRequest $request, Appointment $appointment) 
+    public function updateAppointmentStatus(AppointmentStatusRequest $request, Appointment $appointment)
     {
         $appointment = $this->dashboardService->updateAppointmentStatus(
             $appointment,
@@ -105,5 +108,14 @@ class DashboardController extends Controller
                 'status' => $appointment->status,
             ],
         ]);
+    }
+
+    public function receptionistStudents(ReceptionistDashboardStudentsRequest $request) 
+    {
+        $filters = ReceptionistDashboardStudentsFiltersData::fromRequest($request);
+
+        $students = $this->dashboardService->paginateReceptionistStudents($filters);
+
+        return ReceptionistDashboardStudentResource::collection($students);
     }
 }
