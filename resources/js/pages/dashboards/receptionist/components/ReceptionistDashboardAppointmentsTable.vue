@@ -269,16 +269,6 @@ onMounted(() => {
 
 <template>
     <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div class="mb-6 border-b border-gray-200 pb-4">
-            <h2 class="text-lg font-semibold text-gray-900">
-                Atendimentos de hoje
-            </h2>
-
-            <p class="text-sm text-gray-500">
-                Acompanhe os atendimentos agendados para hoje.
-            </p>
-        </div>
-
         <div
             class="ag-theme-alpine relative hidden md:block"
             style="height: 430px; width: 100%"
