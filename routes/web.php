@@ -54,6 +54,7 @@ Route::prefix('dashboard')->group(function () {
     Route::get('/receptionist/data', [DashboardController::class, 'receptionist'])->name('receptionist.data');
     Route::get('/receptionist/appointments', [DashboardController::class, 'receptionistAppointments'])->name('dashboard.receptionist.appointments');
     Route::patch('/receptionist/appointments/{appointment}/status', [DashboardController::class, 'updateAppointmentStatus'])->name('dashboard.receptionist.appointments.status');
+    Route::get('/receptionist/students', [DashboardController::class, 'receptionistStudents'])->name('dashboard.receptionist.students');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::get('/my-profile', [ProfileController::class, 'redirect'])
