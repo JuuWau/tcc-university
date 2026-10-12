@@ -25,10 +25,7 @@
                 />
 
                 <PatientSchedules
-                    v-if="
-                        activeTab === 'schedules' &&
-                        can('patients.personal-page.viewAppointments')
-                    "
+                    v-if="activeTab === 'schedules'"
                 />
 
                 <PatientActionLogs

@@ -13,8 +13,6 @@ export function useOpenClinicsSchedulesEnrollment() {
     const total = ref(0);
     const totalPages = ref(0);
 
-    const clinicsRef = computed(() => clinics.value);
-
     const fromTo = computed(() => {
         if (!total.value) {
             return '0';
@@ -92,7 +90,6 @@ export function useOpenClinicsSchedulesEnrollment() {
     return {
         loading,
         clinics,
-        clinicsRef,
         search,
         page,
         perPage,

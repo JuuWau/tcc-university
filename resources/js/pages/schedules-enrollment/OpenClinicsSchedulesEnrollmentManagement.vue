@@ -1,36 +1,14 @@
 <script setup lang="ts">
 import { useOpenClinicsSchedulesEnrollment } from '@/composables/clinics-student-enrollment/useOpenClinicsSchedulesEnrollment';
-import {
-    OpenClinicsManagementScheduleKey,
-    type OpenClinicScheduleRow,
-} from '@/keys/schedule-enrollment/openClinicsScheduleManagementKeys';
+import { OpenClinicsManagementScheduleKey } from '@/keys/schedule-enrollment/openClinicsScheduleManagementKeys';
 import AppLayout from '@/layouts/AppLayout.vue';
 import OpenClinicCard from '@/pages/schedules-enrollment/components/OpenClinicScheduleEnrollmentCard.vue';
 import { router } from '@inertiajs/vue3';
 import { Search } from 'lucide-vue-next';
-import { provide, ref, watch } from 'vue';
+import { provide } from 'vue';
 
-const props = defineProps<{
-    clinics: OpenClinicScheduleRow[];
-}>();
-
-const {
-    loading,
-    clinicsRef,
-    search,
-    page,
-    totalPages,
-    fromTo,
-    goToPage,
-} = useOpenClinicsSchedulesEnrollment();
-
-watch(
-    () => props.clinics,
-    (next) => {
-        clinicsRef.value = [...(next ?? [])];
-    },
-    { deep: true },
-);
+const { clinics, search, page, totalPages, fromTo, goToPage } =
+    useOpenClinicsSchedulesEnrollment();
 
 function goManageClinicSchedule(clinicId: number) {
     router.visit(`/schedule-enrollment/open-clinic/${clinicId}`, {
@@ -39,7 +17,7 @@ function goManageClinicSchedule(clinicId: number) {
 }
 
 provide(OpenClinicsManagementScheduleKey, {
-    clinics: clinicsRef,
+    clinics,
     goManageClinicSchedule,
 });
 </script>
@@ -58,26 +36,26 @@ provide(OpenClinicsManagementScheduleKey, {
                             Clínicas com agenda aberta
                         </h1>
                         <p class="text-sm text-gray-500">
-                            Visualize as clínicas que possuem dias abertos para o seu período e
-                            acompanhe a próxima disponibilidade.
+                            Visualize as clínicas que possuem dias abertos para
+                            o seu período e acompanhe a próxima disponibilidade.
                         </p>
                     </div>
                 </div>
                 <div class="relative w-full border-b border-gray-200 pb-4">
                     <Search
-                        class="pointer-events-none absolute left-3 bottom-6 h-4 w-4 -translate-y-1/2 text-gray-400"
+                        class="pointer-events-none absolute bottom-6 left-3 h-4 w-4 -translate-y-1/2 text-gray-400"
                     />
 
                     <input
                         v-model="search"
                         type="text"
                         placeholder="Buscar clínica..."
-                        class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-9 pr-3 text-sm transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 focus:outline-none"
+                        class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pr-3 pl-9 text-sm transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 focus:outline-none"
                     />
                 </div>
 
                 <div
-                    v-if="!clinicsRef.length"
+                    v-if="!clinics.length"
                     class="rounded border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600"
                 >
                     Nenhuma clínica com agenda aberta no momento.
@@ -88,7 +66,7 @@ provide(OpenClinicsManagementScheduleKey, {
                     class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <OpenClinicCard
-                        v-for="clinic in clinicsRef"
+                        v-for="clinic in clinics"
                         :key="clinic.clinic_id"
                         :clinic="clinic"
                     />
@@ -111,10 +89,7 @@ provide(OpenClinicsManagementScheduleKey, {
                             Anterior
                         </button>
 
-                        <template
-                            v-for="p in totalPages"
-                            :key="p"
-                        >
+                        <template v-for="p in totalPages" :key="p">
                             <button
                                 v-if="
                                     p === 1 ||
@@ -134,10 +109,7 @@ provide(OpenClinicsManagementScheduleKey, {
                             </button>
 
                             <span
-                                v-else-if="
-                                    p === page - 3 ||
-                                    p === page + 3
-                                "
+                                v-else-if="p === page - 3 || p === page + 3"
                                 class="px-1"
                             >
                                 …

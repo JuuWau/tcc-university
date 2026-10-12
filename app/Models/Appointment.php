@@ -9,6 +9,27 @@ class Appointment extends Model
 {
     use SoftDeletes;
 
+    public const STATUS_SCHEDULED = 'scheduled';
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_WAITING = 'waiting';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_CANCELED = 'canceled';
+    public const STATUS_NO_SHOW = 'no_show';
+    public const STATUS_RESCHEDULED = 'rescheduled';
+
+    public static function statuses(): array
+    {
+        return [
+            self::STATUS_SCHEDULED,
+            self::STATUS_CONFIRMED,
+            self::STATUS_WAITING,
+            self::STATUS_COMPLETED,
+            self::STATUS_CANCELED,
+            self::STATUS_NO_SHOW,
+            self::STATUS_RESCHEDULED,
+        ];
+    }
+
     protected $fillable = [
         'schedule_enrollment_id',
         'patient_id',

@@ -33,4 +33,9 @@ class ScheduleEnrollment extends Model
     {
         return $this->belongsTo(Student::class);
     }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class, 'schedule_enrollment_id');
+    }
 }

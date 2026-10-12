@@ -6,6 +6,7 @@ use App\Http\Requests\StorePeriodRequest;
 use App\Http\Requests\UpdatePeriodRequest;
 use App\Http\Requests\TablePeriodRequest;
 use App\Data\Periods\PeriodTableFiltersData;
+use App\Http\Resources\PeriodResource;
 use App\Http\Resources\PeriodTableResource;
 use App\Models\Period;
 use Illuminate\Http\Request;
@@ -107,5 +108,14 @@ class PeriodsController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    public function options()
+    {
+        $universityId = request()->user()?->university_id;
+
+        $periods = $this->periodService->all($universityId);
+
+        return PeriodResource::collection($periods);
     }
 }

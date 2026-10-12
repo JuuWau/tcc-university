@@ -14,6 +14,8 @@ const props = defineProps<{
         id: number;
         label: string;
     }[];
+    initialPeriodId?: number | null;
+    initialSlotId?: number | null;
 }>();
 
 const loading = ref(false);
@@ -22,8 +24,9 @@ const attendance = {
     clinic: ref(props.clinic),
     periods: ref(props.periods),
 
-    selectedPeriodId: ref<number | null>(null),
+    selectedPeriodId: ref<number | null>(props.initialPeriodId ?? null),
     selectedDate: ref<number | null>(null),
+    initialSlotId: ref<number | null>(props.initialSlotId ?? null),
 
     dates: ref([]),
     students: ref([]),

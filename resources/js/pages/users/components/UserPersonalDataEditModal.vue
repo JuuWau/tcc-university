@@ -7,6 +7,7 @@ import FormHeader from '@/components/form/FormHeader.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { UserTabContextKey } from '@/keys/users/userKeys';
 import { userPersonalDataEditSchema } from '@/schemas/user.schema';
+import { toDateInputValue } from '@/src/utils/formatters';
 import type { UserForTab } from '@/types/user/user';
 import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
@@ -139,13 +140,7 @@ function focusFirstError(field: string) {
 }
 
 function formatDateForInput(dateStr: string | null | undefined): string {
-    if (!dateStr) return '';
-
-    const d = new Date(dateStr);
-
-    if (Number.isNaN(d.getTime())) return '';
-
-    return d.toISOString().slice(0, 10);
+    return toDateInputValue(dateStr);
 }
 
 function populateForm() {

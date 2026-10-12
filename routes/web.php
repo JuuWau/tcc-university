@@ -1,24 +1,29 @@
 <?php
 
 use App\Http\Controllers\ActionLogsController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AppointmentConfirmationController;
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\AppointmentReportsController;
 use App\Http\Controllers\AttendanceController;
-use App\Http\Controllers\PatientController;
-use App\Http\Controllers\PeriodsController;
-use App\Http\Controllers\ProceduresController;
 use App\Http\Controllers\ClinicController;
+use App\Http\Controllers\ClinicManagementController;
 // use App\Http\Controllers\ConfirmAppointmentController;
 // use App\Http\Controllers\ScheduleAttendanceController;
-use App\Http\Controllers\ScheduleEnrollmentController;
-use App\Http\Controllers\AppointmentConfirmationController;
-use App\Http\Controllers\AppointmentReportsController;
-use App\Http\Controllers\ClinicManagementController;
 use App\Http\Controllers\ClinicReportController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientsReportController;
+use App\Http\Controllers\PeriodsController;
 use App\Http\Controllers\PrePatientController;
+use App\Http\Controllers\ProceduresController;
+use App\Http\Controllers\ProfessorDashboardController;
+use App\Http\Controllers\ReceptionistDashboardController;
+use App\Http\Controllers\ScheduleEnrollmentController;
 use App\Http\Controllers\ScheduleSlotController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\SpecialtiesController;
+use App\Http\Controllers\StudentDashboardController;
 use App\Http\Controllers\StudentsController;
 use App\Http\Controllers\StudentsPerformanceReportController;
 use App\Http\Controllers\StudentsReportController;
@@ -43,6 +48,22 @@ Route::get('/', function () {
 Route::get('initialPage', function () {
     return Inertia::render('InitialPage');
 })->middleware(['auth', 'verified'])->name('initialPage');
+
+Route::prefix('dashboard')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/admin/data', [AdminDashboardController::class, 'admin'])->name('admin.data');
+    Route::get('/admin/appointments', [AdminDashboardController::class, 'appointments'])->name('dashboard.admin.appointments');
+    Route::get('/admin/students', [AdminDashboardController::class, 'students'])->name('dashboard.admin.students');
+    Route::get('/admin/patients', [AdminDashboardController::class, 'patients'])->name('dashboard.admin.patients');
+    Route::get('/receptionist/data', [ReceptionistDashboardController::class, 'receptionist'])->name('receptionist.data');
+    Route::get('/receptionist/appointments', [ReceptionistDashboardController::class, 'receptionistAppointments'])->name('dashboard.receptionist.appointments');
+    Route::patch('/receptionist/appointments/{appointment}/status', [ReceptionistDashboardController::class, 'updateAppointmentStatus'])->name('dashboard.receptionist.appointments.status');
+    Route::get('/receptionist/students', [ReceptionistDashboardController::class, 'receptionistStudents'])->name('dashboard.receptionist.students');
+    Route::get('/student/data', [StudentDashboardController::class, 'student'])->name('dashboard.student.data');
+    Route::get('/student/appointments', [StudentDashboardController::class, 'appointments'])->name('dashboard.student.appointments');
+    Route::get('/student/patients', [StudentDashboardController::class, 'patients'])->name('dashboard.student.patients');
+    Route::get('/professor/data', [ProfessorDashboardController::class, 'professor'])->name('dashboard.professor.data');
+})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::get('/my-profile', [ProfileController::class, 'redirect'])
     ->middleware(['auth'])
@@ -127,6 +148,7 @@ Route::prefix('periods')->group(function () {
     Route::post('/', [PeriodsController::class, 'store'])->name('periods.store')->middleware('permission:periods.create');
     Route::put('/{period}', [PeriodsController::class, 'update'])->name('periods.update')->middleware('permission:periods.update');
     Route::delete('/{period}', [PeriodsController::class, 'destroy'])->name('periods.destroy')->middleware('permission:periods.delete');
+    Route::get('/options', [PeriodsController::class, 'options'])->name('periods.options');
 })->middleware(['auth', 'verified', 'permission:registrations.view']);
 
 Route::prefix('clinics')->group(function () {
@@ -184,11 +206,11 @@ Route::prefix('patient-calendar')->group(function () {
 Route::prefix('patients')->group(function () {
     Route::get('/', [PatientController::class, 'index'])->name('patients.index')->middleware('permission:patients.view');
     Route::get('/table', [PatientController::class, 'table'])->name('patients.table');
-    Route::post('/import', [PatientController::class, 'import'])->name('patients.import')->middleware('permission:patients.import');;
+    Route::post('/import', [PatientController::class, 'import'])->name('patients.import')->middleware('permission:patients.import');
     Route::get('/imports/{import}', [PatientController::class, 'importStatus'])->name('patients.import.status');
     Route::get('/{patient}', [PatientController::class, 'show'])->name('patients.show')->whereNumber('patient');
-    Route::post('/', [PatientController::class, 'store'])->name('patients.store')->middleware('permission:patients.create');;
-    Route::patch('/{patient}', [PatientController::class, 'update'])->name('patients.update')->middleware('permission:patients.update');;
+    Route::post('/', [PatientController::class, 'store'])->name('patients.store')->middleware('permission:patients.create');
+    Route::patch('/{patient}', [PatientController::class, 'update'])->name('patients.update')->middleware('permission:patients.update');
     Route::patch('/{patient}/student', [PatientController::class, 'updateStudent'])->name('patients.update.student');
     Route::patch('/{patient}/student-data', [PatientController::class, 'updateStudentData'])->name('patients.update.student-data')->middleware('permission:patients.personal-page.updatePersonalData');
     Route::delete('/deactivate/{patient}', [PatientController::class, 'deactivate'])->name('patients.deactivate')->middleware('permission:patients.deactivate');
@@ -214,8 +236,8 @@ Route::prefix('users')->group(function () {
     Route::post('/', [UsersController::class, 'store'])->name('users.store')->middleware('permission:users.create');
     Route::patch('/{user}', [UsersController::class, 'update'])->name('users.update')->middleware('permission:users.personal-page.updatePersonalData');
     Route::patch('/{user}/role', [UsersController::class, 'updateRole'])->name('users.update.role')->middleware('permission:users.personal-page.updateRole');
-    Route::post('/resend-invite/{user}', [UsersController::class, 'resendInvite'])->name('users.resend-invite')->middleware('permission:users.invite');;
-    Route::delete('/deactivate/{user}', [UsersController::class, 'deactivate'])->name('users.deactivate')->middleware('permission:users.deactivate');;
+    Route::post('/resend-invite/{user}', [UsersController::class, 'resendInvite'])->name('users.resend-invite')->middleware('permission:users.invite');
+    Route::delete('/deactivate/{user}', [UsersController::class, 'deactivate'])->name('users.deactivate')->middleware('permission:users.deactivate');
     Route::delete('/activate/{user}', [UsersController::class, 'activate'])->name('users.activate')->middleware('permission:users.personal-page.activate');
     Route::delete('/{user}', [UsersController::class, 'destroy'])->name('users.destroy')->middleware('permission:users.delete');
     Route::get('/logs', [ActionLogsController::class, 'index'])->name('action-logs.index')->middleware('permission:action-logs.view');
@@ -269,4 +291,4 @@ Route::prefix('pre-patients')->group(function () {
     Route::get('/options/{clinic}', [PrePatientController::class, 'availablePrePatients'])->name('pre-patients.availablePrePatients');
 });
 
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';

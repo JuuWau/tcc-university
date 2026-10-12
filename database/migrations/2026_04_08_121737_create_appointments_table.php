@@ -29,6 +29,7 @@ return new class extends Migration
             $table->dateTime('scheduled_start_at');
             $table->dateTime('scheduled_end_at');
             $table->enum('status', [
+                'waiting',
                 'scheduled',
                 'confirmed',
                 'completed',

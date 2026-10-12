@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue';
-import { PatientScheduleBookingContextKey } from '@/keys/patients/patientScheduleBookingKeys.js';
-import { PatientTabContextKey } from '@/keys/patients/patientKeys.js';
-import { usePatientScheduleBooking } from '@/composables/patient/usePatientScheduleBooking.js';
-import { usePatientSchedules } from '@/composables/patient/usePatientSchedules.js';
+import { PatientScheduleBookingContextKey } from '@/keys/patients/patientScheduleBookingKeys';
+import { PatientTabContextKey } from '@/keys/patients/patientKeys';
+import { usePatientScheduleBooking } from '@/composables/patient/usePatientScheduleBooking';
+import { usePatientSchedules } from '@/composables/patient/usePatientSchedules';
 import { inject, onMounted, provide, ref } from 'vue';
 
 import PatientScheduleSection from './components/PatientScheduleSection.vue';
@@ -16,7 +16,7 @@ import { usePage } from '@inertiajs/vue3';
 const page = usePage();
 
 const can = (permission: string) => {
-    return page.props.auth.permissions.includes(permission);
+    return page.props.auth.permissions?.includes(permission) ?? false;
 };
 
 const patientContext = inject(PatientTabContextKey);
@@ -28,8 +28,8 @@ if (!patientContext) {
 const patientId = patientContext.patient.value.id;
 const patientName = patientContext.patient.value.name;
 
-const upcomingOpen = ref(false);
-const completedOpen = ref(false);
+const upcomingOpen = ref(true);
+const completedOpen = ref(true);
 const bookingOpen = ref(false);
 
 const {
