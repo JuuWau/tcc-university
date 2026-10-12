@@ -4,24 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Data\Attendance\AttendanceClinicsTableFiltersData;
 use App\Http\Requests\AttendanceClinicsTableRequest;
+use App\Http\Requests\UpdateAttendanceRequest;
 use App\Http\Resources\AttendanceClinicResource;
 use App\Http\Resources\AttendanceDateResource;
 use App\Http\Resources\AttendanceStudentResource;
-use App\Http\Requests\UpdateAttendanceRequest;
 use App\Models\Clinic;
 use App\Models\ScheduleSlot;
+use App\Services\AttendanceService;
 use App\Services\ClinicService;
 use App\Services\PeriodService;
-use App\Services\AttendanceService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Http\JsonResponse;
 
 class AttendanceController extends Controller
 {
     use AuthorizesRequests;
-    
+
     public function __construct(
         protected AttendanceService $attendanceService,
         protected ClinicService $clinicService,
@@ -59,10 +59,16 @@ class AttendanceController extends Controller
                 $clinic,
                 $request->user()
             ),
+            'initialPeriodId' => $request->filled('period_id')
+                ? $request->integer('period_id')
+                : null,
+            'initialSlotId' => $request->filled('slot_id')
+                ? $request->integer('slot_id')
+                : null,
         ]);
     }
 
-    public function clinicAttendance(Request $request,Clinic $clinic) 
+    public function clinicAttendance(Request $request, Clinic $clinic)
     {
         $universityId = $request->user()?->university_id;
 
@@ -76,7 +82,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function getDates(Request $request,Clinic $clinic): JsonResponse 
+    public function getDates(Request $request, Clinic $clinic): JsonResponse
     {
         $periodId = $request->integer('period_id');
 
@@ -91,7 +97,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function getStudents(Request $request, ScheduleSlot $slot): JsonResponse 
+    public function getStudents(Request $request, ScheduleSlot $slot): JsonResponse
     {
         return response()->json([
             'students' => AttendanceStudentResource::collection(
@@ -100,7 +106,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function updateAttendance(UpdateAttendanceRequest $request, ScheduleSlot $slot): JsonResponse 
+    public function updateAttendance(UpdateAttendanceRequest $request, ScheduleSlot $slot): JsonResponse
     {
         $this->authorize('updateAttendance', $slot);
 
@@ -115,6 +121,7 @@ class AttendanceController extends Controller
             ]);
         } catch (Throwable $e) {
             report($e);
+
             return response()->json([
                 'message' => 'Erro ao salvar presença.',
             ], 422);
