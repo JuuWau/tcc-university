@@ -130,6 +130,7 @@ import { Button } from '@/components/ui/button';
 import { type StudentTabContext, StudentTabContextKey } from '@/keys/students/studentKeys';
 import { usePage } from '@inertiajs/vue3';
 import { Pencil } from 'lucide-vue-next';
+import { formatDateBr } from '@/src/utils/formatters';
 import { computed, inject } from 'vue';
 
 const page = usePage();
@@ -152,11 +153,8 @@ function openEditModal() {
 }
 
 const birthDate = computed(() => {
-    const d = student?.value?.person?.birth_date;
-    if (!d) return '—';
-    const date = new Date(d);
-    return Number.isNaN(date.getTime())
-        ? '—'
-        : date.toLocaleDateString('pt-BR');
+    const formatted = formatDateBr(student?.value?.person?.birth_date);
+
+    return formatted || '—';
 });
 </script>

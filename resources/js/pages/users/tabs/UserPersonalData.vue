@@ -139,6 +139,7 @@ import { Button } from '@/components/ui/button';
 import type { UserTabContext } from '@/keys/users/userKeys';
 import { UserTabContextKey } from '@/keys/users/userKeys';
 import { Pencil } from 'lucide-vue-next';
+import { formatDateBr } from '@/src/utils/formatters';
 import { computed, inject } from 'vue';
 
 const ctx = inject(UserTabContextKey) as UserTabContext | undefined;
@@ -156,11 +157,8 @@ function openEditModal() {
 }
 
 const birthDate = computed(() => {
-    const d = user?.value?.person?.birth_date;
-    if (!d) return '—';
-    const date = new Date(d);
-    return Number.isNaN(date.getTime())
-        ? '—'
-        : date.toLocaleDateString('pt-BR');
+    const formatted = formatDateBr(user?.value?.person?.birth_date);
+
+    return formatted || '—';
 });
 </script>

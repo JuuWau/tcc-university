@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { PatientForTab } from '@/types/patient/patient';
-import { formatDateBr } from '@/src/utils/formatters';
+import { daysSince, formatDateBr } from '@/src/utils/formatters';
 import { FilePlus, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps<{
@@ -49,15 +49,11 @@ const enrolledTimeLabel = computed(() => {
 		return '—';
 	}
 
-	const startDate = new Date(date);
-	const today = new Date();
+	const days = daysSince(date);
 
-	const diff =
-		today.getTime() - startDate.getTime();
-
-	const days = Math.floor(
-		diff / (1000 * 60 * 60 * 24),
-	);
+	if (days === null) {
+		return '—';
+	}
 
 	return `${days} ${days === 1 ? 'dia' : 'dias'}`;
 });

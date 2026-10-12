@@ -6,7 +6,7 @@ import { PatientClinicsKey } from '@/keys/patients/patientClinicsKeys';
 import StatusBadgeClinicManagement from '@/components/badges/StatusBadgeClinicManagement.vue';
 import ClinicPatientActionsButtons from '@/components/buttons/ClinicPatientActionsButtons.vue';
 import { PatientForTab } from '@/types/patient/patient';
-import { formatDateBr } from '@/src/utils/formatters';
+import { daysSince, formatDateBr } from '@/src/utils/formatters';
 import { usePage } from '@inertiajs/vue3';
 import PatientClinicCard from './PatientClinicCard.vue';
 
@@ -61,17 +61,11 @@ const columnDefs = computed(() => {
                     return '—';
                 }
 
-                const startDate = new Date(date);
-                const today = new Date();
+                const days = daysSince(date);
 
-                const diff =
-                    today.getTime() -
-                    startDate.getTime();
-
-                const days = Math.floor(
-                    diff /
-                        (1000 * 60 * 60 * 24),
-                );
+                if (days === null) {
+                    return '—';
+                }
 
                 return `${days} ${
                     days === 1

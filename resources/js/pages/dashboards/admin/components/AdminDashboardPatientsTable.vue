@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { AdminDashboardKey } from '@/keys/dashboards/admin/dashboard';
+import { formatDateBr } from '@/src/utils/formatters';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import { AgGridVue } from 'ag-grid-vue3';
 import axios from 'axios';
@@ -91,11 +92,7 @@ function goToPage(p: number) {
 }
 
 function formatDate(date: string | null) {
-    if (!date) {
-        return '-';
-    }
-
-    return new Date(date).toLocaleDateString('pt-BR');
+    return formatDateBr(date) || '-';
 }
 
 function formatPatientType(type: string) {

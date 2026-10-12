@@ -6,7 +6,7 @@ import AppMultiselect from '@/components/AppMultiselect.vue';
 import { useAttendance } from '@/composables/attendance/useAttendance';
 import { Switch } from '@headlessui/vue';
 import { toast } from 'vue3-toastify';
-import { ClipboardCheck } from 'lucide-vue-next';
+import { ClipboardCheck, X } from 'lucide-vue-next';
 
 const attendance = inject(AttendanceKey);
 
@@ -46,9 +46,16 @@ const dateOptions = computed(() =>
 
 watch(
     () => attendance.selectedPeriodId.value,
-    async (periodId) => {
-        attendance.selectedDate.value = null;
-        attendance.students.value = [];
+    async (periodId, previousPeriodId) => {
+        const keepInitialSlot =
+            previousPeriodId === undefined &&
+            periodId !== null &&
+            attendance.initialSlotId.value !== null;
+
+        if (!keepInitialSlot) {
+            attendance.selectedDate.value = null;
+            attendance.students.value = [];
+        }
 
         if (!periodId) {
             attendance.dates.value = [];
@@ -61,7 +68,18 @@ watch(
         );
 
         attendance.dates.value = dates;
+
+        if (keepInitialSlot) {
+            const slotExists = dates.some(
+                (date) => date.id === attendance.initialSlotId.value,
+            );
+
+            attendance.selectedDate.value = slotExists
+                ? attendance.initialSlotId.value
+                : null;
+        }
     },
+    { immediate: true },
 );
 
 watch(
@@ -103,7 +121,7 @@ async function saveAttendance() {
         );
 
         toast.success(response.message);
-    } catch (error) {
+    } catch {
         toast.error('Erro ao salvar presença.');
     }
 }

@@ -4,6 +4,7 @@ import { ViaCep } from '@/api/viacep';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { patientPersonalDataEditSchema } from '@/schemas/patientPersonalDataEdit.schema';
+import { toDateInputValue } from '@/src/utils/formatters';
 import type { PatientForTab } from '@/types/patient/patient';
 import { computed, reactive, ref, watch } from 'vue';
 import { toast } from 'vue3-toastify';
@@ -82,15 +83,7 @@ const form = reactive({
 function formatDateForInput(
 	dateStr: string | null | undefined,
 ): string {
-	if (!dateStr) return '';
-
-	const date = new Date(dateStr);
-
-	if (Number.isNaN(date.getTime())) {
-		return '';
-	}
-
-	return date.toISOString().slice(0, 10);
+	return toDateInputValue(dateStr);
 }
 
 function populateForm() {

@@ -7,6 +7,7 @@ import FormHeader from '@/components/form/FormHeader.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { StudentTabContextKey } from '@/keys/students/studentKeys';
 import { studentEditSchema } from '@/schemas/studentEdit.schema';
+import { toDateInputValue } from '@/src/utils/formatters';
 import type { Student } from '@/types/student/student';
 import axios from 'axios';
 import { computed, inject, reactive, ref, watch } from 'vue';
@@ -98,10 +99,7 @@ function clearErrors() {
 }
 
 function formatDateForInput(dateStr: string | null | undefined): string {
-    if (!dateStr) return '';
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toISOString().slice(0, 10);
+    return toDateInputValue(dateStr);
 }
 
 function populateForm() {
