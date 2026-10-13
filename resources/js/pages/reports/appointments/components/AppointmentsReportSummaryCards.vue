@@ -20,7 +20,7 @@ function isSelected(status: string | null) {
 </script>
 
 <template>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
         <div
             @click="selectStatus(null)"
@@ -74,7 +74,7 @@ function isSelected(status: string | null) {
             </h2>
 
             <p class="mt-1 text-sm text-slate-500">
-                Aguardando atendimento
+                Aguardando confirmação
             </p>
         </div>
 
@@ -103,6 +103,34 @@ function isSelected(status: string | null) {
 
             <p class="mt-1 text-sm text-slate-500">
                 Confirmados
+            </p>
+        </div>
+
+        <div
+            @click="selectStatus('waiting')"
+            :class="[
+                'cursor-pointer rounded-xl border bg-white p-5 shadow-sm transition-all duration-200',
+                isSelected('waiting')
+                    ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-200'
+                    : 'border-slate-200 hover:border-amber-300 hover:shadow-md',
+            ]"
+        >
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-500">
+                    Aguardando
+                </span>
+
+                <div class="rounded-lg bg-amber-200 p-2">
+                    <i class="pi pi-clock text-amber-900" />
+                </div>
+            </div>
+
+            <h2 class="mt-4 text-3xl font-bold text-amber-900">
+                {{ appointments.summary.value.waiting }}
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Paciente na recepção
             </p>
         </div>
 

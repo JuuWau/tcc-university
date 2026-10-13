@@ -81,6 +81,10 @@ const statusOptions = [
         value: 'confirmed',
     },
     {
+        label: 'Aguardando',
+        value: 'waiting',
+    },
+    {
         label: 'Concluído',
         value: 'completed',
     },

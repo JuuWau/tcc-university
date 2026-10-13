@@ -58,6 +58,10 @@ const statusLegend = [
         color: 'bg-lime-300',
     },
     {
+        label: 'Aguardando',
+        color: 'bg-orange-200',
+    },
+    {
         label: 'Concluído',
         color: 'bg-teal-300',
     },

@@ -23,6 +23,10 @@ const statusMap: Record<
         label: 'Confirmado',
         classes: 'bg-lime-300 text-lime-900',
     },
+    waiting: {
+        label: 'Aguardando',
+        classes: 'bg-amber-200 text-amber-900',
+    },
 
     completed: {
         label: 'Concluído',

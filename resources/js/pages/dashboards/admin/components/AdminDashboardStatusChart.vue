@@ -21,10 +21,21 @@ if (!dashboard) {
 const statusLabels: Record<string, string> = {
     scheduled: 'Agendado',
     confirmed: 'Confirmado',
+    waiting: 'Aguardando',
     completed: 'Concluído',
     canceled: 'Cancelado',
     no_show: 'Não compareceu',
     rescheduled: 'Remarcado',
+};
+
+const statusColors: Record<string, string> = {
+    scheduled: '#bae6fd',
+    confirmed: '#bbf7d0',
+    waiting: '#fde68a',
+    completed: '#5eead4',
+    canceled: '#fecaca',
+    no_show: '#cbd5e1',
+    rescheduled: '#fcd34d',
 };
 
 const chartData = computed(() => {
@@ -38,14 +49,9 @@ const chartData = computed(() => {
         datasets: [
             {
                 data: statuses.map((item) => item.total),
-                backgroundColor: [
-                    '#bae6fd',
-                    '#bbf7d0',
-                    '#5eead4',
-                    '#fecaca',
-                    '#cbd5e1',
-                    '#fcd34d',
-                ],
+                backgroundColor: statuses.map(
+                    (item) => statusColors[item.status] ?? '#e5e7eb',
+                ),
                 borderColor: '#ffffff',
                 borderWidth: 3,
                 hoverOffset: 6,
