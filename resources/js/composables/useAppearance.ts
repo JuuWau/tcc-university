@@ -1,5 +1,3 @@
-import { onMounted, ref } from 'vue';
-
 type Appearance = 'light' | 'dark' | 'system';
 
 export function updateTheme(value: Appearance) {
@@ -21,16 +19,6 @@ export function updateTheme(value: Appearance) {
         document.documentElement.classList.toggle('dark', value === 'dark');
     }
 }
-
-const setCookie = (name: string, value: string, days = 365) => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const maxAge = days * 24 * 60 * 60;
-
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
-};
 
 const mediaQuery = () => {
     if (typeof window === 'undefined') {
@@ -65,35 +53,4 @@ export function initializeTheme() {
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
-}
-
-const appearance = ref<Appearance>('system');
-
-export function useAppearance() {
-    onMounted(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
-
-        if (savedAppearance) {
-            appearance.value = savedAppearance;
-        }
-    });
-
-    function updateAppearance(value: Appearance) {
-        appearance.value = value;
-
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', value);
-
-        // Store in cookie for SSR...
-        setCookie('appearance', value);
-
-        updateTheme(value);
-    }
-
-    return {
-        appearance,
-        updateAppearance,
-    };
 }
