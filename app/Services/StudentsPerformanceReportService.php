@@ -27,7 +27,7 @@ class StudentsPerformanceReportService
                                 ->map(function ($period) {
                                         return [
                                                 'id' => $period->id,
-                                                'name' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}"
+                                                'name' => $period->label
                                         ];
                                 })
                                 ->all(),

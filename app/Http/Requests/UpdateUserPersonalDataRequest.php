@@ -3,13 +3,21 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 class UpdateUserPersonalDataRequest extends FormRequest
 {
+    private ?User $targetUser = null;
+
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->can('update', $this->targetUser());
+    }
+
+    public function targetUser(): User
+    {
+        return $this->targetUser ??= app(UserService::class)->findStaff((int) $this->route('user'));
     }
 
     /**
@@ -17,8 +25,8 @@ class UpdateUserPersonalDataRequest extends FormRequest
      */
     public function rules(): array
     {
-        $user = User::with('person')->findOrFail($this->route('user'));
-        
+        $user = $this->targetUser();
+
         return [
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['required', 'email'],

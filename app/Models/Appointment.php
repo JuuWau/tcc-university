@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUniversityThrough;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Appointment extends Model
 {
-    use SoftDeletes;
+    use BelongsToUniversityThrough, SoftDeletes;
+
+    protected static function universityRelation(): string
+    {
+        return 'patient';
+    }
 
     public const STATUS_SCHEDULED = 'scheduled';
     public const STATUS_CONFIRMED = 'confirmed';
@@ -27,6 +33,19 @@ class Appointment extends Model
             self::STATUS_CANCELED,
             self::STATUS_NO_SHOW,
             self::STATUS_RESCHEDULED,
+        ];
+    }
+
+    /**
+     * Status em que o atendimento ocupa o horário do aluno.
+     */
+    public static function occupyingStatuses(): array
+    {
+        return [
+            self::STATUS_SCHEDULED,
+            self::STATUS_CONFIRMED,
+            self::STATUS_WAITING,
+            self::STATUS_COMPLETED,
         ];
     }
 

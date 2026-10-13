@@ -10,7 +10,8 @@ import { AppointmentsConfirmationKey } from '@/keys/appointments-confirmation/ap
 
 import {
     formatDateBr,
-    formatDateTimeBr,
+    formatTime,
+    formatTimeRange,
 } from '@/src/utils/formatters';
 
 const context = inject(AppointmentsConfirmationKey);
@@ -58,8 +59,7 @@ function whatsappMessage(appointment: any) {
         appointment.scheduled_start_at,
     );
 
-    const startTime =
-        appointment.scheduled_start_at.substring(11, 16);
+    const startTime = formatTime(appointment.scheduled_start_at);
 
     return `Olá ${patientName},
 
@@ -96,15 +96,14 @@ const columnDefs = [
                 return '';
             }
 
-            const date = formatDateTimeBr(
+            const date = formatDateBr(
                 params.data.scheduled_start_at,
             );
 
-            const startTime =
-                params.data.scheduled_start_at.substring(11, 16);
-
-            const endTime =
-                params.data.scheduled_end_at.substring(11, 16);
+            const timeRange = formatTimeRange(
+                params.data.scheduled_start_at,
+                params.data.scheduled_end_at,
+            );
 
             return `
                 <div class="flex h-full flex-col justify-center leading-tight">
@@ -113,7 +112,7 @@ const columnDefs = [
                     </div>
 
                     <div class="text-xs text-gray-500">
-                        ${startTime} às ${endTime}
+                        ${timeRange}
                     </div>
                 </div>
             `;

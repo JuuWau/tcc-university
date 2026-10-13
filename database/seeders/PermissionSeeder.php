@@ -37,6 +37,7 @@ class PermissionSeeder extends Seeder
             'clinics.create', // Permissão para criar clínica
             'clinics.update', // Permissão para editar clínica
             'clinics.deactivate', // Permissão para desativar clínica
+            'clinics.activate', // Permissão para ativar clínica
             'clinics.delete', // Permissão para deletar clínica
 
             'action-logs.view', // Permissão para acessar página de ação de logs
@@ -67,12 +68,16 @@ class PermissionSeeder extends Seeder
             'patients.update', // Permissão para atualizar status paciente
             'patients.import', // Permissão para importar paciente
             'patients.deactivate', // Permissão para desativar paciente
+            'patients.activate', // Permissão para ativar paciente
             'patients.delete', // Permissão para excluir paciente
             'patients.personal-page.view', // Permissão para acessar pagina do paciente
             'patients.personal-page.updatePersonalData', // Permissão para atualizar dados pessoais do paciente
             'patients.personal-page.updateHeaderData', // Permissão para atualizar dados do header do paciente
             'patients.personal-page.viewAppointments', // Permissão para acessar tab de agendamentos do paciente
             'patients.personal-page.manageAppointments', // Permissão para gerenciar tab de agendamentos do paciente
+            'patients.personal-page.enrollClinic', // Permissão para vincular o paciente a uma clínica
+            'patients.personal-page.addPatientToWaitingList', // Permissão para colocar o paciente na lista de espera de uma clínica
+            'patients.personal-page.removeEnrollmentClinic', // Permissão para desvincular o paciente de uma clínica
 
             'pre-patients.view', //Permissão para acessar página
             'pre-patients.create', //Permissão para criar pré-paciente
@@ -84,6 +89,7 @@ class PermissionSeeder extends Seeder
             'users.create', // Permissão para criar usuário
             'users.update', // Permissão para editar usuário
             'users.deactivate', // Permissão para desativar usuário
+            'users.activate', // Permissão para ativar usuário
             'users.invite', // Permissão para convidar usuário
             'users.delete', // Permissão para excluir usuário
             'users.personal-page.view', // Permissão para acessar pagina do usuário
@@ -132,6 +138,8 @@ class PermissionSeeder extends Seeder
             'patients.view', // Permissão para acessar página de cadastros de pacientes
             'students.personal-page.view', // Permissão para acessar pagina do estudante
             'students.personal-page.updatePersonalData', // Permissão para atualizar dados pessoais do estudante
+            'students.personal-page.viewSchedule', // Permissão para acessar a própria agenda
+            'students.personal-page.updateSchedule', // Permissão para agendar na própria agenda
             'appointments-confirmation.view', // permissão para acessar a página de confirmação de agendamento
             'appointments-confirmation-student.view', // permissão para mostrar o agendamento dos próprios pacientes na pagina de confirmação
             'appointments-confirmation.update', // permissão para alterar os status dos próprios pacientes na pagina de confirmação
@@ -140,6 +148,8 @@ class PermissionSeeder extends Seeder
             'open-schedule-management-student.enroll', // Permissão para se inscrever em clínicas específicas (estudante)
 
             'patients.personal-page.view',
+            'patients.personal-page.viewAppointments', // Permissão para ver os agendamentos dos próprios pacientes
+            'patients.personal-page.manageAppointments', // Permissão para agendar os próprios pacientes
         ]);
 
         $receptionist = Role::where('slug', 'recepcionist')->firstOrFail();
@@ -177,12 +187,15 @@ class PermissionSeeder extends Seeder
             'patients.update', // Permissão para atualizar status paciente
             'patients.import', // Permissão para importar paciente
             'patients.deactivate', // Permissão para desativar paciente
+            'patients.activate', // Permissão para ativar paciente
             'patients.personal-page.view', // Permissão para acessar pagina do paciente
             'patients.personal-page.updatePersonalData', // Permissão para atualizar dados pessoais do paciente
             'patients.personal-page.updateHeaderData', // Permissão para atualizar dados do header do paciente
             'patients.personal-page.viewAppointments', // Permissão para acessar tab de agendamentos do paciente
-            'patients.personal-page.viewAppointments', // Permissão para acessar tab de agendamentos do paciente
             'patients.personal-page.manageAppointments', // Permissão para gerenciar tab de agendamentos do paciente
+            'patients.personal-page.enrollClinic', // Permissão para vincular o paciente a uma clínica
+            'patients.personal-page.addPatientToWaitingList', // Permissão para colocar o paciente na lista de espera de uma clínica
+            'patients.personal-page.removeEnrollmentClinic', // Permissão para desvincular o paciente de uma clínica
 
             'appointments-confirmation.view', // permissão para confirmação pacientes
             'appointments-confirmation.update', // permissão para alterar os status dos pacientes na pagina de confirmação

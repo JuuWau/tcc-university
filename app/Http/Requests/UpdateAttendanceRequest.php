@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\ScheduleSlot;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAttendanceRequest extends FormRequest
 {
@@ -11,21 +14,26 @@ class UpdateAttendanceRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->can('updateAttendance', $this->route('slot'));
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $slot = $this->route('slot');
+
         return [
             'students' => ['required', 'array'],
             'students.*.id' => [
                 'required',
-                'exists:schedule_enrollments,id',
+                'integer',
+                Rule::exists('schedule_enrollments', 'id')
+                    ->where('schedule_slot_id', $slot instanceof ScheduleSlot ? $slot->id : $slot)
+                    ->whereNull('deleted_at'),
             ],
             'students.*.attended' => [
                 'required',

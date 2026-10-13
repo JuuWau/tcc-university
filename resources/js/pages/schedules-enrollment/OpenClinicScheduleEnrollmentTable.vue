@@ -13,7 +13,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, CheckCheck, X } from 'lucide-vue-next';
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import OpenClinicScheduleEnrollmentSlotCard from './components/OpenClinicScheduleEnrollmentSlotCard.vue';
 
 const emit = defineEmits<{
@@ -212,7 +212,7 @@ const columnDefs = [
         sortable: true,
         filter: true,
         valueFormatter: (params: { data: OpenClinicScheduleEnrollmentRow }) =>
-            `${params.data.start_time.slice(0, 5)} às ${params.data.end_time.slice(0, 5)}`,
+            formatTimeRange(params.data.start_time, params.data.end_time),
     },
     {
         headerName: 'Período',

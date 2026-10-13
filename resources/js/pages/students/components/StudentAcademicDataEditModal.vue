@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPeriodLabel } from '@/src/utils/formatters';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
@@ -37,7 +38,7 @@ const periodsOptions = computed(() => {
         ).periods ?? [];
 
     return periods.map((p) => ({
-        label: `${p.academic_year}º ano ${p.semester}º semestre ${p.calendar_year}`,
+        label: formatPeriodLabel(p),
         value: p.id,
     }));
 });

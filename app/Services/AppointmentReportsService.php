@@ -36,6 +36,10 @@ class AppointmentReportsService
                                 ->where('status', 'confirmed')
                                 ->count(),
 
+                        'waiting' => (clone $query)
+                                ->where('status', 'waiting')
+                                ->count(),
+
                         'completed' => (clone $query)
                                 ->where('status', 'completed')
                                 ->count(),
@@ -165,7 +169,7 @@ class AppointmentReportsService
                                 ->map(function ($period) {
                                         return [
                                                 'id' => $period->id,
-                                                'name' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}"
+                                                'name' => $period->label
                                         ];
                                 }),
                 ];

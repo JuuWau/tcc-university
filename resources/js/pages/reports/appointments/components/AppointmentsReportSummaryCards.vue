@@ -20,7 +20,7 @@ function isSelected(status: string | null) {
 </script>
 
 <template>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
         <div
             @click="selectStatus(null)"
@@ -74,7 +74,7 @@ function isSelected(status: string | null) {
             </h2>
 
             <p class="mt-1 text-sm text-slate-500">
-                Aguardando atendimento
+                Aguardando confirmação
             </p>
         </div>
 
@@ -103,6 +103,34 @@ function isSelected(status: string | null) {
 
             <p class="mt-1 text-sm text-slate-500">
                 Confirmados
+            </p>
+        </div>
+
+        <div
+            @click="selectStatus('waiting')"
+            :class="[
+                'cursor-pointer rounded-xl border bg-white p-5 shadow-sm transition-all duration-200',
+                isSelected('waiting')
+                    ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-200'
+                    : 'border-slate-200 hover:border-orange-300 hover:shadow-md',
+            ]"
+        >
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium text-slate-500">
+                    Aguardando
+                </span>
+
+                <div class="rounded-lg bg-orange-200 p-2">
+                    <i class="pi pi-clock text-orange-900" />
+                </div>
+            </div>
+
+            <h2 class="mt-4 text-3xl font-bold text-orange-900">
+                {{ appointments.summary.value.waiting }}
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Paciente na recepção
             </p>
         </div>
 
@@ -139,8 +167,8 @@ function isSelected(status: string | null) {
             :class="[
                 'cursor-pointer rounded-xl border bg-white p-5 shadow-sm transition-all duration-200',
                 isSelected('canceled')
-                    ? 'border-rose-500 bg-rose-50 ring-2 ring-rose-200'
-                    : 'border-slate-200 hover:border-rose-300 hover:shadow-md',
+                    ? 'border-slate-500 bg-slate-50 ring-2 ring-slate-200'
+                    : 'border-slate-200 hover:border-slate-400 hover:shadow-md',
             ]"
         >
             <div class="flex items-center justify-between">
@@ -204,12 +232,12 @@ function isSelected(status: string | null) {
                     Remarcados
                 </span>
 
-                <div class="rounded-lg bg-amber-400 p-2">
-                    <i class="pi pi-refresh text-amber-950" />
+                <div class="rounded-lg bg-amber-300 p-2">
+                    <i class="pi pi-refresh text-amber-900" />
                 </div>
             </div>
 
-            <h2 class="mt-4 text-3xl font-bold text-amber-950">
+            <h2 class="mt-4 text-3xl font-bold text-amber-900">
                 {{ appointments.summary.value.rescheduled }}
             </h2>
 

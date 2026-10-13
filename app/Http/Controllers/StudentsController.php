@@ -168,13 +168,17 @@ class StudentsController extends Controller
 
     public function availableClinics(int $student)
     {
+        $this->authorize('view', Student::query()->findOrFail($student));
+
         $clinics = $this->studentService->availableClinics($student);
 
         return StudentClinicResource::collection($clinics);
     }
 
-    public function schedule(StudentScheduleRequest $request, int $student) 
+    public function schedule(StudentScheduleRequest $request, int $student)
     {
+        $this->authorize('view', Student::query()->findOrFail($student));
+
         $schedule = $this->studentService->schedule(
             $student,
             $request->integer('clinic_id'),
@@ -190,6 +194,8 @@ class StudentsController extends Controller
 
     public function patients(int $student)
     {
+        $this->authorize('view', Student::query()->findOrFail($student));
+
         return PatientOptionResource::collection(
             $this->studentService->patients($student)
         );

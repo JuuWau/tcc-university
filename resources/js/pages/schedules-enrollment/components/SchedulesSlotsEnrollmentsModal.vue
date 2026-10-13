@@ -4,7 +4,7 @@ import { LoadingKey } from '@/keys/ui/loadingKey';
 import axios from 'axios';
 import { inject } from 'vue';
 import { toast } from 'vue3-toastify';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTime } from '@/src/utils/formatters';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 
@@ -20,7 +20,6 @@ if (!enrollmentMultipleModalInjected) {
 
 const enrollmentMultipleModal = enrollmentMultipleModalInjected;
 
-    console.log(enrollmentMultipleModal.slots.value)
 function close() {
     enrollmentMultipleModal.isOpen.value = false;
 }
@@ -93,9 +92,9 @@ async function submit() {
 								</span>
 
 								<span class="shrink-0 text-gray-500">
-									{{ slot.start_time.slice(0, 5) }}
+									{{ formatTime(slot.start_time) }}
 									-
-									{{ slot.end_time.slice(0, 5) }}
+									{{ formatTime(slot.end_time) }}
 								</span>
 							</div>
 						</div>

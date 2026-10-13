@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUniversity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PrePatient extends Model
 {
+    use BelongsToUniversity;
+
     public const STATUS_WAITING = 'waiting';
 
     public const STATUS_CONVERTED  = 'converted';

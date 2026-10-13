@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateBr } from '@/src/utils/formatters';
 import { computed, inject } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
@@ -70,9 +71,7 @@ const columnDefs = computed(() => [
                 return '—';
             }
 
-            return new Date(
-                params.value,
-            ).toLocaleDateString('pt-BR');
+            return formatDateBr(params.value);
         },
     },
 ]);

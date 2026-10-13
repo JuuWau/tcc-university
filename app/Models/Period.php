@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUniversity;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Period extends Model
 {
-    use SoftDeletes;
+    use BelongsToUniversity, SoftDeletes;
 
     protected $fillable = [
         'university_id',
@@ -16,6 +18,15 @@ class Period extends Model
         'semester',
         'active',
     ];
+
+    protected $appends = ['label'];
+
+    protected function label(): Attribute
+    {
+        return Attribute::get(
+            fn () => "{$this->academic_year}º ano {$this->semester}º semestre de {$this->calendar_year}",
+        );
+    }
 
     public function university()
     {

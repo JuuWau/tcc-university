@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,10 +25,10 @@ class PrePatientConvertRequest extends FormRequest
     {
         return [
             'code' => [
-                'required', 
-                'string', 
-                'max:20', 
-                'unique:patients,code'
+                'required',
+                'string',
+                'max:20',
+                UniversityRule::unique('patients', 'code'),
             ],
         ];
     }

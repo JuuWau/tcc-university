@@ -64,7 +64,6 @@ export function useStudentsReport() {
                     per_page: perPage.value,
                 },
             });
-            console.log('response.data', response.data);
             students.value = response.data.students.data;
 
             page.value = response.data.students.current_page;

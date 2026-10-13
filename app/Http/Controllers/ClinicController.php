@@ -24,8 +24,6 @@ class ClinicController extends Controller
 
     public function index()
     {
-        $universityId = request()->user()?->university_id;
-
         return Inertia::render('clinics/ClinicsIndex', [
             'clinics' => [],
         ]);
@@ -43,7 +41,7 @@ class ClinicController extends Controller
     public function store(StoreClinicRequest $request): JsonResponse
     {
         try {
-            $clinic = $this->clinicService->create($request->validated(), $request->user()->university_id);
+            $clinic = $this->clinicService->create($request->validated());
 
             return response()->json([
                 'message' => 'Clínica criada com sucesso',
@@ -58,8 +56,6 @@ class ClinicController extends Controller
 
     public function update(UpdateClinicRequest $request, Clinic $clinic): JsonResponse
     {
-        abort_if($clinic->university_id !== $request->user()->university_id, 403);
-
         try {
             $clinic = $this->clinicService->update(
                 $clinic,
@@ -79,8 +75,6 @@ class ClinicController extends Controller
 
     public function deactivate(DeactivateClinicRequest $request, Clinic $clinic): JsonResponse
     {
-        abort_if($clinic->university_id !== $request->user()->university_id, 403);
-
         try {
             $this->clinicService->deactivate($clinic);
 
@@ -96,8 +90,6 @@ class ClinicController extends Controller
 
     public function activate(Clinic $clinic): JsonResponse
     {
-        abort_if($clinic->university_id !== request()->user()->university_id, 403);
-
         try {
             $this->clinicService->activate($clinic);
 
@@ -113,8 +105,6 @@ class ClinicController extends Controller
 
     public function destroy(Clinic $clinic): JsonResponse
     {
-        abort_if($clinic->university_id !== request()->user()->university_id, 403);
-
         try {
             $this->clinicService->destroy($clinic);
 
@@ -130,11 +120,7 @@ class ClinicController extends Controller
 
     public function getClinics()
     {
-        $user = request()->user();
-
-        $clinics = $this->clinicService->getClinics(
-            $user->university_id
-        );
+        $clinics = $this->clinicService->getClinics();
 
         return ClinicResource::collection($clinics);
     }

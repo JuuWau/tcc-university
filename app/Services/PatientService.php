@@ -13,7 +13,6 @@ use App\Models\Patient;
 use App\Models\PatientClinic;
 use App\Models\Period;
 use App\Models\Role;
-use App\Models\ScheduleSlot;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -248,54 +247,6 @@ class PatientService
                 ]);
         }
 
-        public function updateStudent(int $id, ?int $studentId, ?int $universityId = null): Patient
-        {
-                $patient = Patient::withTrashed()
-                        ->when($universityId, fn($q) => $q->where('university_id', $universityId))
-                        ->findOrFail($id);
-
-                DB::transaction(function () use ($patient, $studentId) {
-                        $changes = [];
-
-                        ActivityLogService::trackRelationChanges(
-                                $changes,
-                                ActivityLogPrefixes::STUDENT,
-                                $patient->students
-                                        ->map(fn(Student $student) => $student->person->name)
-                                        ->sort()
-                                        ->values()
-                                        ->toArray(),
-                                $studentId
-                                        ? ActivityLogService::getRelationValues(
-                                                Student::class,
-                                                [$studentId],
-                                                fn(Student $student) => $student->person->name,
-                                        )
-                                        : [],
-                        );
-
-                        if (empty($changes)) {
-                                return;
-                        }
-
-                        $patient->students()->sync(
-                                $studentId ? [$studentId] : []
-                        );
-
-                        ActivityLogService::updated(
-                                ActivityModules::PATIENTS,
-                                "Atualizou o(s) aluno(s) do paciente '{$patient->name}'.",
-                                $patient,
-                                $changes,
-                        );
-                });
-
-                return $patient->fresh([
-                        'students.person',
-                        'address',
-                ]);
-        }
-
         public function deactivate(int $id, ?int $universityId = null): void
         {
                 $patient = Patient::when($universityId, fn($q) => $q->where('university_id', $universityId))
@@ -465,19 +416,6 @@ class PatientService
                         ->findOrFail($id);
 
                 $patient->forceDelete();
-        }
-
-        public function availableForClinic(Clinic $clinic)
-        {
-                return Patient::query()
-                        ->whereDoesntHave('waitingLists', function ($query) use ($clinic) {
-                                $query->where('clinic_id', $clinic->id);
-                        })
-                        ->whereDoesntHave('patientClinics', function ($query) use ($clinic) {
-                                $query->where('clinic_id', $clinic->id);
-                        })
-                        ->orderBy('name')
-                        ->get();
         }
 
         public function paginateClinics(Patient $patient, PatientClinicsTableFiltersData $filters): LengthAwarePaginator
@@ -735,103 +673,11 @@ class PatientService
                         ->get();
         }
 
-        public function getAvailableDays(Patient $patient, array $data): array
-        {
-                $slots = ScheduleSlot::query()
-                        ->where('clinic_id', $data['clinic_id'])
-                        ->where('period_id', $data['period_id'])
-                        ->whereYear('date', $data['year'])
-                        ->whereMonth('date', $data['month'])
-                        ->orderBy('date')
-                        ->get();
-
-                return [
-                        'available_days' => $slots
-                                ->pluck('date')
-                                ->map(fn($date) => $date->format('Y-m-d'))
-                                ->unique()
-                                ->values()
-                                ->all(),
-                ];
-        }
-
-        public function getAvailableTimes(Patient $patient, array $data): array
-        {
-                $slot = ScheduleSlot::query()
-                        ->where('clinic_id', $data['clinic_id'])
-                        ->where('period_id', $data['period_id'])
-                        ->whereDate('date', $data['date'])
-                        ->first();
-
-                if (!$slot) {
-                        return [
-                                'available_times' => [],
-                        ];
-                }
-
-                $appointments = Appointment::query()
-                        ->whereDate('scheduled_start_at', $data['date'])
-                        ->whereIn('status', [
-                                'scheduled',
-                                'confirmed',
-                        ])
-                        ->get([
-                                'scheduled_start_at',
-                                'scheduled_end_at',
-                        ]);
-
-                $duration = (int) $data['duration'];
-
-                $start = Carbon::parse(
-                        $data['date'] . ' ' . $slot->start_time
-                );
-
-                $end = Carbon::parse(
-                        $data['date'] . ' ' . $slot->end_time
-                );
-
-                $availableTimes = [];
-
-                while ($start->copy()->addMinutes($duration)->lte($end)) {
-                        $timeStart = $start->copy();
-                        $timeEnd = $start->copy()->addMinutes($duration);
-
-                        $hasConflict = $appointments->contains(function ($appointment) use (
-                                $timeStart,
-                                $timeEnd
-                        ) {
-                                $appointmentStart = Carbon::parse(
-                                        $appointment->scheduled_start_at
-                                );
-
-                                $appointmentEnd = Carbon::parse(
-                                        $appointment->scheduled_end_at
-                                );
-
-                                return $timeStart->lt($appointmentEnd)
-                                        && $timeEnd->gt($appointmentStart);
-                        });
-
-                        if (!$hasConflict) {
-                                $availableTimes[] = [
-                                        'start_time' => $timeStart->format('H:i'),
-                                        'end_time' => $timeEnd->format('H:i'),
-                                ];
-                        }
-
-                        $start->addMinutes($duration);
-                }
-
-                return [
-                        'available_times' => $availableTimes,
-                ];
-        }
-
         public function nextCode(string $patientType): string
         {
                 $prefix = $patientType === 'pediatric' ? 'P' : 'A';
 
-                $lastCode = Patient::query()
+                $lastCode = Patient::withTrashed()
                         ->where('code', 'like', "{$prefix}-%")
                         ->orderByDesc('id')
                         ->value('code');

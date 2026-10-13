@@ -7,20 +7,21 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import DashboardReceptionist from './receptionist/DashboardReceptionist.vue';
 import DashboardStudent from './student/DashboardStudent.vue';
 import DashboardProfessor from './professor/DashboardProfessor.vue';
+import { ROLES } from '@/constants/roles';
 
 const page = usePage();
 
-const role = computed(() => page.props.auth.user?.roles?.[0]?.name);
+const roleId = computed(() => page.props.auth.user?.roles?.[0]?.id);
 </script>
 
 <template>
     <AppLayout>
-        <DashboardAdmin v-if="role === 'Admin'" />
+        <DashboardAdmin v-if="roleId === ROLES.ADMIN" />
 
-        <DashboardProfessor v-else-if="role === 'Professor'" />
+        <DashboardProfessor v-else-if="roleId === ROLES.PROFESSOR" />
 
-        <DashboardReceptionist v-else-if="role === 'Recepção'" />
+        <DashboardReceptionist v-else-if="roleId === ROLES.RECEPTIONIST" />
 
-        <DashboardStudent v-else-if="role === 'Student'" />
+        <DashboardStudent v-else-if="roleId === ROLES.STUDENT" />
     </AppLayout>
 </template>

@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import {
+    formatDateBr,
+    formatPeriodLabel,
+    formatTimeRange,
+} from '@/src/utils/formatters';
 import { computed, inject } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import { AppointmentsKey } from '@/keys/appointments-report/appointmentsKeys';
-import AppointmentStatusBadge from './components/AppointmentReportStatusBadge.vue';
+import AppointmentStatusBadge from '@/components/badges/StatusBadgeAppointment.vue';
 import AppointmentReportCard from './components/AppointmentReportCard.vue';
 
 const ctx = inject(AppointmentsKey);
@@ -61,7 +66,7 @@ const columnDefs = computed(() => [
                 return '—';
             }
 
-            return `${period.academic_year}º Ano - ${period.semester}º Semestre de ${period.calendar_year}`;
+            return formatPeriodLabel(period);
         },
     },
     {
@@ -81,8 +86,7 @@ const columnDefs = computed(() => [
                 return '—';
             }
 
-            return new Date(params.value)
-                .toLocaleDateString('pt-BR');
+            return formatDateBr(params.value);
         },
     },
     {
@@ -94,19 +98,10 @@ const columnDefs = computed(() => [
                 return '—';
             }
 
-            const start = new Date(params.data.scheduled_start_at)
-                .toLocaleTimeString('pt-BR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                });
-
-            const end = new Date(params.data.scheduled_end_at)
-                .toLocaleTimeString('pt-BR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                });
-
-            return `${start} - ${end}`;
+            return formatTimeRange(
+                params.data.scheduled_start_at,
+                params.data.scheduled_end_at,
+            );
         },
     },
     {

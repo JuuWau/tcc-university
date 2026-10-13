@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -50,7 +51,7 @@ class UpdatePeriodRequest extends FormRequest
                 'digits:4',
             ],
             'specialties' => ['required', 'array', 'min:1'],
-            'specialties.*' => ['integer', 'exists:specialties,id'],
+            'specialties.*' => ['integer', UniversityRule::exists('specialties')],
         ];
     }
 

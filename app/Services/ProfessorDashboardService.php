@@ -144,7 +144,7 @@ class ProfessorDashboardService
             return null;
         }
 
-        return "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}";
+        return $slot->period->label;
     }
 
     private function formatTime(mixed $time): ?string

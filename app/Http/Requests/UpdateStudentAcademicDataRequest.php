@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateStudentAcademicDataRequest extends FormRequest
 {
@@ -13,24 +14,24 @@ class UpdateStudentAcademicDataRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-        'registration' => [
-            'required',
-            'string',
-            'max:255',
-            Rule::unique('students', 'registration')
-                ->ignore($this->route('student')),
-        ],
-        'period' => [
-            'required',
-            'integer',
-            'exists:periods,id',
-        ],
-    ];
+            'registration' => [
+                'required',
+                'string',
+                'max:255',
+                UniversityRule::unique('students', 'registration')
+                    ->ignore($this->route('student')),
+            ],
+            'period' => [
+                'required',
+                'integer',
+                UniversityRule::exists('periods'),
+            ],
+        ];
     }
 
     public function messages(): array

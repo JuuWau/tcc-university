@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AddPatientToWaitingListRequest extends FormRequest
@@ -25,7 +26,7 @@ class AddPatientToWaitingListRequest extends FormRequest
             'patient_id' => [
                 'required',
                 'integer',
-                'exists:patients,id',
+                UniversityRule::exists('patients'),
             ],
         ];
     }

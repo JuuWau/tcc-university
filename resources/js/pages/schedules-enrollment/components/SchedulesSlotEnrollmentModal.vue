@@ -7,7 +7,7 @@ import { LoadingKey } from '@/keys/ui/loadingKey';
 import axios from 'axios';
 import { inject } from 'vue';
 import { toast } from 'vue3-toastify';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTime } from '@/src/utils/formatters';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 
@@ -78,9 +78,9 @@ async function submit() {
 						</span>
 
 						<span class="text-gray-500">
-							{{ enrollmentModal.slot.value.start_time.slice(0, 5) }}
+							{{ formatTime(enrollmentModal.slot.value.start_time) }}
 							-
-							{{ enrollmentModal.slot.value.end_time.slice(0, 5) }}
+							{{ formatTime(enrollmentModal.slot.value.end_time) }}
 						</span>
 					</div>
 				</div>

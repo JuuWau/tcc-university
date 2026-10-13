@@ -7,6 +7,7 @@ use App\Data\Periods\PeriodTableFiltersData;
 use App\Models\Clinic;
 use App\Models\Period;
 use App\Models\PeriodSpecialty;
+use App\Models\Role;
 use App\Models\Specialty;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,7 @@ class PeriodService
                         if (!empty($changes)) {
                                 ActivityLogService::updated(
                                         ActivityModules::PERIODS,
-                                        "Atualizou o período {$period->academic_year}º ano - {$period->semester}º semestre.",
+                                        "Atualizou o período {$period->label}.",
                                         $period,
                                         $changes,
                                 );
@@ -131,7 +132,7 @@ class PeriodService
 
                         ActivityLogService::created(
                                 ActivityModules::PERIODS,
-                                "Cadastrou o período {$period->academic_year}º ano - {$period->semester}º semestre.",
+                                "Cadastrou o período {$period->label}.",
                                 $period,
                                 $changes,
                         );
@@ -169,7 +170,7 @@ class PeriodService
 
                         ActivityLogService::deleted(
                                 ActivityModules::PERIODS,
-                                "Removeu o período {$period->academic_year}º ano - {$period->semester}º semestre.",
+                                "Removeu o período {$period->label}.",
                                 $period,
                                 $changes,
                         );
@@ -192,7 +193,7 @@ class PeriodService
                         ->get(['id', 'academic_year', 'semester', 'calendar_year'])
                         ->map(fn($period) => [
                                 'id' => $period->id,
-                                'label' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                'label' => $period->label,
                         ]);
         }
 
@@ -203,7 +204,7 @@ class PeriodService
                         ->whereHas('scheduleSlots', function ($query) use ($clinic, $user) {
                                 $query->where('clinic_id', $clinic->id);
 
-                                if (! $user->hasRole('admin')) {
+                                if (! $user->hasRole(Role::ADMIN)) {
                                         $query->whereHas('responsibles', function ($query) use ($user) {
                                                 $query->where('users.id', $user->id);
                                         });
@@ -220,7 +221,7 @@ class PeriodService
                         ])
                         ->map(fn($period) => [
                                 'id' => $period->id,
-                                'label' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                'label' => $period->label,
                         ]);
         }
 

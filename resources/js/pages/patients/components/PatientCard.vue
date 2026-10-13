@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import type {
-	PatientStatusKey,
-	PatientWithInvite,
-} from '@/types/patient/patient';
-import { PATIENT_STATUS } from '@/types/patient/patient';
+import { patientStatusStyle } from '@/constants/patientStatus';
+import type { PatientWithInvite } from '@/types/patient/patient';
 import { BadgeMinus, Eye, Trash2, UserCheck } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -21,24 +18,13 @@ const emit = defineEmits<{
 	delete: [patient: PatientWithInvite];
 }>();
 
-const status = computed(() => {
-	if (props.patient.deleted_at) return 'Excluído';
+const statusBadge = computed(() => {
+	if (props.patient.deleted_at) {
+		return { label: 'Excluído', classes: 'bg-gray-200 text-gray-600' };
+	}
 
-	const key = (props.patient.status ?? 'ativo') as PatientStatusKey;
-
-	return PATIENT_STATUS[key] ?? key;
+	return patientStatusStyle(props.patient.status ?? 'ativo');
 });
-
-const statusClasses: Record<string, string> = {
-	Ativo: 'bg-green-200 text-green-800',
-	Tratamento: 'bg-blue-100 text-blue-800',
-	'Pausa no Tratamento': 'bg-amber-100 text-amber-800',
-	Abandono: 'bg-red-100 text-red-800',
-	Concluído: 'bg-emerald-100 text-emerald-800',
-	Transferência: 'bg-violet-100 text-violet-800',
-	Pendente: 'bg-yellow-100 text-yellow-800',
-	Excluído: 'bg-gray-200 text-gray-600',
-};
 
 const displayStatus = computed(() => {
 	if (props.patient.deleted_at) return 'inativo';
@@ -87,11 +73,9 @@ const canDeactivatePatient = computed(
 		>
 			<span
 				class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold"
-				:class="
-					statusClasses[status] ?? 'bg-gray-100 text-gray-800'
-				"
+				:class="statusBadge.classes"
 			>
-				{{ status }}
+				{{ statusBadge.label }}
 			</span>
 
 			<div class="flex items-center gap-4">

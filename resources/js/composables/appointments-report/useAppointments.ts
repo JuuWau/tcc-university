@@ -37,6 +37,7 @@ export function useAppointments() {
         total: 0,
         scheduled: 0,
         confirmed: 0,
+        waiting: 0,
         completed: 0,
         canceled: 0,
         no_show: 0,

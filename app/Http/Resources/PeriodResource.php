@@ -16,7 +16,7 @@ class PeriodResource extends JsonResource
     {
         return [
             'value' => $this->id,
-            'label' => "{$this->academic_year}º ano - {$this->semester}º semestre / {$this->calendar_year}",
+            'label' => $this->label,
         ];
     }
 }

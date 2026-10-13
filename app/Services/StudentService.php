@@ -7,6 +7,7 @@ use App\Constants\ActivityModules;
 use App\Data\Students\StudentTableFiltersData;
 use App\Mail\UserInviteMail;
 use App\Models\Address;
+use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\Patient;
 use App\Models\Period;
@@ -247,7 +248,7 @@ class StudentService
                                 $currentPeriod?->id,
                                 $newPeriodId,
                                 fn(Period $period) =>
-                                "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                $period->label,
                         );
 
                         if (empty($changes)) {
@@ -271,12 +272,13 @@ class StudentService
                                         DB::table('appointments')
                                                 ->whereIn('schedule_enrollment_id', $enrollmentIds)
                                                 ->whereIn('status', [
-                                                        'scheduled',
-                                                        'confirmed',
-                                                        'rescheduled',
+                                                        Appointment::STATUS_SCHEDULED,
+                                                        Appointment::STATUS_CONFIRMED,
+                                                        Appointment::STATUS_WAITING,
+                                                        Appointment::STATUS_RESCHEDULED,
                                                 ])
                                                 ->update([
-                                                        'status' => 'canceled',
+                                                        'status' => Appointment::STATUS_CANCELED,
                                                 ]);
 
                                         DB::table('schedule_enrollments')
@@ -363,7 +365,7 @@ class StudentService
                                         Period::class,
                                         [$data['period']],
                                         fn(Period $period) =>
-                                        "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                        $period->label,
                                 ),
                         );
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreClinicWaitingListRequest extends FormRequest
@@ -29,7 +30,7 @@ class StoreClinicWaitingListRequest extends FormRequest
             ],
             'pre_patient_ids.*' => [
                 'integer',
-                'exists:pre_patients,id',
+                UniversityRule::exists('pre_patients', softDeletes: false),
             ],
         ];
     }

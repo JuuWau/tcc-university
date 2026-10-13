@@ -10,6 +10,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserInvite;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -49,7 +51,7 @@ class UserService
             ->whereHas('roles', function ($query) {
                 $query->where('slug', '!=', 'student');
             })
-            ->when($filters->universityId, fn($q) => $q->where('users.university_id', $filters->universityId))
+            ->where('users.university_id', $filters->universityId)
             ->whereDoesntHave('student');
 
         $query->when($filters->search, function ($query) use ($filters) {
@@ -149,33 +151,28 @@ class UserService
 
     public function resendInvite(int $userId): void
     {
-        $user = User::where('id', $userId)
-            ->whereDoesntHave('student')
-            ->firstOrFail();
+        $user = $this->staffQuery()->findOrFail($userId);
 
         $this->userInviteService->create($user);
     }
 
     public function find(int $userId): User
     {
-        return User::withTrashed()
+        return $this->staffQuery(withTrashed: true)
             ->with([
                 'person' => fn($q) => $q->withTrashed()->with('address'),
                 'roles',
                 'invite',
             ])
-            ->whereDoesntHave('student')
             ->findOrFail($userId);
     }
 
     public function deactivate(int $userId): void
     {
         DB::transaction(function () use ($userId) {
-            $user = User::where('id', $userId)
-                ->whereDoesntHave('student')
-                ->whereNull('deleted_at')
+            $user = $this->staffQuery()
                 ->with('person')
-                ->firstOrFail();
+                ->findOrFail($userId);
 
             $user->fill([
                 'deleted_at' => now(),
@@ -199,9 +196,8 @@ class UserService
     public function activate(int $userId): void
     {
         DB::transaction(function () use ($userId) {
-            $user = User::withTrashed()
+            $user = $this->staffQuery(withTrashed: true)
                 ->with(['person' => fn($q) => $q->withTrashed()])
-                ->whereDoesntHave('student')
                 ->findOrFail($userId);
 
             $user->fill([
@@ -230,9 +226,8 @@ class UserService
     public function destroy(int $userId): void
     {
         DB::transaction(function () use ($userId) {
-            $user = User::withTrashed()
+            $user = $this->staffQuery(withTrashed: true)
                 ->with(['person' => fn($q) => $q->withTrashed()])
-                ->whereDoesntHave('student')
                 ->findOrFail($userId);
 
             $changes = ActivityLogService::getCreatedChanges($user);
@@ -259,9 +254,8 @@ class UserService
     public function updatePersonalData(int $userId, array $data): User
     {
         return DB::transaction(function () use ($userId, $data) {
-            $user = User::withTrashed()
+            $user = $this->staffQuery(withTrashed: true)
                 ->with(['person', 'person.address'])
-                ->whereDoesntHave('student')
                 ->findOrFail($userId);
 
             $changes = [];
@@ -360,9 +354,8 @@ class UserService
     public function updateRole(int $userId, int $roleId): User
     {
         return DB::transaction(function () use ($userId, $roleId) {
-            $user = User::withTrashed()
+            $user = $this->staffQuery(withTrashed: true)
                 ->with(['person'])
-                ->whereDoesntHave('student')
                 ->findOrFail($userId);
 
             $role = Role::findOrFail($roleId);
@@ -401,6 +394,25 @@ class UserService
                 'invite',
             ]);
         });
+    }
+
+    public function findStaff(int $userId): User
+    {
+        return $this->staffQuery(withTrashed: true)
+            ->with('person')
+            ->findOrFail($userId);
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function staffQuery(bool $withTrashed = false): Builder
+    {
+        $query = $withTrashed ? User::withTrashed() : User::query();
+
+        return $query
+            ->where('users.university_id', Auth::user()?->university_id)
+            ->whereDoesntHave('student', fn ($q) => $q->withoutGlobalScopes());
     }
 
     public function getResponsible(?int $universityId)

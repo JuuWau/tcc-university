@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatDateTimeShortBr } from '@/src/utils/formatters';
+import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus';
 import axios from 'axios';
 import { computed, onMounted, ref, watch } from 'vue';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
@@ -26,46 +28,12 @@ const fromTo = computed(() => {
     return total.value ? `${from}-${to} de ${total.value}` : '0';
 });
 
-const statusMap: Record<string, { label: string; classes: string }> = {
-    scheduled: {
-        label: 'Agendado',
-        classes: 'bg-sky-200 text-sky-900',
-    },
-    confirmed: {
-        label: 'Confirmado',
-        classes: 'bg-green-200 text-green-900',
-    },
-    waiting: {
-        label: 'Aguardando',
-        classes: 'bg-amber-200 text-amber-900',
-    },
-    completed: {
-        label: 'Concluído',
-        classes: 'bg-teal-300 text-teal-900',
-    },
-    canceled: {
-        label: 'Cancelado',
-        classes: 'bg-red-200 text-red-900',
-    },
-    no_show: {
-        label: 'Não compareceu',
-        classes: 'bg-slate-300 text-slate-900',
-    },
-    rescheduled: {
-        label: 'Remarcado',
-        classes: 'bg-amber-300 text-amber-900',
-    },
-};
-
 function formatDate(date: string) {
     if (!date) {
         return '-';
     }
 
-    return new Date(date).toLocaleString('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
+    return formatDateTimeShortBr(date);
 }
 
 async function fetchAppointments() {
@@ -151,7 +119,7 @@ const columnDefs = [
         sortable: false,
         filter: false,
         cellRenderer: (params: { value: string }) => {
-            const status = statusMap[params.value];
+            const status = APPOINTMENT_STATUS[params.value];
 
             if (!status) {
                 return params.value ?? '-';
@@ -293,13 +261,13 @@ onMounted(() => {
                         <span class="font-medium text-gray-500"> Status: </span>
 
                         <span
-                            v-if="statusMap[appointment.status]"
+                            v-if="APPOINTMENT_STATUS[appointment.status]"
                             :class="[
                                 'ml-1 inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
-                                statusMap[appointment.status].classes,
+                                APPOINTMENT_STATUS[appointment.status].classes,
                             ]"
                         >
-                            {{ statusMap[appointment.status].label }}
+                            {{ APPOINTMENT_STATUS[appointment.status].label }}
                         </span>
 
                         <span v-else>

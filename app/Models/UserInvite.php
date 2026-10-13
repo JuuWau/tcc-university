@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUniversity;
 use Illuminate\Database\Eloquent\Model;
 
 class UserInvite extends Model
 {
+    use BelongsToUniversity;
+
     protected $fillable = [
         'user_id',
         'university_id',

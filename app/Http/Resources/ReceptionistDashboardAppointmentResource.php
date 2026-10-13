@@ -20,7 +20,7 @@ class ReceptionistDashboardAppointmentResource extends JsonResource
             'student' => $this->student?->person?->name,
             'clinic' => $this->slot?->clinic?->name,
             'period' => $this->slot?->period
-                ? "{$this->slot->period->academic_year}º ano - {$this->slot->period->semester}º semestre de {$this->slot->period->calendar_year}"
+                ? $this->slot->period->label
                 : null,
             'scheduled_start_at' => $this->scheduled_start_at?->toIso8601String(),
             'status' => $this->status,

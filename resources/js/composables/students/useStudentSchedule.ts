@@ -5,8 +5,8 @@ import type {
     ScheduleEvent,
 } from '@/types/student/studentSchedule';
 import axios from 'axios';
-
-import { computed, onMounted, ref, watch, inject } from 'vue';
+import { formatMonthYearBr } from '@/src/utils/formatters';
+import { computed, onMounted, ref, watch } from 'vue';
 
 export function useStudentSchedule(studentId: number) {
     const clinics = ref<ClinicOption[]>([]);
@@ -223,10 +223,7 @@ export function useStudentSchedule(studentId: number) {
 
         return {
                 month,
-                label: baseDate.toLocaleDateString('pt-BR', {
-                month: 'long',
-                year: 'numeric',
-                }),
+                label: formatMonthYearBr(baseDate),
                 days,
         };
     }

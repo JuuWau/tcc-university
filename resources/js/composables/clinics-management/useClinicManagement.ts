@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { CLINIC_PATIENT_STATUS, type ClinicPatientStatus, } from '@/types/clinics-management/clinicManagement';
-import { toast } from 'vue3-toastify';
 import axios from 'axios';
 
 export function useClinicManagement() {
@@ -18,7 +17,6 @@ export function useClinicManagement() {
 
     async function loadPatients(clinicId: number) {
         loading.value = true;
-        console.log(clinicId);
         try {
             const response = await axios.get(
                 `/clinics-management/${clinicId}/table`,

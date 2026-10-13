@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUniversity;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Specialty extends BaseModel
+class Specialty extends Model
 {
-    use SoftDeletes;
+    use BelongsToUniversity, SoftDeletes;
 
     protected $fillable = [
         'name',

@@ -11,12 +11,16 @@ use App\Http\Requests\UpdateAppointmentTimeRequest;
 use App\Http\Resources\AppointmentResource;
 use App\Http\Resources\StudentScheduleEventResource;
 use App\Models\Appointment;
+use App\Models\Patient;
+use App\Models\Student;
 use App\Services\AppointmentService;
 use App\Services\StudentService;
-use Illuminate\Http\Request;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class AppointmentController extends Controller
 {
+    use AuthorizesRequests;
+
     protected $studentService;
     protected $appointmentService;
 
@@ -28,6 +32,8 @@ class AppointmentController extends Controller
 
     public function listByStudent(ListByStudentAppointmentRequest $request, int $student)
     {
+        $this->authorize('view', Student::query()->findOrFail($student));
+
         $result = $this->appointmentService->listByStudent(
             $student,
             $request->integer('clinic_id'),
@@ -80,6 +86,8 @@ class AppointmentController extends Controller
 
     public function store(StoreAppointmentRequest $request, int $student)
     {
+        $this->authorize('view', Student::query()->findOrFail($student));
+
         try {
             $appointment = $this->appointmentService->createAppointment(
                 $student,
@@ -96,8 +104,10 @@ class AppointmentController extends Controller
         }
     }
 
-    public function availableDays(PatientScheduleAvailableDaysRequest $request, int $student)
+    public function availableDays(PatientScheduleAvailableDaysRequest $request, int $patient)
     {
+        $this->authorize('view', Patient::query()->findOrFail($patient));
+
         $result = $this->appointmentService->getAvailableDays(
             $request->validated(),
         );
@@ -107,8 +117,10 @@ class AppointmentController extends Controller
         ]);
     }
 
-    public function availableTimes(AppointmentCalendarRequest $request)
+    public function availableTimes(AppointmentCalendarRequest $request, int $patient)
     {
+        $this->authorize('view', Patient::query()->findOrFail($patient));
+
         $filters = $request->all();
 
         $availableTimes = $this->appointmentService->getAvailableTimes($filters);
@@ -123,6 +135,8 @@ class AppointmentController extends Controller
 
     public function storePatientCalendar(StoreAppointmentRequest $request, int $patient)
     {
+        $this->authorize('view', Patient::query()->findOrFail($patient));
+
         try {
             $appointment = $this->appointmentService->createPatientAppointment(
                 $patient,
@@ -139,6 +153,8 @@ class AppointmentController extends Controller
 
     public function updatePatientCalendar(UpdateAppointmentRequest $request, int $patient, Appointment $appointment,)
     {
+        $this->authorize('view', Patient::query()->findOrFail($patient));
+
         try {
             $appointment = $this->appointmentService->updatePatientAppointment(
                 $patient,
@@ -154,8 +170,10 @@ class AppointmentController extends Controller
         }
     }
 
-    public function updatePatientCalendarTime(UpdateAppointmentTimeRequest $request, int $patient,Appointment $appointment,) 
+    public function updatePatientCalendarTime(UpdateAppointmentTimeRequest $request, int $patient, Appointment $appointment,)
     {
+        $this->authorize('view', Patient::query()->findOrFail($patient));
+
         if ($appointment->patient_id !== $patient) {
             return response()->json([
                 'message' => 'Este agendamento não pertence ao paciente informado.',

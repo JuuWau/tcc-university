@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -7,46 +8,8 @@ const props = defineProps<{
     };
 }>();
 
-const statusMap: Record<
-    string,
-    {
-        label: string;
-        classes: string;
-    }
-> = {
-    scheduled: {
-        label: 'Agendado',
-        classes: 'bg-sky-200 text-sky-900',
-    },
-
-    confirmed: {
-        label: 'Confirmado',
-        classes: 'bg-lime-300 text-lime-900',
-    },
-
-    completed: {
-        label: 'Concluído',
-        classes: 'bg-teal-300 text-teal-900',
-    },
-
-    canceled: {
-        label: 'Cancelado',
-        classes: 'bg-slate-300 text-slate-900',
-    },
-
-    no_show: {
-        label: 'Não compareceu',
-        classes: 'bg-red-300 text-red-900',
-    },
-
-    rescheduled: {
-        label: 'Remarcado',
-        classes: 'bg-amber-400 text-amber-950',
-    },
-};
-
 const badge = computed(() =>
-    statusMap[props.params.value] ?? {
+    APPOINTMENT_STATUS[props.params.value] ?? {
         label: props.params.value ?? '-',
         classes: 'bg-gray-100 text-gray-800',
     }

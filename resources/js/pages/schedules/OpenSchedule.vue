@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { OpenScheduleKey } from '@/keys/schedules/openScheduleKeys';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { openScheduleSchema } from '@/schemas/openSchedule.schema';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatMonthYearBr } from '@/src/utils/formatters';
 import type { OpenScheduleErrorResponse, OpenScheduleOption, OpenSchedulePayload, OpenScheduleResponse, OpenScheduleSlot } from '@/types/schedule/openSchedule';
 import { Switch } from '@headlessui/vue';
 import { usePage } from '@inertiajs/vue3';
@@ -131,14 +131,9 @@ function focusFirstError(field: string) {
 }
 
 const monthLabel = computed(() =>
-    new Date(
-        displayYear.value,
-        displayMonthIndex.value,
-        1,
-    ).toLocaleDateString('pt-BR', {
-        month: 'long',
-        year: 'numeric',
-    }),
+    formatMonthYearBr(
+        new Date(displayYear.value, displayMonthIndex.value, 1),
+    ),
 );
 
 const periodLabel = computed(

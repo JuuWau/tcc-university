@@ -152,6 +152,12 @@
     color: rgb(26 46 5);
 }
 
+.fc-event.appointment-waiting {
+    background-color: rgb(254 215 170);
+    border-color: rgb(253 186 116);
+    color: rgb(124 45 18);
+}
+
 .fc-event.appointment-completed {
     background-color: rgb(94 234 212);
     border-color: rgb(45 212 191);
@@ -171,8 +177,8 @@
 }
 
 .fc-event.appointment-rescheduled {
-    background-color: rgb(253 230 138);
-    border-color: rgb(252 211 77);
+    background-color: rgb(252 211 77);
+    border-color: rgb(251 191 36);
     color: rgb(120 53 15);
 }
 

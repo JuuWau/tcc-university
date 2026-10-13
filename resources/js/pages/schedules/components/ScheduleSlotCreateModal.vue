@@ -80,7 +80,6 @@ const responsibleLabel = computed(
 
 async function submit() {
     if (loading.value) return;
-    console.log(selectedPeriodId.value);
 
     if (!selectedPeriodId.value) {
         toast.error('Selecione o período.');
@@ -91,7 +90,6 @@ async function submit() {
         ...form,
         period_id: selectedPeriodId.value,
     });
-    console.log(result);
     if (!result.success) {
         toast.error(result.error.issues[0].message);
         return;

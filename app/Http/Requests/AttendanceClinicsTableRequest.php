@@ -11,7 +11,7 @@ class AttendanceClinicsTableRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return T_REQUIRE;
+        return (bool) $this->user()?->can('attendance.view');
     }
 
     /**

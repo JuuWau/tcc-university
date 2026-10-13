@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPOINTMENT_STATUS_OPTIONS } from '@/constants/appointmentStatus';
 import { computed, inject, reactive, ref, watch } from 'vue';
 import axios from 'axios';
 import { toast } from 'vue3-toastify';
@@ -56,32 +57,7 @@ const procedureInput = ref<{ focus: () => void } | null>(null);
 const statusInput = ref<{ focus: () => void } | null>(null);
 const notesInput = ref<HTMLTextAreaElement | null>(null);
 
-const statusOptions = [
-    {
-        label: 'Agendado',
-        value: 'scheduled',
-    },
-    {
-        label: 'Confirmado',
-        value: 'confirmed',
-    },
-    {
-        label: 'Concluído',
-        value: 'completed',
-    },
-    {
-        label: 'Cancelado',
-        value: 'canceled',
-    },
-    {
-        label: 'Não compareceu',
-        value: 'no_show',
-    },
-    {
-        label: 'Remarcado',
-        value: 'rescheduled',
-    },
-];
+const statusOptions = APPOINTMENT_STATUS_OPTIONS;
 
 const canEdit = computed(() => {
     if (!appointment.value) {

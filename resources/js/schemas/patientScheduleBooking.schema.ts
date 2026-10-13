@@ -31,6 +31,7 @@ export const patientScheduleBookingSchema = z
             [
                 'scheduled',
                 'confirmed',
+                'waiting',
                 'completed',
                 'canceled',
                 'no_show',

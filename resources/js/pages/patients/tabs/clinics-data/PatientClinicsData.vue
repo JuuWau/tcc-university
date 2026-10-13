@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { inject, onMounted, provide, ref, watch } from 'vue';
-import AppLayout from '@/layouts/AppLayout.vue';
 import PatientClinicsTable from './PatientClinicsTable.vue';
 import PatientClinicStatusFilter from '../../components/clinics-data/PatientClinicStatusFilter.vue';
 import { usePatientClinics } from '@/composables/patient/usePatientClinics';
@@ -34,7 +33,6 @@ if (!patientContext) {
 const { patient } = patientContext;
 
 const patientClinics = usePatientClinics();
-console.log(patient, patientClinics);
 
 const enrollModal = {
     isOpen: ref(false),

@@ -18,7 +18,6 @@ class ClinicService
     {
         $query = Clinic::query()
             ->with('specialties')
-            ->where('university_id', $filters->universityId)
             ->whereNull('clinics.deleted_at')
             ->when($filters->status === 'active', fn($q) => $q->where('active', true))
             ->when($filters->status === 'inactive', fn($q) => $q->where('active', false))
@@ -45,20 +44,18 @@ class ClinicService
         );
     }
 
-    public function all(int $universityId)
+    public function all()
     {
         return Clinic::query()
             ->with('specialties')
-            ->where('university_id', $universityId)
             ->orderBy('name')
             ->get();
     }
 
-    public function create(array $data, int $universityId): Clinic
+    public function create(array $data): Clinic
     {
-        return DB::transaction(function () use ($data, $universityId) {
+        return DB::transaction(function () use ($data) {
             $clinic = Clinic::create([
-                'university_id' => $universityId,
                 'name' => trim((string) $data['name']),
                 'active' => true,
             ]);
@@ -256,13 +253,9 @@ class ClinicService
         });
     }
 
-    public function getClinics(?int $universityId)
+    public function getClinics()
     {
         return Clinic::query()
-            ->when(
-                $universityId,
-                fn($q) => $q->where('university_id', $universityId)
-            )
             ->where('active', true)
             ->orderBy('name')
             ->get(['id', 'name']);

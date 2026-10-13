@@ -7,8 +7,10 @@ use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\Patient;
 use App\Models\Procedure;
+use App\Models\Role;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
@@ -70,21 +72,14 @@ class AppointmentService
 
         public function updateTime(Appointment $appointment, Carbon $scheduledStartAt, Carbon $scheduledEndAt): Appointment
         {
-                $hasConflict = Appointment::query()
-                        ->where('student_id', $appointment->student_id)
-                        ->where('id', '!=', $appointment->id)
-                        ->where(function ($query) use ($scheduledStartAt, $scheduledEndAt) {
-                                $query
-                                        ->where('scheduled_start_at', '<', $scheduledEndAt)
-                                        ->where('scheduled_end_at', '>', $scheduledStartAt);
-                        })
-                        ->exists();
+                $this->assertStudentCanBook($appointment->student_id, $appointment->patient_id);
 
-                if ($hasConflict) {
-                        throw new \DomainException(
-                                'Já existe um agendamento neste horário.'
-                        );
-                }
+                $this->assertNoConflict(
+                        $appointment->enrollment,
+                        $scheduledStartAt,
+                        $scheduledEndAt,
+                        $appointment->id,
+                );
 
                 return DB::transaction(function () use ($appointment, $scheduledStartAt, $scheduledEndAt) {
 
@@ -131,6 +126,8 @@ class AppointmentService
 
         public function updateAppointment(Appointment $appointment, array $data): Appointment
         {
+                $this->assertStudentCanBook($appointment->student_id, (int) $data['patient_id']);
+
                 return DB::transaction(function () use ($appointment, $data) {
 
                         $oldAppointment = $appointment->fresh();
@@ -155,21 +152,12 @@ class AppointmentService
                                 );
                         }
 
-                        $hasConflict = Appointment::query()
-                                ->where('student_id', $appointment->student_id)
-                                ->where('id', '!=', $appointment->id)
-                                ->where(
-                                        fn($query) => $query
-                                                ->where('scheduled_start_at', '<', $scheduledEndAt)
-                                                ->where('scheduled_end_at', '>', $scheduledStartAt)
-                                )
-                                ->exists();
-
-                        if ($hasConflict) {
-                                throw new \DomainException(
-                                        'Já existe um agendamento neste horário.'
-                                );
-                        }
+                        $this->assertNoConflict(
+                                $enrollment,
+                                $scheduledStartAt,
+                                $scheduledEndAt,
+                                $appointment->id,
+                        );
 
                         $appointment->fill([
                                 'schedule_enrollment_id' => $enrollment->id,
@@ -215,7 +203,7 @@ class AppointmentService
                                 fn(ScheduleEnrollment $enrollment) =>
                                 $enrollment->slot?->clinic?->name
                                         . ' - '
-                                        . $enrollment->slot?->period?->name
+                                        . $enrollment->slot?->period?->label
                                         . ' - '
                                         . $enrollment->slot?->date
                                         . ' '
@@ -241,6 +229,8 @@ class AppointmentService
 
         public function createAppointment(int $studentId, array $data,): Appointment
         {
+                $this->assertStudentCanBook($studentId, (int) $data['patient_id']);
+
                 return DB::transaction(function () use ($studentId, $data) {
                         $scheduledStartAt = Carbon::parse($data['scheduled_start_at']);
                         $scheduledEndAt = Carbon::parse($data['scheduled_end_at']);
@@ -263,20 +253,11 @@ class AppointmentService
                                 );
                         }
 
-                        $hasConflict = Appointment::query()
-                                ->where('student_id', $studentId)
-                                ->where(
-                                        fn($query) => $query
-                                                ->where('scheduled_start_at', '<', $scheduledEndAt)
-                                                ->where('scheduled_end_at', '>', $scheduledStartAt)
-                                )
-                                ->exists();
-
-                        if ($hasConflict) {
-                                throw new \DomainException(
-                                        'Já existe um agendamento neste horário.'
-                                );
-                        }
+                        $this->assertNoConflict(
+                                $enrollment,
+                                $scheduledStartAt,
+                                $scheduledEndAt,
+                        );
 
                         $appointment = Appointment::create([
                                 'student_id' => $studentId,
@@ -321,7 +302,7 @@ class AppointmentService
                                 fn(ScheduleEnrollment $enrollment) =>
                                 $enrollment->slot?->clinic?->name
                                         . ' - '
-                                        . $enrollment->slot?->period?->name
+                                        . $enrollment->slot?->period?->label
                                         . ' - '
                                         . $enrollment->slot?->date
                                         . ' '
@@ -457,6 +438,8 @@ class AppointmentService
                                 );
                         }
 
+                        $this->assertStudentCanBook($enrollment->student_id, $patientId);
+
                         $scheduledStartAt = Carbon::parse(
                                 $data['scheduled_start_at']
                         );
@@ -465,31 +448,11 @@ class AppointmentService
                                 $data['scheduled_end_at']
                         );
 
-                        $hasConflict = Appointment::query()
-                                ->where('student_id', $enrollment->student_id)
-                                ->where(function ($query) use (
-                                        $scheduledStartAt,
-                                        $scheduledEndAt
-                                ) {
-                                        $query
-                                                ->where(
-                                                        'scheduled_start_at',
-                                                        '<',
-                                                        $scheduledEndAt
-                                                )
-                                                ->where(
-                                                        'scheduled_end_at',
-                                                        '>',
-                                                        $scheduledStartAt
-                                                );
-                                })
-                                ->exists();
-
-                        if ($hasConflict) {
-                                throw new \DomainException(
-                                        'Já existe um agendamento neste horário.'
-                                );
-                        }
+                        $this->assertNoConflict(
+                                $enrollment,
+                                $scheduledStartAt,
+                                $scheduledEndAt,
+                        );
 
                         $appointment = Appointment::create([
                                 'student_id' => $enrollment->student_id,
@@ -523,6 +486,8 @@ class AppointmentService
                                 );
                         }
 
+                        $this->assertStudentCanBook($appointment->student_id, $patient);
+
                         $oldAppointment = $appointment->fresh();
 
                         $scheduledStartAt = Carbon::parse(
@@ -550,29 +515,12 @@ class AppointmentService
                                 );
                         }
 
-                        $hasConflict = Appointment::query()
-                                ->where('student_id', $appointment->student_id)
-                                ->where('id', '!=', $appointment->id)
-                                ->where(
-                                        fn($query) => $query
-                                                ->where(
-                                                        'scheduled_start_at',
-                                                        '<',
-                                                        $scheduledEndAt
-                                                )
-                                                ->where(
-                                                        'scheduled_end_at',
-                                                        '>',
-                                                        $scheduledStartAt
-                                                )
-                                )
-                                ->exists();
-
-                        if ($hasConflict) {
-                                throw new \DomainException(
-                                        'Já existe um agendamento neste horário.'
-                                );
-                        }
+                        $this->assertNoConflict(
+                                $enrollment,
+                                $scheduledStartAt,
+                                $scheduledEndAt,
+                                $appointment->id,
+                        );
 
                         $appointment->fill([
                                 'procedure_id' => $data['procedure_id'] ?? null,
@@ -609,7 +557,7 @@ class AppointmentService
                                 fn(ScheduleEnrollment $enrollment) =>
                                 $enrollment->slot?->clinic?->name
                                         . ' - '
-                                        . $enrollment->slot?->period?->name
+                                        . $enrollment->slot?->period?->label
                                         . ' - '
                                         . $enrollment->slot?->date
                                         . ' '
@@ -633,11 +581,50 @@ class AppointmentService
                 });
         }
 
+        private function assertNoConflict(ScheduleEnrollment $enrollment, Carbon $scheduledStartAt, Carbon $scheduledEndAt, ?int $ignoreAppointmentId = null): void
+        {
+                $clinicId = $enrollment->loadMissing('slot')->slot?->clinic_id;
+
+                $hasConflict = Appointment::query()
+                        ->where('student_id', $enrollment->student_id)
+                        ->when($ignoreAppointmentId, fn($query) => $query->whereKeyNot($ignoreAppointmentId))
+                        ->whereIn('status', Appointment::occupyingStatuses())
+                        ->whereHas('enrollment.slot', fn($query) => $query->where('clinic_id', $clinicId))
+                        ->where('scheduled_start_at', '<', $scheduledEndAt)
+                        ->where('scheduled_end_at', '>', $scheduledStartAt)
+                        ->exists();
+
+                if ($hasConflict) {
+                        throw new \DomainException(
+                                'Já existe um agendamento neste horário.'
+                        );
+                }
+        }
+
+        private function assertStudentCanBook(int $studentId, int $patientId): void
+        {
+                $user = auth()->user();
+
+                if (!$user?->hasRole(Role::STUDENT)) {
+                        return;
+                }
+
+                $student = $user->student;
+
+                $ownsBooking = $student
+                        && $student->id === $studentId
+                        && $student->patients()->whereKey($patientId)->exists();
+
+                if (!$ownsBooking) {
+                        throw new AuthorizationException('Você só pode agendar na sua agenda e para os seus pacientes.');
+                }
+        }
+
         private function validateStudentBookingDeadline(Carbon $scheduledStartAt): void
         {
                 $user = auth()->user();
 
-                if (!$user?->hasRole('student')) {
+                if (!$user?->hasRole(Role::STUDENT)) {
                         return;
                 }
 

@@ -30,9 +30,7 @@ class StudentsPerformanceReportExport implements FromQuery, WithHeadings, WithMa
             $student->clinic_name,
 
             $period
-                ? "{$period->academic_year}º ano " .
-                "{$period->semester}º semestre de " .
-                $period->calendar_year
+                ? $period->label
                 : null,
 
             $student->total_appointments ?? 0,

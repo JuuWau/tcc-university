@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import CancelButton from '@/components/buttons/CancelButton.vue';
-import DeleteButton from '@/components/buttons/DeleteButton.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 import { PatientClinicRemoveEnrollmentKey, RefreshTableKey } from '@/keys/patients/patientClinicsKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import axios from 'axios';
-import { inject, ref } from 'vue';
+import { inject } from 'vue';
 import { toast } from 'vue3-toastify';
 
 const removeModal = inject(PatientClinicRemoveEnrollmentKey);
@@ -36,9 +34,6 @@ async function submit() {
             `/patients/${patientId}/clinics/${removeModal.clinicId.value}/remove-enrollment`
         );
 
-        console.log('DELETE OK');
-        console.log('refreshTableRef', refreshTableRef);
-        console.log('refreshTableRef.value', refreshTableRef?.value);
 
         toast.success('Inscrição removida com sucesso');
         refreshTableRef?.value?.();

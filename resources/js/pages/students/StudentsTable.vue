@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPeriodLabel } from '@/src/utils/formatters';
 import StatusBadge from '@/components/badges/StatusBadge.vue';
 import CreateButton from '@/components/buttons/CreateButton.vue';
 import StudentTableActionsButtons from '@/components/buttons/StudentTableActionsButtons.vue';
@@ -194,7 +195,7 @@ const columnDefs = [
             if (!periods?.length) return '';
             const current =
                 periods.find((p: any) => p.pivot?.is_current) || periods[0];
-            return `${current.academic_year}º ano ${current.semester}º semestre ${current.calendar_year}`;
+            return formatPeriodLabel(current);
         },
     },
     {
@@ -226,7 +227,7 @@ const columnDefs = [
             canActivate: (student: Student) => !!student.deleted_at,
             isAllowedToActivate: can('students.activate'),
             isAllowedToDeactivate: can('students.deactivate'),
-            isAllowedToDelete: can('students.update'),
+            isAllowedToDelete: can('students.delete'),
             isAllowedToInvite: can('students.delete'),
         },
     },
@@ -350,7 +351,7 @@ function onAction(payload: { action: string; student: Student }) {
                         :student="student"
                         :is-allowed-to-activate="can('students.activate')"
                         :is-allowed-to-deactivate="can('students.deactivate')"
-                        :is-allowed-to-delete="can('students.update')"
+                        :is-allowed-to-delete="can('students.delete')"
                         :is-allowed-to-invite="can('students.delete')"
                         @edit="emit('edit', $event)"
                         @deactivate="emit('deactivate', $event)"

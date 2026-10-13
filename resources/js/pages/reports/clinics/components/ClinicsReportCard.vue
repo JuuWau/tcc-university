@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateBr } from '@/src/utils/formatters';
 import type { ClinicReport } from '@/types/clinics-report/clinicsReport';
 
 defineProps<{
@@ -22,11 +23,7 @@ defineProps<{
                     Cadastro:
                     {{
                         clinic.created_at
-                            ? new Date(
-                                  clinic.created_at,
-                              ).toLocaleDateString(
-                                  'pt-BR',
-                              )
+                            ? formatDateBr(clinic.created_at)
                             : '—'
                     }}
                 </p>

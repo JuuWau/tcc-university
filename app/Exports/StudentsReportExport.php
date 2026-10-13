@@ -29,9 +29,7 @@ class StudentsReportExport implements FromQuery, WithHeadings, WithMapping
             $student->registration,
 
             $period
-                ? "{$period->academic_year}º ano " .
-                    "{$period->semester}º semestre de " .
-                    $period->calendar_year
+                ? $period->label
                 : null,
 
             $student->deleted_at

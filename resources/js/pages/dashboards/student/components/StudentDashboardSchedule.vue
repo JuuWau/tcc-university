@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatDateTimeShortBr, formatLongDateBr } from '@/src/utils/formatters';
+import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus';
 import { computed, inject, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { ChevronDown } from 'lucide-vue-next';
@@ -16,55 +18,16 @@ const schedule = computed(
 
 const expandedDays = ref<Record<string, boolean>>({});
 
-const statusMap: Record<string, { label: string; classes: string }> = {
-    scheduled: {
-        label: 'Agendado',
-        classes: 'bg-sky-200 text-sky-900',
-    },
-    confirmed: {
-        label: 'Confirmado',
-        classes: 'bg-green-200 text-green-900',
-    },
-    waiting: {
-        label: 'Aguardando',
-        classes: 'bg-amber-200 text-amber-900',
-    },
-    completed: {
-        label: 'Concluído',
-        classes: 'bg-teal-300 text-teal-900',
-    },
-    canceled: {
-        label: 'Cancelado',
-        classes: 'bg-red-200 text-red-900',
-    },
-    no_show: {
-        label: 'Não compareceu',
-        classes: 'bg-slate-300 text-slate-900',
-    },
-    rescheduled: {
-        label: 'Remarcado',
-        classes: 'bg-amber-300 text-amber-900',
-    },
-};
-
 function toggleDay(date: string) {
     expandedDays.value[date] = !expandedDays.value[date];
 }
 
 function formatDayLabel(date: string) {
-    return new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    });
+    return formatLongDateBr(date);
 }
 
 function formatDateTime(value: string) {
-    return new Date(value).toLocaleString('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
+    return formatDateTimeShortBr(value);
 }
 
 function clinicSummary(clinics: { name: string | null; specialties: string[] }[]) {
@@ -182,13 +145,13 @@ function openPatient(patientId: number) {
                         </div>
 
                         <span
-                            v-if="statusMap[appointment.status]"
+                            v-if="APPOINTMENT_STATUS[appointment.status]"
                             :class="[
                                 'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
-                                statusMap[appointment.status].classes,
+                                APPOINTMENT_STATUS[appointment.status].classes,
                             ]"
                         >
-                            {{ statusMap[appointment.status].label }}
+                            {{ APPOINTMENT_STATUS[appointment.status].label }}
                         </span>
                     </div>
 

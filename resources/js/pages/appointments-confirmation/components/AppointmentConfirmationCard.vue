@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import StatusBadgeAppointment from '@/components/badges/StatusBadgeAppointment.vue';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTime } from '@/src/utils/formatters';
 import { CalendarPlus, Check, MessageCircle, X } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -28,7 +28,7 @@ const startTime = computed(() => {
         return '—';
     }
 
-    return props.appointment.scheduled_start_at.substring(11, 16);
+    return formatTime(props.appointment.scheduled_start_at);
 });
 
 const endTime = computed(() => {
@@ -36,7 +36,7 @@ const endTime = computed(() => {
         return '—';
     }
 
-    return props.appointment.scheduled_end_at.substring(11, 16);
+    return formatTime(props.appointment.scheduled_end_at);
 });
 
 const whatsappMessage = computed(() => {

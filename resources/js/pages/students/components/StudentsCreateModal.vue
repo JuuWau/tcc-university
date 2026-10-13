@@ -6,6 +6,7 @@ import BaseInput from '@/components/inputs/BaseInput.vue';
 import { StudentCreateKey, RefreshTableKey } from '@/keys/students/studentKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import { studentSchema } from '@/schemas/student.schema';
+import { formatPeriodLabel } from '@/src/utils/formatters';
 import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { inject, onMounted, reactive, ref } from 'vue';
@@ -30,12 +31,7 @@ onMounted(() => {
     }>;
 
     periodsOptions.value = periods.map((s) => ({
-        label:
-            s.academic_year +
-            'º ano ' +
-            s.semester +
-            'º semestre de ' +
-            s.calendar_year,
+        label: formatPeriodLabel(s),
         value: s.id,
     }));
 });

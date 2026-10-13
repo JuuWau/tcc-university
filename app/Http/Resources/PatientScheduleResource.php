@@ -34,12 +34,7 @@ class PatientScheduleResource extends JsonResource
                     'academic_year' => $scheduleSlot->period->academic_year,
                     'semester' => $scheduleSlot->period->semester,
                     'calendar_year' => $scheduleSlot->period->calendar_year,
-                    'name' => sprintf(
-                        '%dº ano %dº semestre de %d',
-                        $scheduleSlot->period->academic_year,
-                        $scheduleSlot->period->semester,
-                        $scheduleSlot->period->calendar_year,
-                    ),
+                    'name' => $scheduleSlot->period->label,
                 ]
                 : null,
             'student' => $this->student

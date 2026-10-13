@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,9 +31,9 @@ class StoreOpenScheduleRequest extends FormRequest
             'allow_student_booking' => ['required', 'boolean'],
             'allow_student_enrollment' => ['required', 'boolean'],
             'allow_procedure_booking' => ['required', 'boolean'],
-            'period_id' => ['required', 'integer', 'exists:periods,id'],
+            'period_id' => ['required', 'integer', UniversityRule::exists('periods')],
             'responsible_ids' => ['array'],
-            'responsible_ids.*' => ['exists:users,id'],
+            'responsible_ids.*' => ['integer', UniversityRule::responsible()],
             'days' => ['required', 'array', 'min:1'],
             'days.*' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],

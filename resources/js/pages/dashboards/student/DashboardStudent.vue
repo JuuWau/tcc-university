@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatLongDateBr } from '@/src/utils/formatters';
 import { provide, ref } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { useStudentDashboard } from '@/composables/dashboards/student/useStudentDashboard';
@@ -43,12 +44,7 @@ dashboard.loadDashboard();
             <div class="mt-3 flex flex-col gap-1 text-sm text-gray-500 sm:flex-row sm:items-center sm:gap-3">
                 <span class="capitalize">
                     {{
-                        new Date().toLocaleDateString('pt-BR', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric',
-                        })
+                        formatLongDateBr()
                     }}
                 </span>
                 <span class="hidden text-gray-300 sm:inline">·</span>

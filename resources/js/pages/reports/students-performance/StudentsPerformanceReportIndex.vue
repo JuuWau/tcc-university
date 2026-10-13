@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, provide, ref } from 'vue';
-import { Download } from 'lucide-vue-next';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { useStudentsPerformanceReport } from '@/composables/students-performance-report/useStudentsPerformanceReport';
@@ -11,7 +10,6 @@ import StudentsPerformanceReportFilters from './components/StudentsPerformanceRe
 
 const students = useStudentsPerformanceReport();
 
-console.log(students);
 provide(StudentsPerformanceReportKey, students);
 
 const showFilters = ref(false);

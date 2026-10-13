@@ -2,7 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Appointment;
+use App\Validation\UniversityRule;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAppointmentRequest extends FormRequest
 {
@@ -17,7 +21,7 @@ class StoreAppointmentRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -25,21 +29,21 @@ class StoreAppointmentRequest extends FormRequest
             'schedule_enrollment_id' => [
                 'required',
                 'integer',
-                'exists:schedule_enrollments,id',
+                UniversityRule::enrollment(),
             ],
             'patient_id' => [
                 'required',
                 'integer',
-                'exists:patients,id',
+                UniversityRule::exists('patients'),
             ],
             'procedure_id' => [
                 'nullable',
                 'integer',
-                'exists:procedures,id',
+                UniversityRule::exists('procedures'),
             ],
             'status' => [
                 'required',
-                'in:scheduled,confirmed,completed,canceled,no_show,rescheduled',
+                Rule::in(Appointment::statuses()),
             ],
             'scheduled_start_at' => [
                 'required',

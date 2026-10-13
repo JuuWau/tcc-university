@@ -116,7 +116,6 @@ if (!ctx) {
 
 const user = ctx.user;
 
-console.log(user.value);
 const { editRoleModalOpen } = ctx;
 
 const contactOpen = ref(false);
