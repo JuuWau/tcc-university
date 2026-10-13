@@ -38,9 +38,7 @@ class AppointmentsReportExport implements FromQuery, WithHeadings, WithMapping
             $appointment->slot?->clinic?->name,
 
             $appointment->slot?->period
-                ? "{$appointment->slot->period->academic_year}º ano " .
-                  "{$appointment->slot->period->semester}º semestre de " .
-                  $appointment->slot->period->calendar_year
+                ? $appointment->slot->period->label
                 : null,
 
             $appointment->scheduled_start_at?->format('d/m/Y'),

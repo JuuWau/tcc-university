@@ -55,7 +55,7 @@ class ScheduleSlotService
             ->values()
             ->map(fn ($period) => [
                 'id' => $period->id,
-                'label' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                'label' => $period->label,
             ])
             ->toArray();
 
@@ -91,7 +91,7 @@ class ScheduleSlotService
                 'period_id' => $slot->period_id,
                 'responsible_ids' => $slot->responsibles->pluck('id'),
                 'period_label' => $slot->period
-                    ? "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}"
+                    ? $slot->period->label
                     : '—',
                 'responsible_names' => $slot->responsibles
                     ->map(fn ($user) => $user->person?->name)
@@ -140,7 +140,7 @@ class ScheduleSlotService
             ->values()
             ->map(fn($period) => [
                 'id' => $period->id,
-                'label' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                'label' => $period->label,
             ])
             ->toArray();
 
@@ -192,7 +192,7 @@ class ScheduleSlotService
                 'responsible_ids' => $slot->responsibles->pluck('id'),
 
                 'period_label' => $slot->period
-                    ? "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}"
+                    ? $slot->period->label
                     : '—',
 
                 'responsible_names' => $slot->responsibles
@@ -483,7 +483,7 @@ class ScheduleSlotService
                     null,
                     $data['period_id'],
                     fn(Period $period) =>
-                    "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                    $period->label,
                 );
 
                 if (!empty($data['responsible_ids'])) {
@@ -599,7 +599,7 @@ class ScheduleSlotService
                     Period::class,
                     $slot->getOriginal('period_id'),
                     $slot->period_id,
-                    fn(Period $period) => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                    fn(Period $period) => $period->label,
                 );
             }
 
@@ -695,7 +695,7 @@ class ScheduleSlotService
                 ActivityLogPrefixes::PERIOD,
                 [],
                 [
-                    "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}",
+                    $slot->period->label,
                 ],
             );
 
@@ -754,7 +754,7 @@ class ScheduleSlotService
                     ActivityLogPrefixes::PERIOD,
                     [],
                     [[
-                        "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}",
+                        $slot->period->label,
                     ]],
                 );
 

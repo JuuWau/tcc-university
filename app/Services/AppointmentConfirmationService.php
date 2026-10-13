@@ -130,12 +130,7 @@ class AppointmentConfirmationService
                                 ->get()
                                 ->map(fn($period) => [
                                         'id' => $period->id,
-                                        'label' => sprintf(
-                                                '%dº ano - %dº semestre - %d',
-                                                $period->academic_year,
-                                                $period->semester,
-                                                $period->calendar_year,
-                                        ),
+                                        'label' => $period->label,
                                 ])
                                 ?? collect();
                 }
@@ -155,12 +150,7 @@ class AppointmentConfirmationService
                         ->values()
                         ->map(fn($period) => [
                                 'id' => $period->id,
-                                'label' => sprintf(
-                                        '%dº ano - %dº semestre - %d',
-                                        $period->academic_year,
-                                        $period->semester,
-                                        $period->calendar_year,
-                                ),
+                                'label' => $period->label,
                         ]);
         }
 

@@ -34,7 +34,7 @@ class ScheduleEnrollmentService
 
                                 $clinicName = $slot->clinic?->name ?? "ID: {$slot->clinic_id}";
                                 $periodName = $slot->period
-                                        ? "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}"
+                                        ? $slot->period->label
                                         : "ID: {$slot->period_id}";
 
                                 $slotDescription = "{$clinicName} - {$periodName} ({$slot->date} {$slot->start_time} às {$slot->end_time})";
@@ -122,7 +122,7 @@ class ScheduleEnrollmentService
 
                         $clinicName = $slot?->clinic?->name ?? "ID: {$slot?->clinic_id}";
                         $periodName = $slot->period
-                                ? "{$slot->period->academic_year}º ano {$slot->period->semester}º semestre de {$slot->period->calendar_year}"
+                                ? $slot->period->label
                                 : "ID: {$slot->period_id}";
 
                         $changes = ActivityLogService::getChanges($enrollment);

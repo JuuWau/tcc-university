@@ -19,7 +19,7 @@ class ReceptionistDashboardStudentResource extends JsonResource
             'student' => $this->student?->person?->name,
             'clinic' => $this->slot?->clinic?->name,
             'period' => $this->slot?->period
-                ? "{$this->slot->period->academic_year}º ano - {$this->slot->period->semester}º semestre de {$this->slot->period->calendar_year}"
+                ? $this->slot->period->label
                 : null,
             'start_time' => $this->slot?->start_time,
             'end_time' => $this->slot?->end_time,

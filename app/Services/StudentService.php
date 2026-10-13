@@ -248,7 +248,7 @@ class StudentService
                                 $currentPeriod?->id,
                                 $newPeriodId,
                                 fn(Period $period) =>
-                                "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                $period->label,
                         );
 
                         if (empty($changes)) {
@@ -365,7 +365,7 @@ class StudentService
                                         Period::class,
                                         [$data['period']],
                                         fn(Period $period) =>
-                                        "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                        $period->label,
                                 ),
                         );
 

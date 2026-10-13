@@ -28,12 +28,7 @@ class AppointmentConfirmationResource extends JsonResource
             ],
             'period' => [
                 'id' => $this->enrollment?->slot?->period?->id,
-                'name' => sprintf(
-                    '%sº ano - %sº semestre - %s',
-                    $this->enrollment?->slot?->period?->academic_year,
-                    $this->enrollment?->slot?->period?->semester,
-                    $this->enrollment?->slot?->period?->calendar_year
-                ),
+                'name' => $this->enrollment?->slot?->period?->label,
             ],
             'patient' => [
                 'id' => $this->patient?->id,

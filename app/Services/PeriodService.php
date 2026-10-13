@@ -90,7 +90,7 @@ class PeriodService
                         if (!empty($changes)) {
                                 ActivityLogService::updated(
                                         ActivityModules::PERIODS,
-                                        "Atualizou o período {$period->academic_year}º ano - {$period->semester}º semestre.",
+                                        "Atualizou o período {$period->label}.",
                                         $period,
                                         $changes,
                                 );
@@ -132,7 +132,7 @@ class PeriodService
 
                         ActivityLogService::created(
                                 ActivityModules::PERIODS,
-                                "Cadastrou o período {$period->academic_year}º ano - {$period->semester}º semestre.",
+                                "Cadastrou o período {$period->label}.",
                                 $period,
                                 $changes,
                         );
@@ -170,7 +170,7 @@ class PeriodService
 
                         ActivityLogService::deleted(
                                 ActivityModules::PERIODS,
-                                "Removeu o período {$period->academic_year}º ano - {$period->semester}º semestre.",
+                                "Removeu o período {$period->label}.",
                                 $period,
                                 $changes,
                         );
@@ -193,7 +193,7 @@ class PeriodService
                         ->get(['id', 'academic_year', 'semester', 'calendar_year'])
                         ->map(fn($period) => [
                                 'id' => $period->id,
-                                'label' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                'label' => $period->label,
                         ]);
         }
 
@@ -221,7 +221,7 @@ class PeriodService
                         ])
                         ->map(fn($period) => [
                                 'id' => $period->id,
-                                'label' => "{$period->academic_year}º ano {$period->semester}º semestre de {$period->calendar_year}",
+                                'label' => $period->label,
                         ]);
         }
 

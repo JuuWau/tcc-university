@@ -10,6 +10,7 @@ use App\Models\Procedure;
 use App\Models\Role;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
@@ -71,6 +72,8 @@ class AppointmentService
 
         public function updateTime(Appointment $appointment, Carbon $scheduledStartAt, Carbon $scheduledEndAt): Appointment
         {
+                $this->assertStudentCanBook($appointment->student_id, $appointment->patient_id);
+
                 $this->assertNoConflict(
                         $appointment->enrollment,
                         $scheduledStartAt,
@@ -123,6 +126,8 @@ class AppointmentService
 
         public function updateAppointment(Appointment $appointment, array $data): Appointment
         {
+                $this->assertStudentCanBook($appointment->student_id, (int) $data['patient_id']);
+
                 return DB::transaction(function () use ($appointment, $data) {
 
                         $oldAppointment = $appointment->fresh();
@@ -198,7 +203,7 @@ class AppointmentService
                                 fn(ScheduleEnrollment $enrollment) =>
                                 $enrollment->slot?->clinic?->name
                                         . ' - '
-                                        . $enrollment->slot?->period?->name
+                                        . $enrollment->slot?->period?->label
                                         . ' - '
                                         . $enrollment->slot?->date
                                         . ' '
@@ -224,6 +229,8 @@ class AppointmentService
 
         public function createAppointment(int $studentId, array $data,): Appointment
         {
+                $this->assertStudentCanBook($studentId, (int) $data['patient_id']);
+
                 return DB::transaction(function () use ($studentId, $data) {
                         $scheduledStartAt = Carbon::parse($data['scheduled_start_at']);
                         $scheduledEndAt = Carbon::parse($data['scheduled_end_at']);
@@ -295,7 +302,7 @@ class AppointmentService
                                 fn(ScheduleEnrollment $enrollment) =>
                                 $enrollment->slot?->clinic?->name
                                         . ' - '
-                                        . $enrollment->slot?->period?->name
+                                        . $enrollment->slot?->period?->label
                                         . ' - '
                                         . $enrollment->slot?->date
                                         . ' '
@@ -431,6 +438,8 @@ class AppointmentService
                                 );
                         }
 
+                        $this->assertStudentCanBook($enrollment->student_id, $patientId);
+
                         $scheduledStartAt = Carbon::parse(
                                 $data['scheduled_start_at']
                         );
@@ -476,6 +485,8 @@ class AppointmentService
                                         'Este agendamento não pertence ao paciente informado.'
                                 );
                         }
+
+                        $this->assertStudentCanBook($appointment->student_id, $patient);
 
                         $oldAppointment = $appointment->fresh();
 
@@ -546,7 +557,7 @@ class AppointmentService
                                 fn(ScheduleEnrollment $enrollment) =>
                                 $enrollment->slot?->clinic?->name
                                         . ' - '
-                                        . $enrollment->slot?->period?->name
+                                        . $enrollment->slot?->period?->label
                                         . ' - '
                                         . $enrollment->slot?->date
                                         . ' '
@@ -587,6 +598,25 @@ class AppointmentService
                         throw new \DomainException(
                                 'Já existe um agendamento neste horário.'
                         );
+                }
+        }
+
+        private function assertStudentCanBook(int $studentId, int $patientId): void
+        {
+                $user = auth()->user();
+
+                if (!$user?->hasRole(Role::STUDENT)) {
+                        return;
+                }
+
+                $student = $user->student;
+
+                $ownsBooking = $student
+                        && $student->id === $studentId
+                        && $student->patients()->whereKey($patientId)->exists();
+
+                if (!$ownsBooking) {
+                        throw new AuthorizationException('Você só pode agendar na sua agenda e para os seus pacientes.');
                 }
         }
 
