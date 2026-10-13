@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPOINTMENT_STATUS_OPTIONS } from '@/constants/appointmentStatus';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
@@ -71,36 +72,7 @@ function clearErrors() {
     errors.status = '';
 }
 
-const statusOptions = [
-    {
-        label: 'Agendado',
-        value: 'scheduled',
-    },
-    {
-        label: 'Confirmado',
-        value: 'confirmed',
-    },
-    {
-        label: 'Aguardando',
-        value: 'waiting',
-    },
-    {
-        label: 'Concluído',
-        value: 'completed',
-    },
-    {
-        label: 'Cancelado',
-        value: 'canceled',
-    },
-    {
-        label: 'Não compareceu',
-        value: 'no_show',
-    },
-    {
-        label: 'Remarcado',
-        value: 'rescheduled',
-    },
-];
+const statusOptions = APPOINTMENT_STATUS_OPTIONS;
 
 watch(
     initialData,

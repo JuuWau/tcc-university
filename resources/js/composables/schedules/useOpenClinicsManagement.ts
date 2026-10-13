@@ -41,10 +41,6 @@ export function useOpenClinics() {
                 },
                 );
 
-                console.log(
-                'OPEN CLINICS RESPONSE:',
-                response.data,
-                );
 
                 clinics.value = response.data.data;
                 total.value = response.data.total;

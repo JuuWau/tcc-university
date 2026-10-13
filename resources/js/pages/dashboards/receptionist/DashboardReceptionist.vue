@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { formatLongDateBr } from '@/src/utils/formatters';
 import { computed, provide, ref, watch } from 'vue';
-import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { useReceptionistDashboard } from '@/composables/dashboards/receptionist/useReceptionistDashboard';
 import { useReceptionistDashboardFilters } from '@/composables/dashboards/receptionist/useReceptionistDashboardFilters';
@@ -87,12 +87,7 @@ dashboard.loadPeriods();
 
                 <div class="mt-3 text-sm capitalize text-gray-500">
                     {{
-                        new Date().toLocaleDateString('pt-BR', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric',
-                        })
+                        formatLongDateBr()
                     }}
                 </div>
             </div>

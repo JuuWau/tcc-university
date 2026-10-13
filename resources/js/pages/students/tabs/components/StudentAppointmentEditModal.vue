@@ -1,7 +1,6 @@
 <script setup lang="ts">
+import { APPOINTMENT_STATUS_OPTIONS } from '@/constants/appointmentStatus';
 import AppMultiselect from '@/components/AppMultiselect.vue';
-import CancelButton from '@/components/buttons/CancelButton.vue';
-import CreateButton from '@/components/buttons/CreateButton.vue';
 import { AppointmentDetailsModalKey } from '@/keys/appointment/useAppointmentKeys';
 import { StudentScheduleContextKey, type StudentScheduleContext } from '@/keys/students/studentScheduleKeys';
 import { computed, inject, reactive, watch } from 'vue';
@@ -9,7 +8,6 @@ import { LoadingKey } from '@/keys/ui/loadingKey';
 import { toast } from 'vue3-toastify';
 import { appointmentUpdateSchema } from '@/schemas/appointmentUpdateSchema';
 import axios from 'axios';
-import SaveButton from '@/components/buttons/SaveButton.vue';
 import { getTodayDateKey } from '@/src/utils/formatters';
 import FormFooter from '@/components/form/FormFooter.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
@@ -55,36 +53,7 @@ const form = reactive({
     procedure_id: null as number | null,
 });
 
-const statusOptions = [
-    {
-        label: 'Agendado',
-        value: 'scheduled',
-    },
-    {
-        label: 'Confirmado',
-        value: 'confirmed',
-    },
-    {
-        label: 'Aguardando',
-        value: 'waiting',
-    },
-    {
-        label: 'Concluído',
-        value: 'completed',
-    },
-    {
-        label: 'Cancelado',
-        value: 'canceled',
-    },
-    {
-        label: 'Não compareceu',
-        value: 'no_show',
-    },
-    {
-        label: 'Remarcado',
-        value: 'rescheduled',
-    },
-];
+const statusOptions = APPOINTMENT_STATUS_OPTIONS;
 
 watch(
     appointment,

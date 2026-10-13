@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPOINTMENT_STATUS_LEGEND } from '@/constants/appointmentStatus';
 import FullCalendar from '@fullcalendar/vue3';
 import ptBrLocale from '@fullcalendar/core/locales/pt-br';
 import interactionPlugin from '@fullcalendar/interaction';
@@ -48,36 +49,7 @@ const formattedDate = computed(() =>
         : '',
 );
 
-const statusLegend = [
-    {
-        label: 'Agendado',
-        color: 'bg-sky-200',
-    },
-    {
-        label: 'Confirmado',
-        color: 'bg-lime-300',
-    },
-    {
-        label: 'Aguardando',
-        color: 'bg-orange-200',
-    },
-    {
-        label: 'Concluído',
-        color: 'bg-teal-300',
-    },
-    {
-        label: 'Cancelado',
-        color: 'bg-slate-300',
-    },
-    {
-        label: 'Não compareceu',
-        color: 'bg-red-300',
-    },
-    {
-        label: 'Remarcado',
-        color: 'bg-amber-400',
-    },
-];
+const statusLegend = APPOINTMENT_STATUS_LEGEND;
 
 
 const blockedEvents = computed(() => {

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import CancelButton from '@/components/buttons/CancelButton.vue';
-import SaveButton from '@/components/buttons/SaveButton.vue';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 
 import {
@@ -43,7 +41,6 @@ watch(
         }
 
         selectedClinic.value = null;
-        console.log('ola')
         await loadClinics();
     }
 );

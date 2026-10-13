@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import CancelButton from '@/components/buttons/CancelButton.vue';
-import DeleteButton from '@/components/buttons/DeleteButton.vue';
 import { ScheduleSlotDeleteKey } from '@/keys/schedules/scheduleSlotKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import { router } from '@inertiajs/vue3';
 import axios from 'axios';
 import { inject } from 'vue';
 import { toast } from 'vue3-toastify';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTime } from '@/src/utils/formatters';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 
@@ -65,9 +63,9 @@ async function submit() {
 					</strong>
 					(
 					<strong class="font-semibold text-gray-900">
-						{{ deleteModal.row?.value?.start_time?.slice(0, 5) }}
+						{{ formatTime(deleteModal.row?.value?.start_time) }}
 						às
-						{{ deleteModal.row?.value?.end_time?.slice(0, 5) }}
+						{{ formatTime(deleteModal.row?.value?.end_time) }}
 					</strong>
 					)?
 				</p>

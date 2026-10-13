@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APPOINTMENT_STATUS_OPTIONS } from '@/constants/appointmentStatus';
 import { computed, inject, reactive, ref, watch } from 'vue';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import { PatientScheduleBookingContextKey, PatientScheduleCreateModalKey } from '@/keys/patients/patientScheduleBookingKeys';
@@ -64,36 +65,7 @@ const canSelectProcedure = computed(
     () => initialData.value.allow_procedure_booking,
 );
 
-const statusOptions = [
-    {
-        label: 'Agendado',
-        value: 'scheduled',
-    },
-    {
-        label: 'Confirmado',
-        value: 'confirmed',
-    },
-    {
-        label: 'Aguardando',
-        value: 'waiting',
-    },
-    {
-        label: 'Concluído',
-        value: 'completed',
-    },
-    {
-        label: 'Cancelado',
-        value: 'canceled',
-    },
-    {
-        label: 'Não compareceu',
-        value: 'no_show',
-    },
-    {
-        label: 'Remarcado',
-        value: 'rescheduled',
-    },
-];
+const statusOptions = APPOINTMENT_STATUS_OPTIONS;
 
 watch(
     () => modal.isOpen.value,

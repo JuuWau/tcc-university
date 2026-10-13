@@ -11,7 +11,6 @@ const removeModal = inject<any>(ClinicRemoveEnrollmentKey);
 const loading = inject(LoadingKey);
 const refreshTableRef = inject(RefreshTableKey);
 
-console.log(removeModal.patient.value);
 
 if (!removeModal || !loading) {
     throw new Error(

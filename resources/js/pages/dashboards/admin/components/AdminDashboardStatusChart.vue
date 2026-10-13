@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appointmentStatusStyle } from '@/constants/appointmentStatus';
 import { computed, inject } from 'vue';
 import {Chart as ChartJS, ArcElement, Tooltip, Legend} from 'chart.js';
 import { Doughnut } from 'vue-chartjs';
@@ -18,39 +19,19 @@ if (!dashboard) {
     );
 }
 
-const statusLabels: Record<string, string> = {
-    scheduled: 'Agendado',
-    confirmed: 'Confirmado',
-    waiting: 'Aguardando',
-    completed: 'Concluído',
-    canceled: 'Cancelado',
-    no_show: 'Não compareceu',
-    rescheduled: 'Remarcado',
-};
-
-const statusColors: Record<string, string> = {
-    scheduled: '#bae6fd',
-    confirmed: '#bbf7d0',
-    waiting: '#fde68a',
-    completed: '#5eead4',
-    canceled: '#fecaca',
-    no_show: '#cbd5e1',
-    rescheduled: '#fcd34d',
-};
-
 const chartData = computed(() => {
     const statuses =
         dashboard.dashboard.value?.appointments_by_status ?? [];
 
     return {
         labels: statuses.map(
-            (item) => statusLabels[item.status] ?? item.status,
+            (item) => appointmentStatusStyle(item.status).label,
         ),
         datasets: [
             {
                 data: statuses.map((item) => item.total),
                 backgroundColor: statuses.map(
-                    (item) => statusColors[item.status] ?? '#e5e7eb',
+                    (item) => appointmentStatusStyle(item.status).color,
                 ),
                 borderColor: '#ffffff',
                 borderWidth: 3,

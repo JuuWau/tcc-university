@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTimeShortBr } from '@/src/utils/formatters';
 import axios from 'axios';
 import { computed, onMounted, ref, watch } from 'vue';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
@@ -31,10 +32,7 @@ function formatDate(date: string | null) {
         return '-';
     }
 
-    return new Date(date).toLocaleString('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    });
+    return formatDateTimeShortBr(date);
 }
 
 function appointmentLabel(patient: StudentDashboardPatient) {

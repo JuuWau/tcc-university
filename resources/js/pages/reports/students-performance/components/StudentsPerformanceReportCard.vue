@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateBr, formatPeriodLabel } from '@/src/utils/formatters';
 import type { Student } from '@/types/student/student';
 import { computed } from 'vue';
 
@@ -46,7 +47,7 @@ const periodLabel = computed(() => {
 		return '—';
 	}
 
-	return `${period.academic_year}º ano / ${period.semester}º semestre de ${period.calendar_year}`;
+	return formatPeriodLabel(period);
 });
 
 const createdAtLabel = computed(() => {
@@ -54,7 +55,7 @@ const createdAtLabel = computed(() => {
 		return '—';
 	}
 
-	return new Date(props.student.created_at).toLocaleDateString('pt-BR');
+	return formatDateBr(props.student.created_at);
 });
 </script>
 

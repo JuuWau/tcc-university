@@ -1,6 +1,7 @@
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, type Component } from 'vue';
+import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_VALUES, type AppointmentStatus } from '@/constants/appointmentStatus';
 import type { ReceptionistDashboardAppointment } from '@/types/dashboards/receptionist/dashboard';
 import { Calendar, CalendarCheck, Check, CheckCircle2, Clock3, Ellipsis, UserX, XCircle } from 'lucide-vue-next';
 
@@ -25,50 +26,22 @@ const menuStyle = ref({
     left: '0px',
 });
 
-const statuses = [
-    {
-        value: 'scheduled',
-        label: 'Agendado',
-        icon: Calendar,
-        iconClass: 'text-sky-600',
-    },
-    {
-        value: 'confirmed',
-        label: 'Confirmado',
-        icon: Check,
-        iconClass: 'text-green-600',
-    },
-    {
-        value: 'waiting',
-        label: 'Aguardando',
-        icon: Clock3,
-        iconClass: 'text-amber-600',
-    },
-    {
-        value: 'completed',
-        label: 'Concluído',
-        icon: CheckCircle2,
-        iconClass: 'text-teal-600',
-    },
-    {
-        value: 'canceled',
-        label: 'Cancelado',
-        icon: XCircle,
-        iconClass: 'text-red-600',
-    },
-    {
-        value: 'no_show',
-        label: 'Não compareceu',
-        icon: UserX,
-        iconClass: 'text-slate-600',
-    },
-    {
-        value: 'rescheduled',
-        label: 'Remarcado',
-        icon: CalendarCheck,
-        iconClass: 'text-amber-600',
-    },
-];
+const statusIcons: Record<AppointmentStatus, Component> = {
+    scheduled: Calendar,
+    confirmed: Check,
+    waiting: Clock3,
+    completed: CheckCircle2,
+    canceled: XCircle,
+    no_show: UserX,
+    rescheduled: CalendarCheck,
+};
+
+const statuses = APPOINTMENT_STATUS_VALUES.map((value) => ({
+    value,
+    label: APPOINTMENT_STATUS[value].label,
+    icon: statusIcons[value],
+    iconClass: APPOINTMENT_STATUS[value].iconClass,
+}));
 
 async function toggleMenu() {
     isOpen.value = !isOpen.value;

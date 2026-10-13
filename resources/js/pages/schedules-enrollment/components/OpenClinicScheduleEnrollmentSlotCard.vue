@@ -2,7 +2,7 @@
 import BaseCheckbox from '@/components/checkbox/BaseCheckbox.vue';
 import OpenClinicSchedulesEnrollmentActionsButtons from '@/components/buttons/OpenClinicSchedulesEnrollmentActionsButtons.vue';
 import type { OpenClinicScheduleEnrollmentRow } from '@/types/schedule-enrollment/openClinicSchedulesEnrollment';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTime } from '@/src/utils/formatters';
 
 defineProps<{
     scheduleSlot: OpenClinicScheduleEnrollmentRow;
@@ -38,8 +38,8 @@ const emit = defineEmits<{
                 <div class="mt-2 space-y-1 text-sm text-gray-500">
                     <p>
                         <span class="font-medium text-gray-700">Horário:</span>
-                        {{ scheduleSlot.start_time.slice(0, 5) }} às
-                        {{ scheduleSlot.end_time.slice(0, 5) }}
+                        {{ formatTime(scheduleSlot.start_time) }} às
+                        {{ formatTime(scheduleSlot.end_time) }}
                     </p>
                     <p>
                         <span class="font-medium text-gray-700">Período:</span>

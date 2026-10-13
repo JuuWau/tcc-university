@@ -1,5 +1,6 @@
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const BR_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+const TIME_ONLY = /^\d{2}:\d{2}(?::\d{2})?$/;
 const UTC_MIDNIGHT =
     /^(\d{4})-(\d{2})-(\d{2})T00:00:00(?:\.0+)?(?:Z|[+-]00:00)$/;
 const LOCAL_MIDNIGHT =
@@ -75,8 +76,95 @@ export function formatDateBr(date: string | Date | null | undefined): string {
     return parsed.toLocaleDateString('pt-BR');
 }
 
-export function formatTime(time: string): string {
-    return time?.slice(0, 5) ?? '';
+export function formatTime(value: string | Date | null | undefined): string {
+    if (!value) {
+        return '';
+    }
+
+    if (typeof value === 'string' && TIME_ONLY.test(value.trim())) {
+        return value.trim().slice(0, 5);
+    }
+
+    const parsed = parseAppDate(value);
+
+    if (!parsed) {
+        return '';
+    }
+
+    return parsed.toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+export function formatTimeRange(
+    start: string | Date | null | undefined,
+    end: string | Date | null | undefined,
+): string {
+    return `${formatTime(start)} às ${formatTime(end)}`;
+}
+
+export function formatDateTimeShortBr(
+    value: string | Date | null | undefined,
+): string {
+    const parsed = parseAppDate(value);
+
+    if (!parsed) {
+        return '';
+    }
+
+    return parsed.toLocaleString('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    });
+}
+
+export function formatLongDateBr(
+    value: string | Date | null | undefined = new Date(),
+): string {
+    const parsed = parseAppDate(value);
+
+    if (!parsed) {
+        return '';
+    }
+
+    return parsed.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+export function formatWeekdayDayMonthBr(
+    value: string | Date | null | undefined,
+): string {
+    const parsed = parseAppDate(value);
+
+    if (!parsed) {
+        return '';
+    }
+
+    return parsed.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: '2-digit',
+        month: '2-digit',
+    });
+}
+
+export function formatMonthYearBr(
+    value: string | Date | null | undefined,
+): string {
+    const parsed = parseAppDate(value);
+
+    if (!parsed) {
+        return '';
+    }
+
+    return parsed.toLocaleDateString('pt-BR', {
+        month: 'long',
+        year: 'numeric',
+    });
 }
 
 export function formatDateTimeBr(date: string | Date | null | undefined): string {
@@ -154,4 +242,20 @@ export function getTodayDateKey(): string {
 
 export function isPastDate(date: string): boolean {
     return date < getTodayDateKey();
+}
+
+export interface PeriodLabelSource {
+    academic_year: number | string;
+    semester: number | string;
+    calendar_year: number | string;
+}
+
+export function formatPeriodLabel(
+    period: PeriodLabelSource | null | undefined,
+): string {
+    if (!period) {
+        return '';
+    }
+
+    return `${period.academic_year}º ano ${period.semester}º semestre de ${period.calendar_year}`;
 }

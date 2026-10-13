@@ -9,7 +9,7 @@ import LoadingSpinner from '@/components/ui/spinner/Spinner.vue';
 import { Button } from '@/components/ui/button';
 import type { AppPageProps } from '@/types/index';
 import type { OpenClinicScheduleClinic, OpenClinicSchedulePeriodOption, OpenClinicScheduleResponsibleOption, OpenClinicScheduleRow, OpenClinicSchedulesFilters, } from '@/types/schedule/openClinicSchedules';
-import { formatDateBr } from '@/src/utils/formatters';
+import { formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, Pencil, X } from 'lucide-vue-next';
@@ -278,7 +278,7 @@ const columnDefs = [
                 data: OpenClinicScheduleRow;
             },
         ) =>
-            `${params.data.start_time.slice(0, 5)} às ${params.data.end_time.slice(0, 5)}`,
+            formatTimeRange(params.data.start_time, params.data.end_time),
     },
 
     {

@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatPeriodLabel } from '@/src/utils/formatters';
 import { Button } from '@/components/ui/button';
 import {
     type StudentTabContext,
@@ -129,12 +130,6 @@ const whatsappLink = computed(() => {
 function openEditAcademicDataModal() {
     academicDataEditModalOpen.value = true;
 }
-console.log(
-    'students.personal-page.updateHeaderData:',
-    page.props.auth.permissions.includes(
-        'students.personal-page.updateHeaderData',
-    ),
-);
 const initials = computed(() => {
     const name = student?.value?.person?.name?.trim();
     if (!name) return '?';
@@ -156,6 +151,6 @@ const currentPeriodLabel = computed(() => {
 
     if (!current) return '—';
 
-    return `${current.academic_year}º ano ${current.semester}º semestre ${current.calendar_year}`;
+    return formatPeriodLabel(current);
 });
 </script>

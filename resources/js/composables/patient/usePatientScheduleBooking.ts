@@ -2,6 +2,10 @@ import axios from 'axios';
 import { computed, ref, watch } from 'vue';
 import type { PatientScheduleBookingAppointment, PatientScheduleBookingDay, PatientScheduleBookingOption,PatientScheduleBookingTime, } from '@/types/patient/patientScheduleBooking';
 import { toast } from 'vue3-toastify';
+import {
+    formatMonthYearBr,
+    formatWeekdayDayMonthBr,
+} from '@/src/utils/formatters';
 
 export function usePatientScheduleBooking(patientId: number, patientName: string,) {
     const clinics = ref<PatientScheduleBookingOption[]>([]);
@@ -76,10 +80,7 @@ export function usePatientScheduleBooking(patientId: number, patientName: string
     });
 
     const monthLabel = computed(() => {
-        return currentMonth.value.toLocaleDateString('pt-BR', {
-            month: 'long',
-            year: 'numeric',
-        });
+        return formatMonthYearBr(currentMonth.value);
     });
 
     const durations: PatientScheduleBookingOption[] = [
@@ -200,7 +201,6 @@ export function usePatientScheduleBooking(patientId: number, patientName: string
         loadingAvailability.value = true;
 
         try {
-            console.log(studentId.value);
             const { data } = await axios.get(
                 `/patient-calendar/${patientId}/available-days`,
                 {
@@ -217,13 +217,7 @@ export function usePatientScheduleBooking(patientId: number, patientName: string
             availableDays.value = (data.available_days ?? []).map(
                 (date: string) => ({
                     date,
-                    label: new Date(
-                        `${date}T00:00:00`,
-                    ).toLocaleDateString('pt-BR', {
-                        weekday: 'long',
-                        day: '2-digit',
-                        month: '2-digit',
-                    }),
+                    label: formatWeekdayDayMonthBr(date),
                 }),
             );
         } finally {

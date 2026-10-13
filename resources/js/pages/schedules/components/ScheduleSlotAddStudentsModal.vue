@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTime } from '@/src/utils/formatters';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
@@ -64,7 +65,6 @@ async function loadStudents() {
 
     try {
         loadingStudents.value = true;
-        console.log('Loading students for period_id:', firstSlot.value.period_id, 'and date:', firstSlot.value.date);
         const { data } = await axios.get('/students/options', {
             params: {
                 period_id: firstSlot.value.period_id,
@@ -210,8 +210,8 @@ async function submit() {
                             <div>
                                 <p class="text-xs text-gray-500">Horário</p>
                                 <p class="font-medium text-gray-800">
-                                    {{ firstSlot.start_time.slice(0, 5) }} às
-                                    {{ firstSlot.end_time.slice(0, 5) }}
+                                    {{ formatTime(firstSlot.start_time) }} às
+                                    {{ formatTime(firstSlot.end_time) }}
                                 </p>
                             </div>
                         </div>

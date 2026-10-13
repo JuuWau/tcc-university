@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateBr, formatPeriodLabel } from '@/src/utils/formatters';
 import { computed, inject } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
@@ -43,7 +44,7 @@ const columnDefs = computed(() => [
                 return '—';
             }
 
-            return `${period.academic_year}º ano / ${period.semester}º semestre de ${period.calendar_year}`;
+            return formatPeriodLabel(period);
         },
     },
     {
@@ -82,8 +83,7 @@ const columnDefs = computed(() => [
                 return '—';
             }
 
-            return new Date(params.value)
-                .toLocaleDateString('pt-BR');
+            return formatDateBr(params.value);
         },
     },
 ]);

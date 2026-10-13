@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPeriodLabel } from '@/src/utils/formatters';
 import ActionsButtons from '@/components/buttons/ActionsButtons.vue';
 import type { Period } from '@/types/period';
 
@@ -19,12 +20,7 @@ const emit = defineEmits<{
                 <p class="text-xs text-gray-500">Período</p>
 
                 <p class="text-sm font-medium text-gray-900">
-                    {{ period.academic_year }}º ano ·
-                    {{ period.semester }}º semestre
-                </p>
-
-                <p class="text-sm text-gray-600">
-                    Ano-calendário: {{ period.calendar_year }}
+                    {{ formatPeriodLabel(period) }}
                 </p>
             </div>
 
