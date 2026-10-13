@@ -15,10 +15,19 @@ class ActivityLogService
                 'deleted_at',
         ];
 
-        public static function log(string $module, string $action, string $description, ?Model $model = null, ?array $changes = null): void
+        private const SENSITIVE_FIELDS = [
+                'addressable_type',
+                'password',
+                'remember_token',
+                'two_factor_secret',
+                'two_factor_recovery_codes',
+                'two_factor_confirmed_at',
+        ];
+
+        public static function log(string $module, string $action, string $description, ?Model $model = null, ?array $changes = null, ?int $performedBy = null): void
         {
                 ActivityLog::create([
-                        'user_id' => auth()->id(),
+                        'user_id' => $performedBy ?? auth()->id(),
                         'module' => $module,
                         'action' => $action,
                         'description' => $description,
@@ -40,7 +49,7 @@ class ActivityLogService
                 );
 
                 foreach ($model->getDirty() as $field => $newValue) {
-                        if (in_array($field, $ignoredFields, true)) {
+                        if (self::isIgnoredField($field, $ignoredFields)) {
                                 continue;
                         }
 
@@ -101,7 +110,7 @@ class ActivityLogService
                 $changes = [];
 
                 foreach ($model->getAttributes() as $field => $value) {
-                        if (in_array($field, self::IGNORED_FIELDS, true)) {
+                        if (self::isIgnoredField($field)) {
                                 continue;
                         }
 
@@ -172,6 +181,19 @@ class ActivityLogService
                 );
         }
 
+        private static function isIgnoredField(string $field, array $ignoredFields = []): bool
+        {
+                if (
+                        in_array($field, self::IGNORED_FIELDS, true)
+                        || in_array($field, $ignoredFields, true)
+                        || in_array($field, self::SENSITIVE_FIELDS, true)
+                ) {
+                        return true;
+                }
+
+                return str_ends_with($field, '_id');
+        }
+
         private static function formatField(string $field, ?string $prefix): string
         {
                 return $prefix
@@ -179,23 +201,23 @@ class ActivityLogService
                         : $field;
         }
 
-        private static function write(string $module, string $action, string $description, ?Model $model = null, ?array $changes = null,): void
+        private static function write(string $module, string $action, string $description, ?Model $model = null, ?array $changes = null, ?int $performedBy = null): void
         {
-                self::log($module, $action, $description, $model, $changes);
+                self::log($module, $action, $description, $model, $changes, $performedBy);
         }
 
-        public static function created(string $module, string $description, ?Model $model = null, ?array $changes = null): void
+        public static function created(string $module, string $description, ?Model $model = null, ?array $changes = null, ?int $performedBy = null): void
         {
-                self::write($module, ActivityActions::CREATE, $description, $model, $changes);
+                self::write($module, ActivityActions::CREATE, $description, $model, $changes, $performedBy);
         }
 
-        public static function updated(string $module, string $description, ?Model $model = null, ?array $changes = null): void
+        public static function updated(string $module, string $description, ?Model $model = null, ?array $changes = null, ?int $performedBy = null): void
         {
-                self::write($module, ActivityActions::UPDATE, $description, $model, $changes);
+                self::write($module, ActivityActions::UPDATE, $description, $model, $changes, $performedBy);
         }
 
-        public static function deleted(string $module, string $description, ?Model $model = null, ?array $changes = null): void
+        public static function deleted(string $module, string $description, ?Model $model = null, ?array $changes = null, ?int $performedBy = null): void
         {
-                self::write($module, ActivityActions::DELETE, $description, $model, $changes);
+                self::write($module, ActivityActions::DELETE, $description, $model, $changes, $performedBy);
         }
 }

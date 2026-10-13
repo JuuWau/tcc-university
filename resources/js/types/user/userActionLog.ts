@@ -10,6 +10,10 @@ export interface UserActionLog {
     description: string;
     changes: Record<string, ActivityLogChange> | null;
     created_at: string;
+    user?: {
+        id: number | null;
+        name: string | null;
+    } | null;
 }
 
 export interface UserActionLogsPagination {

@@ -1,6 +1,6 @@
 <template>
     <AppLayout>
-        <div class="w-full space-y-8 p-8">
+        <div class="w-full space-y-8 p-4 sm:p-8">
             <StudentHeader />
 
             <nav class="flex flex-wrap gap-2 rounded-2xl bg-gray-100 p-1">
@@ -80,7 +80,6 @@ provide(StudentTabContextKey, {
     editModalOpen,
     academicDataEditModalOpen,
 });
-
 
 const actionLogs = useUserActionLogs(
     'students',

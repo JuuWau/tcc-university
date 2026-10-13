@@ -14,6 +14,7 @@ use App\Models\Period;
 use App\Models\User;
 use App\Models\Person;
 use App\Models\Role;
+use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
 use App\Models\UserActionLog;
@@ -258,34 +259,62 @@ class StudentService
                         $student->save();
                         
                         if ($currentPeriod?->id !== $newPeriodId) {
-                                $enrollmentIds = DB::table('schedule_enrollments')
+                                $enrollments = ScheduleEnrollment::query()
+                                        ->with(['slot.clinic', 'slot.period', 'student.person'])
                                         ->where('student_id', $student->id)
-                                        ->where('status', 'active')
-                                        ->whereIn('schedule_slot_id', function ($query) use ($currentPeriod) {
-                                                $query->select('id')
-                                                        ->from('schedule_slots')
-                                                        ->where('period_id', $currentPeriod?->id);
+                                        ->where('status', ScheduleEnrollment::STATUS_ACTIVE)
+                                        ->whereHas('slot', function ($query) use ($currentPeriod) {
+                                                $query->where('period_id', $currentPeriod?->id);
                                         })
-                                        ->pluck('id');
+                                        ->get();
 
-                                if ($enrollmentIds->isNotEmpty()) {
-                                        DB::table('appointments')
-                                                ->whereIn('schedule_enrollment_id', $enrollmentIds)
+                                if ($enrollments->isNotEmpty()) {
+                                        $appointments = Appointment::query()
+                                                ->with('patient')
+                                                ->whereIn('schedule_enrollment_id', $enrollments->pluck('id'))
                                                 ->whereIn('status', [
                                                         Appointment::STATUS_SCHEDULED,
                                                         Appointment::STATUS_CONFIRMED,
                                                         Appointment::STATUS_WAITING,
                                                         Appointment::STATUS_RESCHEDULED,
                                                 ])
-                                                ->update([
+                                                ->get();
+
+                                        foreach ($appointments as $appointment) {
+                                                $appointment->fill([
                                                         'status' => Appointment::STATUS_CANCELED,
                                                 ]);
 
-                                        DB::table('schedule_enrollments')
-                                                ->whereIn('id', $enrollmentIds)
-                                                ->update([
-                                                        'status' => 'canceled',
+                                                $appointmentChanges = ActivityLogService::getChanges($appointment);
+
+                                                $appointment->save();
+
+                                                ActivityLogService::updated(
+                                                        ActivityModules::APPOINTMENTS,
+                                                        "Cancelou o agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}' ao trocar o período do aluno '{$student->person?->name}'.",
+                                                        $student,
+                                                        $appointmentChanges,
+                                                );
+                                        }
+
+                                        foreach ($enrollments as $enrollment) {
+                                                $enrollment->fill([
+                                                        'status' => ScheduleEnrollment::STATUS_CANCELED,
                                                 ]);
+
+                                                $enrollmentChanges = ActivityLogService::getChanges($enrollment);
+                                                $slot = $enrollment->slot;
+                                                $formattedDate = $slot?->date?->format('d/m/Y');
+
+                                                $enrollment->save();
+
+                                                ActivityLogService::updated(
+                                                        ActivityModules::ENROLLMENTS,
+                                                        "Cancelou a matrícula do estudante '{$enrollment->student?->person?->name}' na clínica '{$slot?->clinic?->name}', período '{$slot?->period?->label}', no dia {$formattedDate}, por troca de período.",
+                                                        $student,
+                                                        $enrollmentChanges,
+                                                );
+                                        }
                                 }
                         }
 
@@ -561,6 +590,12 @@ class StudentService
 
                 Mail::to($student->user->email)->send(
                         new UserInviteMail($invite)
+                );
+
+                ActivityLogService::updated(
+                        ActivityModules::STUDENTS,
+                        "Reenviou o convite do aluno '{$student->person?->name}'.",
+                        $student,
                 );
         }
 

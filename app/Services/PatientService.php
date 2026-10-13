@@ -4,14 +4,15 @@ namespace App\Services;
 
 use App\Constants\ActivityLogPrefixes;
 use App\Constants\ActivityModules;
-use App\Data\Patients\PatientClinicsTableFiltersData;
 use App\Data\Patients\PatientTableFiltersData;
+use App\Data\PrePatients\PrePatientClinicsTableFiltersData;
 use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\ClinicWaitingList;
 use App\Models\Patient;
 use App\Models\PatientClinic;
 use App\Models\Period;
+use App\Models\PrePatientClinic;
 use App\Models\Role;
 use App\Models\Student;
 use App\Models\User;
@@ -415,17 +416,24 @@ class PatientService
                         ->when($universityId, fn($q) => $q->where('university_id', $universityId))
                         ->findOrFail($id);
 
+                ActivityLogService::deleted(
+                        ActivityModules::PATIENTS,
+                        "Excluiu o paciente '{$patient->code} - {$patient->name}'.",
+                        $patient,
+                        ActivityLogService::getCreatedChanges($patient),
+                );
+
                 $patient->forceDelete();
         }
 
-        public function paginateClinics(Patient $patient, PatientClinicsTableFiltersData $filters): LengthAwarePaginator
+        public function paginateClinics(Patient $patient, PrePatientClinicsTableFiltersData $filters): LengthAwarePaginator
         {
 
                 if ($filters->status === 'waiting') {
                         $query = ClinicWaitingList::query()
                                 ->with('clinic');
                 } else {
-                        $query = PatientClinic::query()
+                        $query = PrePatientClinic::query()
                                 ->with('clinic');
                 }
 
@@ -450,7 +458,7 @@ class PatientService
         public function removeEnrollment(Patient $patient, Clinic $clinic): void
         {
                 DB::transaction(function () use ($patient, $clinic) {
-                        $enrollment = PatientClinic::query()
+                        $enrollment = PrePatientClinic::query()
                                 ->where('patient_id', $patient->id)
                                 ->where('clinic_id', $clinic->id)
                                 ->firstOrFail();
@@ -477,11 +485,11 @@ class PatientService
                 });
         }
 
-        public function enrollClinic(Clinic $clinic, int $patientId): PatientClinic
+        public function enrollClinic(Clinic $clinic, int $patientId): PrePatientClinic
         {
                 return DB::transaction(function () use ($clinic, $patientId) {
                         if (
-                                PatientClinic::where('clinic_id', $clinic->id)
+                                PrePatientClinic::where('clinic_id', $clinic->id)
                                 ->where('patient_id', $patientId)
                                 ->exists()
                         ) {
@@ -490,7 +498,7 @@ class PatientService
                                 );
                         }
 
-                        $patientClinic = PatientClinic::create([
+                        $patientClinic = PrePatientClinic::create([
                                 'clinic_id' => $clinic->id,
                                 'patient_id' => $patientId,
                                 'enrolled_at' => now(),
@@ -537,7 +545,7 @@ class PatientService
                         }
 
                         if (
-                                PatientClinic::query()
+                                PrePatientClinic::query()
                                 ->where('clinic_id', $clinic->id)
                                 ->where('patient_id', $data['patient_id'])
                                 ->exists()
@@ -577,7 +585,7 @@ class PatientService
 
         public function availableClinics(Patient $patient): Collec
         {
-                $enrolledClinicIds = PatientClinic::query()
+                $enrolledClinicIds = PrePatientClinic::query()
                         ->where('patient_id', $patient->id)
                         ->pluck('clinic_id');
 

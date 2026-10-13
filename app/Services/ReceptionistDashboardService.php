@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Constants\ActivityModules;
 use App\Data\Dashboards\Receptionist\ReceptionistDashboardAppointmentsFiltersData;
 use App\Data\Dashboards\Receptionist\ReceptionistDashboardStudentsFiltersData;
 use App\Models\Appointment;
@@ -219,7 +220,20 @@ class ReceptionistDashboardService
             throw ValidationException::withMessages(['status' => 'Esse status não é válido.']);
         }
 
-        $appointment->update(['status' => $status]);
+        $appointment->loadMissing('patient');
+
+        $appointment->fill(['status' => $status]);
+
+        $changes = ActivityLogService::getChanges($appointment);
+
+        $appointment->save();
+
+        ActivityLogService::updated(
+            ActivityModules::APPOINTMENTS,
+            "Atualizou o status do agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}'.",
+            $appointment,
+            $changes,
+        );
 
         return $appointment->refresh();
     }
