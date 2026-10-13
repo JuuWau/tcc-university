@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Patient;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\PrePatient;
 use App\Models\Role;
+use App\Models\Student;
 use App\Models\University;
 use App\Models\User;
 use App\Validation\UniversityRule;
@@ -84,6 +87,67 @@ class UniversityRuleTest extends TestCase
         $this->assertFalse($this->passes(UniversityRule::responsible(), $receptionist->id));
         $this->assertFalse($this->passes(UniversityRule::responsible(), $student->id));
         $this->assertFalse($this->passes(UniversityRule::responsible(), $otherProfessor->id));
+    }
+
+    public function test_unique_is_scoped_to_the_user_university(): void
+    {
+        $this->makePatient($this->mine, '111.111.111-11');
+        $this->makePatient($this->other, '222.222.222-22');
+
+        $rule = fn () => UniversityRule::unique('patients', 'cpf');
+
+        $this->assertFalse(Validator::make(['cpf' => '111.111.111-11'], ['cpf' => [$rule()]])->passes());
+        $this->assertTrue(Validator::make(['cpf' => '222.222.222-22'], ['cpf' => [$rule()]])->passes());
+    }
+
+    public function test_same_patient_cpf_and_code_can_exist_in_different_universities(): void
+    {
+        $this->makePatient($this->mine, '333.333.333-33', 'A-0001');
+        $this->makePatient($this->other, '333.333.333-33', 'A-0001');
+
+        $this->assertSame(2, Patient::query()->withoutGlobalScopes()->where('cpf', '333.333.333-33')->count());
+    }
+
+    public function test_student_registration_is_unique_per_university(): void
+    {
+        $this->makeStudent($this->mine, 'RA-100');
+        $this->makeStudent($this->other, 'RA-200');
+
+        $rule = fn () => UniversityRule::unique('students', 'registration');
+
+        $this->assertFalse(Validator::make(['registration' => 'RA-100'], ['registration' => [$rule()]])->passes());
+        $this->assertTrue(Validator::make(['registration' => 'RA-200'], ['registration' => [$rule()]])->passes());
+
+        $this->makeStudent($this->other, 'RA-100');
+        $this->assertSame(2, Student::query()->withoutGlobalScopes()->where('registration', 'RA-100')->count());
+    }
+
+    private function makeStudent(University $university, string $registration): Student
+    {
+        $user = $this->makeUser($university, Role::STUDENT);
+
+        return Student::query()->withoutGlobalScopes()->create([
+            'university_id' => $university->id,
+            'user_id' => $user->id,
+            'person_id' => Person::query()->withoutGlobalScopes()->create([
+                'university_id' => $university->id,
+                'user_id' => $user->id,
+                'name' => 'Aluno '.$user->id,
+            ])->id,
+            'registration' => $registration,
+        ]);
+    }
+
+    private function makePatient(University $university, string $cpf, ?string $code = null): Patient
+    {
+        return Patient::query()->withoutGlobalScopes()->create([
+            'university_id' => $university->id,
+            'name' => 'Paciente',
+            'cpf' => $cpf,
+            'patient_type' => 'adult',
+            'code' => $code ?? 'A-'.fake()->unique()->numerify('####'),
+            'status' => Patient::STATUS_ATIVO,
+        ]);
     }
 
     private function passes(mixed $rule, int $value): bool

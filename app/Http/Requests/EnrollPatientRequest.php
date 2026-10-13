@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class EnrollPatientRequest extends FormRequest
@@ -17,16 +19,16 @@ class EnrollPatientRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'pre_patient_id' => [ 
-                'required', 
-                'integer', 
-                'exists:pre_patients,id', 
-            ], 
+            'pre_patient_id' => [
+                'required',
+                'integer',
+                UniversityRule::exists('pre_patients', softDeletes: false),
+            ],
         ];
     }
 }

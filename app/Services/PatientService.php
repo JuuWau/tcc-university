@@ -677,7 +677,7 @@ class PatientService
         {
                 $prefix = $patientType === 'pediatric' ? 'P' : 'A';
 
-                $lastCode = Patient::query()
+                $lastCode = Patient::withTrashed()
                         ->where('code', 'like', "{$prefix}-%")
                         ->orderByDesc('id')
                         ->value('code');

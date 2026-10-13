@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class EnrollMultipleSlotsRequest extends FormRequest
@@ -17,13 +19,13 @@ class EnrollMultipleSlotsRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'slot_ids' => ['required', 'array', 'min:1'],
-            'slot_ids.*' => ['integer', 'exists:schedule_slots,id'],
+            'slot_ids.*' => ['integer', UniversityRule::exists('schedule_slots')],
         ];
     }
 }

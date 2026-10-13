@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Models\Clinic;
 use App\Models\Period;
 use App\Models\Permission;
+use App\Models\Person;
 use App\Models\Role;
+use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
+use App\Models\Student;
 use App\Models\University;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,6 +154,42 @@ class AttendanceAuthorizationTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_attendance_only_accepts_enrollments_of_the_slot(): void
+    {
+        $admin = $this->makeUser(Role::ADMIN);
+        $slot = $this->makeSlot($this->university);
+        $otherSlotEnrollment = $this->makeEnrollment($this->makeSlot($this->university));
+
+        $this->actingAs($admin)
+            ->putJson(route('attendance.updateAttendance', $slot), [
+                'students' => [['id' => $otherSlotEnrollment->id, 'attended' => true]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('students.0.id');
+    }
+
+    private function makeEnrollment(ScheduleSlot $slot): ScheduleEnrollment
+    {
+        $user = $this->makeUser(Role::STUDENT);
+
+        $student = Student::query()->create([
+            'university_id' => $this->university->id,
+            'user_id' => $user->id,
+            'person_id' => Person::query()->create([
+                'university_id' => $this->university->id,
+                'user_id' => $user->id,
+                'name' => 'Aluno '.$user->id,
+            ])->id,
+            'registration' => 'RA'.$user->id,
+        ]);
+
+        return ScheduleEnrollment::query()->create([
+            'schedule_slot_id' => $slot->id,
+            'student_id' => $student->id,
+            'status' => ScheduleEnrollment::STATUS_ACTIVE,
+        ]);
+    }
+
     private function makeUser(int $roleId): User
     {
         $user = User::factory()->create([
@@ -165,7 +204,7 @@ class AttendanceAuthorizationTest extends TestCase
 
     private function makeSlot(University $university): ScheduleSlot
     {
-        $period = Period::query()->create([
+        $period = Period::query()->firstOrCreate([
             'university_id' => $university->id,
             'academic_year' => 5,
             'semester' => 1,

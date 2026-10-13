@@ -8,6 +8,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Rules\Unique;
 
 class UniversityRule
 {
@@ -22,6 +23,11 @@ class UniversityRule
                 $query->whereNull("{$table}.deleted_at");
             }
         });
+    }
+
+    public static function unique(string $table, string $column): Unique
+    {
+        return Rule::unique($table, $column)->where("{$table}.university_id", Auth::user()?->university_id);
     }
 
     public static function enrollment(): Exists
