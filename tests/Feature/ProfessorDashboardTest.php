@@ -27,7 +27,7 @@ class ProfessorDashboardTest extends TestCase
     public function test_guest_cannot_access_professor_dashboard_data(): void
     {
         $this->getJson(route('dashboard.professor.data'))
-            ->assertForbidden();
+            ->assertUnauthorized();
     }
 
     public function test_non_professor_cannot_access_professor_dashboard_data(): void
