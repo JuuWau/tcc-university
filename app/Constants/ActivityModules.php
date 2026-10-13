@@ -8,6 +8,7 @@ class ActivityModules
     public const PERIODS = 'Períodos';
     public const CLINICS = 'Clínicas';
     public const PATIENTS = 'Pacientes';
+    public const PRE_PATIENTS = 'Pré-pacientes';
     public const USERS = 'Usuários';
     public const PROCEDURES = 'Procedimentos';
     public const STUDENTS = 'Estudantes';
@@ -22,6 +23,7 @@ class ActivityModules
             self::PERIODS,
             self::CLINICS,
             self::PATIENTS,
+            self::PRE_PATIENTS,
             self::USERS,
             self::PROCEDURES,
             self::STUDENTS,

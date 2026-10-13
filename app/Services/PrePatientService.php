@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Constants\ActivityModules;
 use App\Data\PrePatients\PrePatientTableFiltersData;
 use App\Models\Clinic;
 use App\Models\Patient;
@@ -79,7 +80,7 @@ class PrePatientService
 
         public function create(array $data): PrePatient
         {
-                return PrePatient::create([
+                $prePatient = PrePatient::create([
                         'university_id' => auth()->user()->university_id,
                         'name' => $data['name'],
                         'cpf' => $data['cpf'] ?? null,
@@ -90,11 +91,20 @@ class PrePatientService
                         'patient_type' => $data['patient_type'],
                         'status' => PrePatient::STATUS_WAITING,
                 ]);
+
+                ActivityLogService::created(
+                        ActivityModules::PRE_PATIENTS,
+                        "Cadastrou o pré-paciente '{$prePatient->name}'.",
+                        $prePatient,
+                        ActivityLogService::getCreatedChanges($prePatient),
+                );
+
+                return $prePatient;
         }
 
         public function update(PrePatient $prePatient, array $data,): PrePatient
         {
-                $prePatient->update([
+                $prePatient->fill([
                         'name' => $data['name'],
                         'cpf' => $data['cpf'] ?? null,
                         'birth_date' => $data['birth_date'] ?? null,
@@ -104,6 +114,19 @@ class PrePatientService
                         'patient_type' => $data['patient_type'],
                 ]);
 
+                $changes = ActivityLogService::getChanges($prePatient);
+
+                if (! empty($changes)) {
+                        $prePatient->save();
+
+                        ActivityLogService::updated(
+                                ActivityModules::PRE_PATIENTS,
+                                "Atualizou o pré-paciente '{$prePatient->name}'.",
+                                $prePatient,
+                                $changes,
+                        );
+                }
+
                 return $prePatient->fresh();
         }
 
@@ -112,6 +135,14 @@ class PrePatientService
                 if ($prePatient->waitingLists()->exists()) {
                         throw new \RuntimeException('Não é possível excluir o pré-paciente, pois ele possui vínculo com uma ou mais clínicas.',);
                 }
+
+                ActivityLogService::deleted(
+                        ActivityModules::PRE_PATIENTS,
+                        "Excluiu o pré-paciente '{$prePatient->name}'.",
+                        $prePatient,
+                        ActivityLogService::getCreatedChanges($prePatient),
+                );
+
                 $prePatient->delete();
         }
 
@@ -137,13 +168,61 @@ class PrePatientService
                                 'patient_type' => $prePatient->patient_type,
                         ]);
 
-                        $prePatient->prePatientClinics()->delete();
+                        $enrollments = $prePatient->prePatientClinics()->with('clinic')->get();
+                        $waitingLists = $prePatient->waitingLists()->with('clinic')->get();
 
+                        foreach ($enrollments as $enrollment) {
+                                ActivityLogService::deleted(
+                                        ActivityModules::PRE_PATIENTS,
+                                        "Removeu a inscrição do pré-paciente '{$prePatient->name}' na clínica '{$enrollment->clinic?->name}' ao convertê-lo em paciente.",
+                                        $prePatient,
+                                        [
+                                                'clinic' => [
+                                                        'old' => [$enrollment->clinic?->name],
+                                                        'new' => [],
+                                                ],
+                                        ],
+                                );
+                        }
+
+                        foreach ($waitingLists as $waitingList) {
+                                ActivityLogService::deleted(
+                                        ActivityModules::PRE_PATIENTS,
+                                        "Removeu o pré-paciente '{$prePatient->name}' da lista de espera da clínica '{$waitingList->clinic?->name}' ao convertê-lo em paciente.",
+                                        $prePatient,
+                                        [
+                                                'clinic' => [
+                                                        'old' => [$waitingList->clinic?->name],
+                                                        'new' => [],
+                                                ],
+                                        ],
+                                );
+                        }
+
+                        $prePatient->prePatientClinics()->delete();
                         $prePatient->waitingLists()->delete();
 
-                        $prePatient->update([
+                        $prePatient->fill([
                                 'status' => PrePatient::STATUS_CONVERTED,
                         ]);
+
+                        $changes = ActivityLogService::getChanges($prePatient);
+
+                        $prePatient->save();
+
+                        ActivityLogService::updated(
+                                ActivityModules::PRE_PATIENTS,
+                                "Converteu o pré-paciente '{$prePatient->name}' em paciente.",
+                                $prePatient,
+                                $changes,
+                        );
+
+                        ActivityLogService::created(
+                                ActivityModules::PATIENTS,
+                                "Cadastrou o paciente '{$patient->code} - {$patient->name}' a partir do pré-paciente '{$prePatient->name}'.",
+                                $patient,
+                                ActivityLogService::getCreatedChanges($patient),
+                        );
 
                         return $patient;
                 });

@@ -151,9 +151,17 @@ class UserService
 
     public function resendInvite(int $userId): void
     {
-        $user = $this->staffQuery()->findOrFail($userId);
+        $user = $this->staffQuery()->with('person')->findOrFail($userId);
 
         $this->userInviteService->create($user);
+
+        $name = $user->person?->name ?? $user->email;
+
+        ActivityLogService::updated(
+            ActivityModules::USERS,
+            "Reenviou o convite do usuário '{$name}'.",
+            $user,
+        );
     }
 
     public function find(int $userId): User

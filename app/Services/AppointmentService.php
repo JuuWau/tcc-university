@@ -270,53 +270,7 @@ class AppointmentService
                                 'schedule_enrollment_id' => $enrollment->id,
                         ]);
 
-                        $changes = ActivityLogService::getCreatedChanges($appointment);
-
-                        ActivityLogService::trackBelongsToChange(
-                                $changes,
-                                'patient_id',
-                                'paciente',
-                                Patient::class,
-                                null,
-                                $appointment->patient_id,
-                                fn(Patient $patient) => $patient->name ?? "ID: {$patient->id}",
-                        );
-
-                        ActivityLogService::trackBelongsToChange(
-                                $changes,
-                                'procedure_id',
-                                'procedimento',
-                                Procedure::class,
-                                null,
-                                $appointment->procedure_id,
-                                fn(Procedure $procedure) => $procedure->name ?? "ID: {$procedure->id}",
-                        );
-
-                        ActivityLogService::trackBelongsToChange(
-                                $changes,
-                                'schedule_enrollment_id',
-                                'schedule',
-                                ScheduleEnrollment::class,
-                                null,
-                                $appointment->schedule_enrollment_id,
-                                fn(ScheduleEnrollment $enrollment) =>
-                                $enrollment->slot?->clinic?->name
-                                        . ' - '
-                                        . $enrollment->slot?->period?->label
-                                        . ' - '
-                                        . $enrollment->slot?->date
-                                        . ' '
-                                        . $enrollment->slot?->start_time
-                                        . ' - '
-                                        . $enrollment->slot?->end_time,
-                        );
-
-                        ActivityLogService::created(
-                                ActivityModules::APPOINTMENTS,
-                                "Criou o agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}'.",
-                                $appointment,
-                                $changes,
-                        );
+                        $this->logCreatedAppointment($appointment);
 
                         return $appointment->fresh([
                                 'patient',
@@ -465,6 +419,8 @@ class AppointmentService
                                 'schedule_enrollment_id' => $enrollment->id,
                         ]);
 
+                        $this->logCreatedAppointment($appointment);
+
                         return $appointment->fresh([
                                 'patient',
                                 'procedure',
@@ -579,6 +535,64 @@ class AppointmentService
                                 'enrollment.slot',
                         ]);
                 });
+        }
+
+        private function logCreatedAppointment(Appointment $appointment): void
+        {
+                $appointment->loadMissing([
+                        'patient',
+                        'procedure',
+                        'enrollment.slot.clinic',
+                        'enrollment.slot.period',
+                ]);
+
+                $changes = ActivityLogService::getCreatedChanges($appointment);
+
+                ActivityLogService::trackBelongsToChange(
+                        $changes,
+                        'patient_id',
+                        'paciente',
+                        Patient::class,
+                        null,
+                        $appointment->patient_id,
+                        fn(Patient $patient) => $patient->name ?? "ID: {$patient->id}",
+                );
+
+                ActivityLogService::trackBelongsToChange(
+                        $changes,
+                        'procedure_id',
+                        'procedimento',
+                        Procedure::class,
+                        null,
+                        $appointment->procedure_id,
+                        fn(Procedure $procedure) => $procedure->name ?? "ID: {$procedure->id}",
+                );
+
+                ActivityLogService::trackBelongsToChange(
+                        $changes,
+                        'schedule_enrollment_id',
+                        'schedule',
+                        ScheduleEnrollment::class,
+                        null,
+                        $appointment->schedule_enrollment_id,
+                        fn(ScheduleEnrollment $enrollment) =>
+                        $enrollment->slot?->clinic?->name
+                                . ' - '
+                                . $enrollment->slot?->period?->label
+                                . ' - '
+                                . $enrollment->slot?->date
+                                . ' '
+                                . $enrollment->slot?->start_time
+                                . ' - '
+                                . $enrollment->slot?->end_time,
+                );
+
+                ActivityLogService::created(
+                        ActivityModules::APPOINTMENTS,
+                        "Criou o agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}'.",
+                        $appointment,
+                        $changes,
+                );
         }
 
         private function assertNoConflict(ScheduleEnrollment $enrollment, Carbon $scheduledStartAt, Carbon $scheduledEndAt, ?int $ignoreAppointmentId = null): void

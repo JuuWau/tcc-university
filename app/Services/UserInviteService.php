@@ -2,14 +2,17 @@
 
 namespace App\Services;
 
-use App\Models\UserInvite;
-use App\Models\User;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Mail;
+use App\Constants\ActivityLogPrefixes;
+use App\Constants\ActivityModules;
 use App\Mail\UserInviteMail;
+use App\Models\Person;
 use App\Models\Student;
+use App\Models\User;
+use App\Models\UserInvite;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class UserInviteService
 {
@@ -45,34 +48,75 @@ class UserInviteService
                                 ->with(['user', 'person.address'])
                                 ->firstOrFail();
 
-                        $student->user->update([
-                                'email'    => $data['email'],
+                        $student->user->fill([
+                                'email' => $data['email'],
                                 'password' => Hash::make($data['password']),
                         ]);
 
-                        $student->person->address()->updateOrCreate(
-                                [],
-                                [
-                                        'cep'          => $data['cep'] ?? null,
-                                        'street'       => $data['street'] ?? null,
-                                        'number'       => $data['number'] ?? null,
-                                        'neighborhood' => $data['neighborhood'] ?? null,
-                                        'city'         => $data['city'] ?? null,
-                                        'state'        => $data['state'] ?? null,
-                                        'complement'   => $data['complement'] ?? null,
-                                ]
+                        $changes = ActivityLogService::getChanges(
+                                $student->user,
+                                ActivityLogPrefixes::USER,
                         );
 
-                        $student->person->update([
-                                'user_id' => $student->user_id,
-                                'cpf'   => $data['cpf'],
-                                'phone' => $data['phone'],
-                                'birth_date' => $data['birth_date']
+                        $changes['user.password'] = [
+                                'old' => null,
+                                'new' => '********',
+                        ];
+
+                        $student->user->save();
+
+                        $address = $student->person->address()->firstOrNew([
+                                'addressable_id' => $student->person->id,
+                                'addressable_type' => Person::class,
                         ]);
+
+                        $address->fill([
+                                'cep' => $data['cep'] ?? null,
+                                'street' => $data['street'] ?? null,
+                                'number' => $data['number'] ?? null,
+                                'neighborhood' => $data['neighborhood'] ?? null,
+                                'city' => $data['city'] ?? null,
+                                'state' => $data['state'] ?? null,
+                                'complement' => $data['complement'] ?? null,
+                        ]);
+
+                        $changes = array_merge(
+                                $changes,
+                                $address->exists
+                                        ? ActivityLogService::getChanges($address, ActivityLogPrefixes::ADDRESS)
+                                        : ActivityLogService::getCreatedChanges($address, ActivityLogPrefixes::ADDRESS),
+                        );
+
+                        $address->save();
+
+                        $student->person->fill([
+                                'user_id' => $student->user_id,
+                                'cpf' => $data['cpf'],
+                                'phone' => $data['phone'],
+                                'birth_date' => $data['birth_date'],
+                        ]);
+
+                        $changes = array_merge(
+                                $changes,
+                                ActivityLogService::getChanges(
+                                        $student->person,
+                                        ActivityLogPrefixes::PERSON,
+                                ),
+                        );
+
+                        $student->person->save();
 
                         $invite->update([
                                 'used_at' => now(),
                         ]);
+
+                        ActivityLogService::updated(
+                                ActivityModules::STUDENTS,
+                                "Concluiu o cadastro do aluno '{$student->person->name}'.",
+                                $student,
+                                $changes,
+                                $student->user_id,
+                        );
 
                         return $student->fresh([
                                 'user',
@@ -99,32 +143,75 @@ class UserInviteService
 
                         $user = User::with('person')->findOrFail($invite->user_id);
 
-                        $user->update([
-                                'password'    => Hash::make($data['password']),
+                        $user->fill([
+                                'password' => Hash::make($data['password']),
                                 'email_verified_at' => now(),
                         ]);
 
-                        $user->person->address()->updateOrCreate(
-                                [],
-                                [
-                                        'cep'          => $data['cep'] ?? null,
-                                        'street'       => $data['street'] ?? null,
-                                        'number'       => $data['number'] ?? null,
-                                        'neighborhood' => $data['neighborhood'] ?? null,
-                                        'city'         => $data['city'] ?? null,
-                                        'state'        => $data['state'] ?? null,
-                                        'complement'   => $data['complement'] ?? null,
-                                ]
+                        $changes = ActivityLogService::getChanges(
+                                $user,
+                                ActivityLogPrefixes::USER,
                         );
 
-                        $user->person->update([
-                                'name'       => $data['name'],
-                                'cpf'        => $data['cpf'],
-                                'phone'      => $data['phone'],
+                        unset($changes['user.email_verified_at']);
+
+                        $changes['user.password'] = [
+                                'old' => null,
+                                'new' => '********',
+                        ];
+
+                        $user->save();
+
+                        $address = $user->person->address()->firstOrNew([
+                                'addressable_id' => $user->person->id,
+                                'addressable_type' => Person::class,
+                        ]);
+
+                        $address->fill([
+                                'cep' => $data['cep'] ?? null,
+                                'street' => $data['street'] ?? null,
+                                'number' => $data['number'] ?? null,
+                                'neighborhood' => $data['neighborhood'] ?? null,
+                                'city' => $data['city'] ?? null,
+                                'state' => $data['state'] ?? null,
+                                'complement' => $data['complement'] ?? null,
+                        ]);
+
+                        $changes = array_merge(
+                                $changes,
+                                $address->exists
+                                        ? ActivityLogService::getChanges($address, ActivityLogPrefixes::ADDRESS)
+                                        : ActivityLogService::getCreatedChanges($address, ActivityLogPrefixes::ADDRESS),
+                        );
+
+                        $address->save();
+
+                        $user->person->fill([
+                                'name' => $data['name'],
+                                'cpf' => $data['cpf'],
+                                'phone' => $data['phone'],
                                 'birth_date' => $data['birth_date'],
                         ]);
 
+                        $changes = array_merge(
+                                $changes,
+                                ActivityLogService::getChanges(
+                                        $user->person,
+                                        ActivityLogPrefixes::PERSON,
+                                ),
+                        );
+
+                        $user->person->save();
+
                         $invite->update(['used_at' => now()]);
+
+                        ActivityLogService::updated(
+                                ActivityModules::USERS,
+                                "Concluiu o cadastro do usuário '{$user->person->name}'.",
+                                $user,
+                                $changes,
+                                $user->id,
+                        );
 
                         return $user->fresh(['person.address']);
                 });
@@ -132,7 +219,9 @@ class UserInviteService
 
         public function completeRegistration(UserInvite $invite, string $password): void
         {
-                $invite->user->update([
+                $user = $invite->user()->with('person')->firstOrFail();
+
+                $user->update([
                         'password' => bcrypt($password),
                         'email_verified_at' => now(),
                 ]);
@@ -140,5 +229,20 @@ class UserInviteService
                 $invite->update([
                         'used_at' => now(),
                 ]);
+
+                $name = $user->person?->name ?? $user->email;
+
+                ActivityLogService::updated(
+                        ActivityModules::USERS,
+                        "Concluiu o cadastro do usuário '{$name}'.",
+                        $user,
+                        [
+                                'user.password' => [
+                                        'old' => null,
+                                        'new' => '********',
+                                ],
+                        ],
+                        $user->id,
+                );
         }
 }
