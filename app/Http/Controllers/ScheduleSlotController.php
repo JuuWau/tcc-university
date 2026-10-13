@@ -40,7 +40,7 @@ class ScheduleSlotController extends Controller
             'periods' => $this->periodService->getPeriods($universityId),
             'responsible' => $this->userService->getResponsible($universityId),
             'clinics' => ClinicResource::collection(
-                $this->clinicService->getClinics($universityId)
+                $this->clinicService->getClinics()
             )->resolve(),
             'existingSlots' => $universityId
                 ? $this->scheduleSlotService->listForUniversity($universityId)

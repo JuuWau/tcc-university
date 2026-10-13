@@ -36,6 +36,10 @@ class AppointmentReportsService
                                 ->where('status', 'confirmed')
                                 ->count(),
 
+                        'waiting' => (clone $query)
+                                ->where('status', 'waiting')
+                                ->count(),
+
                         'completed' => (clone $query)
                                 ->where('status', 'completed')
                                 ->count(),

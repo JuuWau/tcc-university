@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreStudentsToScheduleEnrollmentRequest extends FormRequest
@@ -23,10 +24,10 @@ class StoreStudentsToScheduleEnrollmentRequest extends FormRequest
     {
         return [
             'schedule_slot_ids' => ['required', 'array'],
-            'schedule_slot_ids.*' => ['integer', 'exists:schedule_slots,id'],
+            'schedule_slot_ids.*' => ['integer', UniversityRule::exists('schedule_slots')],
 
             'student_ids' => ['required', 'array'],
-            'student_ids.*' => ['integer', 'exists:students,id'],
+            'student_ids.*' => ['integer', UniversityRule::exists('students')],
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePatientStudentDataRequest extends FormRequest
@@ -19,7 +20,7 @@ class UpdatePatientStudentDataRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'max:20'],
             'student_ids' => ['nullable', 'array'],
-            'student_ids.*' => ['integer', 'exists:students,id'],
+            'student_ids.*' => ['integer', UniversityRule::exists('students')],
             'status' => ['required', 'string', 'in:ativo,inativo,tratamento,pausa_tratamento,abandono,concluido,transferencia'],
         ];
     }

@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use App\Models\ScheduleSlot;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateMultipleScheduleSlotsRequest extends FormRequest
@@ -22,17 +22,11 @@ class UpdateMultipleScheduleSlotsRequest extends FormRequest
      */
     public function rules(): array
     {
-        $universityId = $this->user()->university_id;
-
         return [
             'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:schedule_slots,id'],
-            'responsible_ids' => [
-                'nullable',
-                'array',
-                Rule::exists('users', 'id')->where(fn ($query) => $query
-                    ->where('university_id', $universityId)),
-            ],
+            'ids.*' => ['integer', UniversityRule::exists('schedule_slots')],
+            'responsible_ids' => ['nullable', 'array'],
+            'responsible_ids.*' => ['integer', UniversityRule::responsible()],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => [
                 'nullable',

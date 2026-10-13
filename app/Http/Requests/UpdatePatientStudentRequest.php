@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePatientStudentRequest extends FormRequest
@@ -17,7 +18,7 @@ class UpdatePatientStudentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'student_id' => ['nullable', 'integer', 'exists:students,id'],
+            'student_id' => ['nullable', 'integer', UniversityRule::exists('students')],
         ];
     }
 }

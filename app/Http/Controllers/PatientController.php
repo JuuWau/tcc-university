@@ -8,7 +8,6 @@ use App\Http\Requests\AddPatientToWaitingListRequest;
 use App\Http\Requests\EnrollPatientClinicRequest;
 use App\Http\Requests\PatientClinicsTableRequest;
 use App\Http\Requests\PatientScheduleAvailableDaysRequest;
-use App\Http\Requests\PatientScheduleAvailableTimesRequest;
 use App\Http\Requests\PatientScheduleStudentsRequest;
 use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\TablePatientRequest;
@@ -351,13 +350,6 @@ class PatientController extends Controller
     {
         return response()->json(
             $this->patientService->getAvailableDays($patient, $request->validated())
-        );
-    }
-
-    public function getAvailableTimes(Patient $patient, PatientScheduleAvailableTimesRequest $request)
-    {
-        return response()->json(
-            $this->patientService->getAvailableTimes($patient, $request->validated())
         );
     }
 

@@ -5,79 +5,47 @@ namespace App\Policies;
 use App\Models\Role;
 use App\Models\ScheduleSlot;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class ScheduleSlotPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    public function viewAttendance(User $user, ScheduleSlot $slot): bool
     {
-        return false;
-    }
+        if ((int) $slot->university_id !== (int) $user->university_id) {
+            return false;
+        }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, ScheduleSlot $scheduleSlot): bool
-    {
-        return false;
-    }
+        if ($user->hasRole(Role::ADMIN)) {
+            return true;
+        }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
-    {
-        return false;
-    }
+        if ($user->hasRole(Role::PROFESSOR)) {
+            return $this->isResponsible($user, $slot);
+        }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, ScheduleSlot $scheduleSlot): bool
-    {
         return false;
     }
 
     public function updateAttendance(User $user, ScheduleSlot $slot): bool
     {
-        if ($user->hasRole(Role::ADMIN, Role::RECEPTIONIST)) {
+        if ((int) $slot->university_id !== (int) $user->university_id) {
+            return false;
+        }
+
+        if ($user->hasRole(Role::ADMIN)) {
             return true;
         }
 
         if ($user->hasRole(Role::PROFESSOR)) {
-            return $slot->date->isToday()
-                && $slot->responsibles()
-                ->where('users.id', $user->id)
-                ->exists();
+            return $slot->date->isToday() && $this->isResponsible($user, $slot);
         }
 
         return false;
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, ScheduleSlot $scheduleSlot): bool
+    private function isResponsible(User $user, ScheduleSlot $slot): bool
     {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, ScheduleSlot $scheduleSlot): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, ScheduleSlot $scheduleSlot): bool
-    {
-        return false;
+        return $slot->responsibles()
+            ->where('users.id', $user->id)
+            ->exists();
     }
 }

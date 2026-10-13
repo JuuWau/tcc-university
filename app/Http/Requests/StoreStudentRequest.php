@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreStudentRequest extends FormRequest
@@ -25,7 +26,7 @@ class StoreStudentRequest extends FormRequest
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'registration' => 'required|string|max:20|unique:students,registration',
-            'period' => ['required', 'integer', 'exists:periods,id'],
+            'period' => ['required', 'integer', UniversityRule::exists('periods')],
         ];
     }
 

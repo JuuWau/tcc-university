@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToUniversityThrough;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ScheduleEnrollment extends Model
 {
-    use SoftDeletes;
+    use BelongsToUniversityThrough, SoftDeletes;
+
+    protected static function universityRelation(): string
+    {
+        return 'slot';
+    }
 
     public const STATUS_ACTIVE = 'active';
     public const STATUS_CANCELED = 'canceled';

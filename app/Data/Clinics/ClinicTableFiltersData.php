@@ -13,7 +13,6 @@ class ClinicTableFiltersData
                 public readonly string $sortDir,
                 public readonly string $status,
                 public readonly ?string $search,
-                public readonly ?int $universityId,
         ) {}
 
         public static function fromRequest(TableClinicRequest $request): self
@@ -25,7 +24,6 @@ class ClinicTableFiltersData
                         $request->input('sort_dir', 'asc'),
                         $request->input('status', 'all'),
                         $request->input('search'),
-                        $request->user()?->university_id,
                 );
         }
 }

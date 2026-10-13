@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Appointment;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAppointmentRequest extends FormRequest
 {
@@ -26,7 +28,7 @@ class UpdateAppointmentRequest extends FormRequest
             'procedure_id' => ['nullable', 'exists:procedures,id'],
             'status' => [
                 'required',
-                'in:scheduled,confirmed,completed,canceled,no_show,rescheduled',
+                Rule::in(Appointment::statuses()),
             ],
             'scheduled_start_at' => ['required', 'date', 'after_or_equal:today',],
             'scheduled_end_at' => ['required', 'date', 'after:scheduled_start_at', 'after:scheduled_start_at',],
