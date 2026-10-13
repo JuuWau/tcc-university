@@ -25,12 +25,12 @@
                     v-if="
                         activeTab === 'calendar' &&
                         can('students.personal-page.viewSchedule')
-                    " />
-                <StudentActionLogs
-                    v-if="
-                        activeTab === 'logs' &&
-                        can('action-logs.view')
                     "
+                />
+                <StudentAppointments v-if="activeTab === 'appointments'" />
+                <StudentActionLogs
+                    v-if="activeTab === 'logs' &&
+                    can('action-logs.view')"
                 />
             </div>
         </div>
@@ -41,20 +41,21 @@
 </template>
 
 <script setup lang="ts">
+import { StudentTabContextKey } from '@/keys/students/studentKeys';
 import AppLayout from '@/layouts/AppLayout.vue';
 import StudentAcademicDataEditModal from '@/pages/students/components/StudentAcademicDataEditModal.vue';
 import StudentsEditModal from '@/pages/students/components/StudentsEditModal.vue';
 import StudentHeader from '@/pages/students/StudentHeader.vue';
+import StudentAppointments from '@/pages/students/tabs/StudentAppointments.vue';
 import StudentPersonalData from '@/pages/students/tabs/StudentPersonalData.vue';
 import StudentActionLogs from '@/pages/users/tabs/UserActionLogs.vue';
-import { StudentTabContextKey } from '@/keys/students/studentKeys';
 // import StudentCalendar from '@/pages/students/tabs/StudentCalendar.vue';
+import { useUserActionLogs } from '@/composables/user/useUserActionLogs.js';
+import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys.js';
 import type { Student } from '@/types/student/student';
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, provide, ref, watch } from 'vue';
 import StudentScheduleTab from './tabs/StudentScheduleTab.vue';
-import { useUserActionLogs } from '@/composables/user/useUserActionLogs.js';
-import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys.js';
 
 const page = usePage();
 
@@ -88,16 +89,27 @@ const actionLogs = useUserActionLogs(
 
 provide(UserActionLogsContextKey, actionLogs);
 
-const activeTab = ref<'personal' | 'calendar' | 'logs'>('personal');
+const activeTab = ref<'personal' | 'calendar' | 'appointments' | 'logs'>(
+    'personal',
+);
 
 const tabs: {
-    key: 'personal' | 'calendar' | 'logs';
+    key: 'personal' | 'calendar' | 'appointments' | 'logs';
     label: string;
     permission?: string;
 }[] = [
     { key: 'personal', label: 'Dados pessoais' },
-    { key: 'calendar', label: 'Agenda', permission: 'students.personal-page.viewSchedule' },
-    { key: 'logs', label: 'Histórico de ações', permission: 'action-logs.view' },
+    {
+        key: 'calendar',
+        label: 'Agenda',
+        permission: 'students.personal-page.viewSchedule',
+    },
+    { key: 'appointments', label: 'Atendimentos' },
+    {
+        key: 'logs',
+        label: 'Histórico de ações',
+        permission: 'action-logs.view',
+    },
 ];
 
 const visibleTabs = computed(() => {
