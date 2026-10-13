@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Role;
 use App\Models\University;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,29 +26,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        Role::firstOrCreate(
-            ['slug' => 'admin'],
-            ['name' => 'Admin'],
-            ['guard_name' => 'web']
-        );
-
-        Role::firstOrCreate(
-            ['slug' => 'student'],
-            ['name' => 'Student'],
-            ['guard_name' => 'web']
-        );
-
-        Role::firstOrCreate(
-            ['slug' => 'recepcionist'],
-            ['name' => 'Recepção'],
-            ['guard_name' => 'web']
-        );
-
-        Role::firstOrCreate(
-            ['slug' => 'professor'],
-            ['name' => 'Professor'],
-            ['guard_name' => 'web']
-        );
+        $this->seedRoles();
 
         $this->call([
             SpecialtySeeder::class,
@@ -61,5 +41,34 @@ class DatabaseSeeder extends Seeder
 
             ModelHasRolesSeeder::class,
         ]);
+    }
+
+    private function seedRoles(): void
+    {
+        $roles = [
+            Role::ADMIN => ['slug' => 'admin', 'name' => 'Admin'],
+            Role::STUDENT => ['slug' => 'student', 'name' => 'Student'],
+            Role::RECEPTIONIST => ['slug' => 'recepcionist', 'name' => 'Recepção'],
+            Role::PROFESSOR => ['slug' => 'professor', 'name' => 'Professor'],
+        ];
+
+        foreach ($roles as $id => $attributes) {
+            $existing = Role::query()->where('slug', $attributes['slug'])->first();
+
+            if ($existing && $existing->id !== $id) {
+                throw new RuntimeException(
+                    "O papel '{$attributes['slug']}' existe com id {$existing->id}, mas o código espera id {$id}."
+                );
+            }
+
+            Role::unguarded(fn() => Role::query()->firstOrCreate(
+                ['id' => $id],
+                [...$attributes, 'guard_name' => 'web'],
+            ));
+        }
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("SELECT setval(pg_get_serial_sequence('roles', 'id'), (SELECT MAX(id) FROM roles))");
+        }
     }
 }
