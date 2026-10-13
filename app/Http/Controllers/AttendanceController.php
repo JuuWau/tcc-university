@@ -17,6 +17,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Throwable;
 
 class AttendanceController extends Controller
 {
@@ -84,6 +85,10 @@ class AttendanceController extends Controller
 
     public function getDates(Request $request, Clinic $clinic): JsonResponse
     {
+        if ($clinic->university_id !== $request->user()->university_id) {
+            abort(404);
+        }
+
         $periodId = $request->integer('period_id');
 
         return response()->json([
@@ -99,6 +104,8 @@ class AttendanceController extends Controller
 
     public function getStudents(Request $request, ScheduleSlot $slot): JsonResponse
     {
+        $this->authorize('viewAttendance', $slot);
+
         return response()->json([
             'students' => AttendanceStudentResource::collection(
                 $this->attendanceService->getStudents($slot)
@@ -108,8 +115,6 @@ class AttendanceController extends Controller
 
     public function updateAttendance(UpdateAttendanceRequest $request, ScheduleSlot $slot): JsonResponse
     {
-        $this->authorize('updateAttendance', $slot);
-
         try {
             $this->attendanceService->updateAttendance(
                 $slot,
