@@ -21,13 +21,20 @@ const dateTimeFields = [
     'scheduled_start_at',
     'scheduled_end_at',
 ];
-const hiddenFields = new Set([
-    'university_id',
-    'clinic_id',
-    'specialty_id',
-    'slot',
-    'period_id'
+const sensitiveFields = new Set([
+    'addressable_type',
+    'password',
+    'remember_token',
+    'two_factor_secret',
+    'two_factor_recovery_codes',
+    'two_factor_confirmed_at',
 ]);
+
+function fieldName(field: string): string {
+    const segments = field.split('.');
+
+    return segments[segments.length - 1] ?? field;
+}
 
 export function useUserActionLogTranslations() {
     const { t, te } = useI18n();
@@ -85,7 +92,13 @@ export function useUserActionLogTranslations() {
     };
 
     function shouldShowField(field: string) {
-        return !hiddenFields.has(field);
+        const name = fieldName(field);
+
+        if (name === 'id' || name.endsWith('_id')) {
+            return false;
+        }
+
+        return !sensitiveFields.has(name);
     }
 
     function visibleChanges(changes: Record<string, { old: unknown; new: unknown }>,) 

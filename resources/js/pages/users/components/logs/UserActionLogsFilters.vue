@@ -56,9 +56,9 @@ const actionOptions = computed(() =>
 
 <template>
     <div
-        class="mb-6 grid items-end gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-6"
+        class="mb-6 grid grid-cols-1 items-end gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 md:grid-cols-2 xl:grid-cols-6"
     >
-        <div class="sm:col-span-2">
+        <div class="md:col-span-2">
             <BaseInput
                 v-model="filters.search"
                 label="Busca"
@@ -113,12 +113,14 @@ const actionOptions = computed(() =>
             </Button>
         </div>
     </div>
-    <div class="mb-4 inline-flex rounded-full bg-gray-100 p-1">
+    <div
+        class="mb-4 flex flex-wrap rounded-2xl bg-gray-100 p-1 sm:inline-flex sm:rounded-full"
+    >
         <button
-            v-for="type in ['all', 'performed', 'received']"
+            v-for="type in logTypes"
             :key="type"
             type="button"
-            class="relative cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-all"
+            class="relative flex-1 cursor-pointer rounded-full px-4 py-1.5 text-center text-sm font-medium transition-all sm:flex-none"
             :class="
                 filters.type === type
                     ? 'bg-white text-gray-900 shadow'

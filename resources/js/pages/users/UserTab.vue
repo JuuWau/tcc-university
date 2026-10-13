@@ -1,6 +1,6 @@
 <template>
     <AppLayout>
-        <div class="w-full space-y-8 p-8">
+        <div class="w-full space-y-8 p-4 sm:p-8">
             <UserHeader />
 
             <nav class="flex flex-wrap gap-2 rounded-2xl bg-gray-100 p-1">
@@ -21,11 +21,8 @@
 
             <div>
                 <UserPersonalData v-if="activeTab === 'personal'" />
-                <UserActionLogs 
-                    v-if="
-                        activeTab === 'logs' &&
-                        can('action-logs.view')
-                    " 
+                <UserActionLogs
+                    v-if="activeTab === 'logs' && can('action-logs.view')"
                 />
             </div>
         </div>
@@ -36,20 +33,19 @@
 </template>
 
 <script setup lang="ts">
+import { useUserActionLogs } from '@/composables/user/useUserActionLogs';
+import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys';
 import type { RoleOption, UserTabContext } from '@/keys/users/userKeys';
 import { UserTabContextKey } from '@/keys/users/userKeys';
-import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys';
 import AppLayout from '@/layouts/AppLayout.vue';
 import UserPersonalDataEditModal from '@/pages/users/components/UserPersonalDataEditModal.vue';
 import UserRoleEditModal from '@/pages/users/components/UserRoleEditModal.vue';
-import UserHeader from '@/pages/users/UserHeader.vue';
-import UserPersonalData from '@/pages/users/tabs/UserPersonalData.vue';
 import UserActionLogs from '@/pages/users/tabs/UserActionLogs.vue';
+import UserPersonalData from '@/pages/users/tabs/UserPersonalData.vue';
+import UserHeader from '@/pages/users/UserHeader.vue';
 import type { UserForTab } from '@/types/user/user';
-import type { UserActionLog } from '@/types/user/userActionLog';
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, provide, ref, watch } from 'vue';
-import { useUserActionLogs } from '@/composables/user/useUserActionLogs';
 
 const page = usePage();
 const user = computed(
@@ -89,9 +85,13 @@ type TabKey = 'personal' | 'logs';
 
 const activeTab = ref<TabKey>('personal');
 
-const tabs: { key: TabKey; label: string; permission?: string; }[] = [
+const tabs: { key: TabKey; label: string; permission?: string }[] = [
     { key: 'personal', label: 'Dados pessoais' },
-    { key: 'logs', label: 'Histórico de ações', permission: 'action-logs.view' },
+    {
+        key: 'logs',
+        label: 'Histórico de ações',
+        permission: 'action-logs.view',
+    },
 ];
 
 const visibleTabs = computed(() => {
@@ -114,10 +114,7 @@ function onRoleUpdated() {
 }
 
 watch(activeTab, async (tab) => {
-    if (
-        tab === 'logs' &&
-        actionLogs.logs.value.data.length === 0
-    ) {
+    if (tab === 'logs' && actionLogs.logs.value.data.length === 0) {
         await actionLogs.load();
     }
 });

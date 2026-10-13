@@ -1,6 +1,6 @@
 <template>
     <AppLayout>
-        <div class="w-full space-y-8 p-8">
+        <div class="w-full space-y-8 p-4 sm:p-8">
             <PatientHeader />
 
             <nav class="flex flex-wrap gap-2 rounded-2xl bg-gray-100 p-1">
@@ -20,19 +20,12 @@
             </nav>
 
             <div>
-                <PatientPersonalData
-                    v-if="activeTab === 'personal'"
-                />
+                <PatientPersonalData v-if="activeTab === 'personal'" />
 
-                <PatientSchedules
-                    v-if="activeTab === 'schedules'"
-                />
+                <PatientSchedules v-if="activeTab === 'schedules'" />
 
                 <PatientActionLogs
-                    v-if="
-                        activeTab === 'logs' &&
-                        can('action-logs.view')
-                    "
+                    v-if="activeTab === 'logs' && can('action-logs.view')"
                 />
             </div>
         </div>
@@ -43,20 +36,20 @@
 </template>
 
 <script setup lang="ts">
+import { useUserActionLogs } from '@/composables/user/useUserActionLogs.js';
+import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys.js';
 import type { PatientTabContext } from '@/keys/patients/patientKeys';
 import { PatientTabContextKey } from '@/keys/patients/patientKeys';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PatientPersonalDataEditModal from '@/pages/patients/components/personal-data/PatientPersonalDataEditModal.vue';
 import PatientStudentEditModal from '@/pages/patients/components/student-data/PatientStudentEditModal.vue';
 import PatientHeader from '@/pages/patients/PatientHeader.vue';
-import PatientPersonalData from '@/pages/patients/tabs/PatientPersonalData.vue';
 import PatientSchedules from '@/pages/patients/tabs/patient-schedule/PatientSchedules.vue';
+import PatientPersonalData from '@/pages/patients/tabs/PatientPersonalData.vue';
+import PatientActionLogs from '@/pages/users/tabs/UserActionLogs.vue';
 import type { PatientForTab } from '@/types/patient/patient';
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, provide, ref, watch } from 'vue';
-import PatientActionLogs from '@/pages/users/tabs/UserActionLogs.vue';
-import { useUserActionLogs } from '@/composables/user/useUserActionLogs.js';
-import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys.js';
 
 const page = usePage();
 
@@ -100,10 +93,14 @@ provide(PatientTabContextKey, {
 type TabKey = 'personal' | 'schedules' | 'logs';
 const activeTab = ref<TabKey>('personal');
 
-const tabs: { key: TabKey; label: string, permission?: string; }[] = [
+const tabs: { key: TabKey; label: string; permission?: string }[] = [
     { key: 'personal', label: 'Dados pessoais' },
     { key: 'schedules', label: 'Agendamentos' },
-    { key: 'logs', label: 'Histórico de ações', permission: 'action-logs.view' },
+    {
+        key: 'logs',
+        label: 'Histórico de ações',
+        permission: 'action-logs.view',
+    },
 ];
 
 const visibleTabs = computed(() => {
