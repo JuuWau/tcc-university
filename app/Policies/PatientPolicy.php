@@ -10,7 +10,7 @@ class PatientPolicy
 {
     public function view(User $user, Patient $patient): bool
     {
-        if (!$user->can('patients.personal-page.view')) {
+        if (! $user->can('patients.personal-page.view')) {
             return false;
         }
 

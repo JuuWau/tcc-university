@@ -9,7 +9,7 @@ class UserPolicy
 {
     public function view(User $user, User $targetUser): bool
     {
-        if (!$user->can('users.personal-page.view')) {
+        if (! $user->can('users.personal-page.view')) {
             return false;
         }
 

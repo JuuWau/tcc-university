@@ -22,7 +22,7 @@ class AttendanceService
                         ->where('university_id', $user->university_id)
                         ->whereHas('scheduleSlots');
 
-                if (!$user->hasRole('admin')) {
+                if (!$user->hasRole(Role::ADMIN)) {
                         $query->whereHas('scheduleSlots.responsibles', function ($query) use ($user) {
                                 $query->where('users.id', $user->id);
                         });

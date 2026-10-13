@@ -28,7 +28,7 @@ class UserInviteController extends Controller
 
         $user = $invite->user;
 
-        if ($user->hasRole('Student')) {
+        if ($user->hasRole(Role::STUDENT)) {
             return inertia('users/CompleteStudentRegistration', [
                 'email' => $user->email,
                 'token' => $invite->token,

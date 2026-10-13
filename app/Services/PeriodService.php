@@ -7,6 +7,7 @@ use App\Data\Periods\PeriodTableFiltersData;
 use App\Models\Clinic;
 use App\Models\Period;
 use App\Models\PeriodSpecialty;
+use App\Models\Role;
 use App\Models\Specialty;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -203,7 +204,7 @@ class PeriodService
                         ->whereHas('scheduleSlots', function ($query) use ($clinic, $user) {
                                 $query->where('clinic_id', $clinic->id);
 
-                                if (! $user->hasRole('admin')) {
+                                if (! $user->hasRole(Role::ADMIN)) {
                                         $query->whereHas('responsibles', function ($query) use ($user) {
                                                 $query->where('users.id', $user->id);
                                         });
