@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Appointment;
+use App\Validation\UniversityRule;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,19 +21,19 @@ class UpdateAppointmentRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'patient_id' => ['required', 'exists:patients,id'],
-            'procedure_id' => ['nullable', 'exists:procedures,id'],
+            'patient_id' => ['required', 'integer', UniversityRule::exists('patients')],
+            'procedure_id' => ['nullable', 'integer', UniversityRule::exists('procedures')],
             'status' => [
                 'required',
                 Rule::in(Appointment::statuses()),
             ],
-            'scheduled_start_at' => ['required', 'date', 'after_or_equal:today',],
-            'scheduled_end_at' => ['required', 'date', 'after:scheduled_start_at', 'after:scheduled_start_at',],
+            'scheduled_start_at' => ['required', 'date', 'after_or_equal:today'],
+            'scheduled_end_at' => ['required', 'date', 'after:scheduled_start_at', 'after:scheduled_start_at'],
             'notes' => ['nullable', 'string'],
         ];
     }
