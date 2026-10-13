@@ -24,6 +24,21 @@ class UniversityRule
         });
     }
 
+    public static function enrollment(): Exists
+    {
+        $universityId = Auth::user()?->university_id;
+
+        return Rule::exists('schedule_enrollments', 'id')->where(fn(Builder $query) => $query
+            ->whereNull('schedule_enrollments.deleted_at')
+            ->whereExists(
+                fn(Builder $slots) => $slots
+                    ->from('schedule_slots')
+                    ->whereColumn('schedule_slots.id', 'schedule_enrollments.schedule_slot_id')
+                    ->where('schedule_slots.university_id', $universityId)
+                    ->whereNull('schedule_slots.deleted_at')
+            ));
+    }
+
     public static function responsible(): Exists
     {
         return self::exists('users')->where(fn(Builder $query) => $query->whereExists(
