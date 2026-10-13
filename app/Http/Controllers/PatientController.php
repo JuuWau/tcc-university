@@ -7,12 +7,10 @@ use App\Data\Patients\PatientTableFiltersData;
 use App\Http\Requests\AddPatientToWaitingListRequest;
 use App\Http\Requests\EnrollPatientClinicRequest;
 use App\Http\Requests\PatientClinicsTableRequest;
-use App\Http\Requests\PatientScheduleAvailableDaysRequest;
 use App\Http\Requests\PatientScheduleStudentsRequest;
 use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\TablePatientRequest;
 use App\Http\Requests\UpdatePatientStudentDataRequest;
-use App\Http\Requests\UpdatePatientStudentRequest;
 use App\Http\Requests\UpdatePatientRequest;
 use App\Http\Resources\PatientClinicResource;
 use App\Http\Resources\PeriodResource;
@@ -113,21 +111,6 @@ class PatientController extends Controller
         ]);
     }
 
-    public function updateStudent(UpdatePatientStudentRequest $request, int $patient)
-    {
-        $validated = $request->validated();
-
-        $patient = $this->patientService->updateStudent(
-            $patient,
-            isset($validated['student_id']) ? (int) $validated['student_id'] : null,
-            $request->user()?->university_id
-        );
-
-        return PatientResource::make($patient)->additional([
-            'message' => 'Estudante atualizado com sucesso',
-        ]);
-    }
-
     public function updateStudentData(UpdatePatientStudentDataRequest $request, int $patient)
     {
         $validated = $request->validated();
@@ -223,15 +206,10 @@ class PatientController extends Controller
         ]);
     }
 
-    public function availablePatients(Clinic $clinic)
-    {
-        return PatientOptionResource::collection(
-            $this->patientService->availableForClinic($clinic)
-        )->resolve();
-    }
-
     public function clinicsTable(PatientClinicsTableRequest $request, Patient $patient)
     {
+        $this->authorize('view', $patient);
+
         $clinics = $this->patientService->paginateClinics(
             $patient,
             PatientClinicsTableFiltersData::fromRequest(
@@ -306,6 +284,8 @@ class PatientController extends Controller
 
     public function availableClinics(Patient $patient)
     {
+        $this->authorize('view', $patient);
+
         return response()->json(
             $this->patientService->availableClinics($patient)
         );
@@ -313,6 +293,8 @@ class PatientController extends Controller
 
     public function schedules(Patient $patient)
     {
+        $this->authorize('view', $patient);
+
         $schedules = $this->patientService->list($patient);
 
         return response()->json([
@@ -327,6 +309,8 @@ class PatientController extends Controller
 
     public function getEnrolledClinics(Patient $patient)
     {
+        $this->authorize('view', $patient);
+
         $clinics = $this->patientService->getEnrolledClinics($patient);
 
         return ClinicResource::collection($clinics);
@@ -341,15 +325,10 @@ class PatientController extends Controller
 
     public function getClinicStudents(Patient $patient, PatientScheduleStudentsRequest $request)
     {
+        $this->authorize('view', $patient);
+
         return StudentOptionResource::collection(
             $this->patientService->getClinicStudents($patient, $request->validated())
-        );
-    }
-
-    public function getAvailableDays(Patient $patient, PatientScheduleAvailableDaysRequest $request)
-    {
-        return response()->json(
-            $this->patientService->getAvailableDays($patient, $request->validated())
         );
     }
 
