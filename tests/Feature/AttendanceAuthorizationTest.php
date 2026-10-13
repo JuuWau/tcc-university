@@ -42,6 +42,10 @@ class AttendanceAuthorizationTest extends TestCase
         Permission::findOrCreate('attendance.view', 'web');
         Permission::findOrCreate('attendance.update', 'web');
 
+        foreach ([Role::ADMIN, Role::PROFESSOR] as $roleId) {
+            Role::findById($roleId)->givePermissionTo(['attendance.view', 'attendance.update']);
+        }
+
         $this->university = University::factory()->create();
     }
 
