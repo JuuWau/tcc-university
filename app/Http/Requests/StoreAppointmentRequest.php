@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Appointment;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAppointmentRequest extends FormRequest
 {
@@ -39,7 +41,7 @@ class StoreAppointmentRequest extends FormRequest
             ],
             'status' => [
                 'required',
-                'in:scheduled,confirmed,completed,canceled,no_show,rescheduled',
+                Rule::in(Appointment::statuses()),
             ],
             'scheduled_start_at' => [
                 'required',

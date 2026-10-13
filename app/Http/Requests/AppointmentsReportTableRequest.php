@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Appointment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Carbon\Carbon;
@@ -86,14 +87,7 @@ class AppointmentsReportTableRequest extends FormRequest
             'status' => [
                 'nullable',
                 'string',
-                Rule::in([
-                    'scheduled',
-                    'confirmed',
-                    'completed',
-                    'canceled',
-                    'no_show',
-                    'rescheduled',
-                ]),
+                Rule::in(Appointment::statuses()),
             ],
             'start_date' => [
                 'nullable',
