@@ -677,4 +677,34 @@ class StudentService
                         ->orderBy('name')
                         ->get();
         }
+
+        public function appointments(Student $student): array
+        {
+                $relations = [
+                        'patient',
+                        'procedure',
+                        'enrollment.slot.clinic',
+                        'enrollment.slot.period',
+                        'enrollment.slot.responsibles.person',
+                ];
+
+                $upcoming = Appointment::query()
+                        ->with($relations)
+                        ->where('student_id', $student->id)
+                        ->where('scheduled_start_at', '>=', now())
+                        ->orderBy('scheduled_start_at')
+                        ->get();
+
+                $completed = Appointment::query()
+                        ->with($relations)
+                        ->where('student_id', $student->id)
+                        ->where('scheduled_start_at', '<', now())
+                        ->orderByDesc('scheduled_start_at')
+                        ->get();
+
+                return [
+                        'upcoming' => $upcoming,
+                        'completed' => $completed,
+                ];
+        }
 }

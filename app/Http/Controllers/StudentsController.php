@@ -11,6 +11,7 @@ use App\Http\Requests\StudentScheduleRequest;
 use App\Http\Requests\TableStudentRequest;
 use App\Http\Requests\UpdateStudentAcademicDataRequest;
 use App\Http\Requests\UpdateStudentRequest;
+use App\Http\Resources\StudentAppointmentResource;
 use App\Http\Resources\StudentClinicResource;
 use App\Http\Resources\StudentScheduleEventResource;
 use App\Http\Resources\PatientOptionResource;
@@ -199,5 +200,21 @@ class StudentsController extends Controller
         return PatientOptionResource::collection(
             $this->studentService->patients($student)
         );
+    }
+
+    public function appointments(Student $student)
+    {
+        $this->authorize('view', $student);
+
+        $appointments = $this->studentService->appointments($student);
+
+        return response()->json([
+            'upcoming' => StudentAppointmentResource::collection(
+                $appointments['upcoming']
+            ),
+            'completed' => StudentAppointmentResource::collection(
+                $appointments['completed']
+            ),
+        ]);
     }
 }
