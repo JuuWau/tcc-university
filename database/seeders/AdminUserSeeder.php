@@ -27,7 +27,7 @@ class AdminUserSeeder extends Seeder
             ['email' => 'juliawauters04@gmail.com'],
             [
                 'university_id' => $university->id,
-                'password' => Hash::make('123'),
+                'password' => Hash::make('W@uters10'),
                 'email_verified_at' => now(),
                 'two_factor_secret' => null,
                 'two_factor_recovery_codes' => null,
@@ -42,5 +42,15 @@ class AdminUserSeeder extends Seeder
                 'name' => 'Administrador',
             ]
         );
+
+        $adminRole = Role::where('slug', 'admin')->first();
+
+        if (! $adminRole) {
+            $this->command->warn('Papel admin não encontrado. Execute o seed de papéis antes.');
+
+            return;
+        }
+
+        $user->syncRoles([$adminRole]);
     }
 }

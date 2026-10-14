@@ -23,6 +23,7 @@ return new class extends Migration
                 ->constrained()
                 ->cascadeOnDelete();
             $table->string('registration');
+            $table->unique(['university_id', 'registration']);
             $table->softDeletes();
             $table->timestamps();
         });

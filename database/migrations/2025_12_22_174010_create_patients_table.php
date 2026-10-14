@@ -21,13 +21,15 @@ return new class extends Migration
                 ->constrained('pre_patients')
                 ->nullOnDelete();
             $table->string('name');
-            $table->string('cpf')->nullable()->unique();
+            $table->string('cpf')->nullable();
             $table->date('birth_date')->nullable();
             $table->string('biological_sex', 20)->nullable();
             $table->string('phone')->nullable();
             $table->string('email')->nullable();
             $table->string('patient_type');
-            $table->string('code')->unique();
+            $table->string('code');
+            $table->unique(['university_id', 'cpf']);
+            $table->unique(['university_id', 'code']);
             $table->string('status', 30)->default('ativo');
             $table->softDeletes();
             $table->timestamps();

@@ -42,7 +42,10 @@ return new class extends Migration
             $table->dateTime('finished_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
-            $table->unique(['student_id', 'scheduled_start_at', 'scheduled_end_at']);
+            $table->index(
+                ['student_id', 'scheduled_start_at', 'scheduled_end_at'],
+                'appointments_student_time_index'
+            );
         });
     }
 

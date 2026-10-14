@@ -15,31 +15,37 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        University::firstOrCreate(
-            ['slug' => 'universidade-teste'],
-            [
-                'name' => 'Universidade Teste',
-                'cnpj' => '12.345.678/0001-90',
-                'email' => 'teste@universidade.com',
-                'phone' => '(11) 1234-5678',
-                'cellphone' => '(11) 91234-5678',
-            ]
-        );
-
+        $this->seedUniversity();
         $this->seedRoles();
 
         $this->call([
             SpecialtySeeder::class,
             PeriodSeeder::class,
-
             PermissionSeeder::class,
-
             AdminUserSeeder::class,
-            ReceptionistSeeder::class,
-            ProfessorSeeder::class,
-            StudentSeeder::class,
+        ]);
+    }
 
-            ModelHasRolesSeeder::class,
+    private function seedUniversity(): void
+    {
+        $university = University::unguarded(fn () => University::query()->firstOrCreate(
+            ['slug' => 'fap'],
+            [
+                'name' => 'Faculdade de Apucarana',
+                'cnpj' => '73.243.164/0001-13',
+                'email' => 'fap@fap.com.br',
+                'phone' => '(43) 3033-8900',
+                'cellphone' => '(43) 99975-1729',
+            ]
+        ));
+
+        $university->address()->firstOrCreate([], [
+            'cep' => '86811-500',
+            'street' => 'Rua Osvaldo de Oliveira',
+            'number' => '600',
+            'neighborhood' => 'Jardim Flamingos',
+            'city' => 'Apucarana',
+            'state' => 'PR',
         ]);
     }
 
