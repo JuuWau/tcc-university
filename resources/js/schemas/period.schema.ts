@@ -19,10 +19,6 @@ export const periodSchema = z.object({
       const currentYear = new Date().getFullYear();
       return parseInt(year) >= currentYear;
     }, 'Não é permitido cadastrar períodos com ano anterior ao atual'),
-
-  specialties: z
-    .array(z.number())
-    .min(1, 'Selecione pelo menos uma especialidade'),
 });
 
 
