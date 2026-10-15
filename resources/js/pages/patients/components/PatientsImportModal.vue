@@ -66,27 +66,42 @@ function formatError(error: {
 }
 
 async function pollImport(importId: number) {
+    let finished = false;
+
     const interval = setInterval(async () => {
+        if (finished) return;
+
         try {
             const { data } = await axios.get(`/patients/imports/${importId}`);
 
-            if (data.status === 'completed' || data.status === 'failed') {
-                clearInterval(interval);
-
-                result.value = {
-                    imported: data.imported,
-                    errors: data.errors ?? [],
-                };
-
-                if (loading) {
-                    loading.value = false;
-                }
-
-                toast.success('Importação finalizada');
-
-                refreshTableRef?.value?.();
+            if (data.status !== 'completed' && data.status !== 'failed') {
+                return;
             }
+
+            finished = true;
+            clearInterval(interval);
+
+            result.value = {
+                imported: data.imported,
+                errors: data.errors ?? [],
+            };
+
+            if (loading) {
+                loading.value = false;
+            }
+
+            refreshTableRef?.value?.();
+
+            if (data.status === 'failed') {
+                toast.error('Erro ao importar pacientes');
+                return;
+            }
+
+            toast.success('Importação finalizada');
         } catch {
+            if (finished) return;
+
+            finished = true;
             clearInterval(interval);
 
             if (loading) {
@@ -112,19 +127,13 @@ async function submit() {
 
         const { data } = await axios.post('/patients/import', formData);
 
-        const importId = data.import_id;
-
-        pollImport(importId);
-
-        toast.success('Importação finalizada');
-
-        refreshTableRef?.value?.();
+        pollImport(data.import_id);
     } catch (error: any) {
+        if (loading) loading.value = false;
+
         toast.error(
             error.response?.data?.message ?? 'Erro ao importar pacientes',
         );
-    } finally {
-        if (loading) loading.value = false;
     }
 }
 </script>
