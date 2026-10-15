@@ -2,7 +2,7 @@
 <tr>
 <td class="header">
 <a href="{{ $url }}" style="display: inline-block;">
-<img src="{{ asset('images/logo-acadent.png') }}" class="logo" width="120" alt="{{ config('app.name') }}" style="display: block; width: 120px; max-width: 100%; height: auto; border: 0;">
+{{ $slot }}
 </a>
 </td>
 </tr>

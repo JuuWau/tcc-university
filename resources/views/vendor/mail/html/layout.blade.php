@@ -1,5 +1,4 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 
 <html xmlns="http://www.w3.org/1999/xhtml">
 
@@ -10,8 +9,7 @@
 
     <meta
         http-equiv="Content-Type"
-        content="text/html; charset=UTF-8"
-    />
+        content="text/html; charset=UTF-8" />
 
     <meta name="color-scheme" content="light">
     <meta name="supported-color-schemes" content="light">
@@ -151,73 +149,65 @@
 
 <body>
 
-<table
-    class="wrapper"
-    width="100%"
-    cellpadding="0"
-    cellspacing="0"
-    role="presentation"
->
-    <tr>
-        <td align="center">
+    <table
+        class="wrapper"
+        width="100%"
+        cellpadding="0"
+        cellspacing="0"
+        role="presentation">
+        <tr>
+            <td align="center">
 
-            <table
-                class="content"
-                width="100%"
-                cellpadding="0"
-                cellspacing="0"
-                role="presentation"
-            >
+                <table
+                    class="content"
+                    width="100%"
+                    cellpadding="0"
+                    cellspacing="0"
+                    role="presentation">
 
-                @if (isset($header))
+                    @if (isset($header))
                     {!! $header !!}
-                @else
+                    @else
                     <tr>
                         <td class="header">
-                            <img
-                                src="{{ asset('images/logo-acadent.png') }}"
-                                alt="{{ config('app.name') }}"
-                                class="logo"
-                                width="120"
-                                style="display: block; width: 120px; max-width: 100%; height: auto; border: 0;"
-                            >
+                            <a href="{{ config('app.url') }}" style="display: inline-block;">
+                                {{ config('app.name') }}
+                            </a>
                         </td>
                     </tr>
-                @endif
+                    @endif
 
-                <tr>
-                    <td
-                        class="body"
-                        width="100%"
-                        cellpadding="0"
-                        cellspacing="0"
-                        style="border: hidden !important;"
-                    >
-
-                        <table
-                            class="inner-body"
-                            align="center"
+                    <tr>
+                        <td
+                            class="body"
+                            width="100%"
                             cellpadding="0"
                             cellspacing="0"
-                            role="presentation"
-                        >
-                            <tr>
-                                <td class="content-cell">
+                            style="border: hidden !important;">
 
-                                    {!! Illuminate\Mail\Markdown::parse($slot) !!}
+                            <table
+                                class="inner-body"
+                                align="center"
+                                cellpadding="0"
+                                cellspacing="0"
+                                role="presentation">
+                                <tr>
+                                    <td class="content-cell">
 
-                                    {!! $subcopy ?? '' !!}
+                                        {!! Illuminate\Mail\Markdown::parse($slot) !!}
 
-                                </td>
-                            </tr>
-                        </table>
+                                        {!! $subcopy ?? '' !!}
 
-                    </td>
-                </tr>
+                                    </td>
+                                </tr>
+                            </table>
 
-                @if (isset($footer))
+                        </td>
+                    </tr>
+
+                    @if (isset($footer))
                     {!! $footer !!}
-                @else
+                    @else
                     <tr>
                         <td>
                             <table
@@ -225,8 +215,7 @@
                                 align="center"
                                 cellpadding="0"
                                 cellspacing="0"
-                                role="presentation"
-                            >
+                                role="presentation">
                                 <tr>
                                     <td>
                                         <p>
@@ -248,13 +237,13 @@
                             </table>
                         </td>
                     </tr>
-                @endif
+                    @endif
 
-            </table>
+                </table>
 
-        </td>
-    </tr>
-</table>
+            </td>
+        </tr>
+    </table>
 
 </body>
 

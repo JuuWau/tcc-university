@@ -11,11 +11,6 @@
         <td align="center">
             <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="width: 100%; max-width: 600px;">
                 <tr>
-                    <td align="center" style="padding-bottom: 24px;">
-                        <img src="{{ asset('images/logo-acadent.png') }}" width="120" alt="{{ config('app.name') }}" style="display: block; width: 120px; max-width: 100%; height: auto; border: 0;">
-                    </td>
-                </tr>
-                <tr>
                     <td style="background-color: #ffffff; border: 1px solid #e2e8f0; padding: 40px;">
                         <h1 style="margin: 0 0 24px; color: #0f172a; font-size: 24px; line-height: 32px;">Olá!</h1>
                         <p style="margin: 0 0 16px; font-size: 16px; line-height: 24px;">Recebemos uma solicitação para redefinir a senha da sua conta.</p>
