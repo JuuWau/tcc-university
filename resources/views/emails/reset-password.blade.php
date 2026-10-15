@@ -12,7 +12,7 @@
             <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="width: 100%; max-width: 600px;">
                 <tr>
                     <td align="center" style="padding-bottom: 24px;">
-                        <img src="{{ asset('images/logo-acadent.png') }}" width="180" alt="{{ config('app.name') }}" style="display: block; width: 180px; max-width: 100%; height: auto; border: 0;">
+                        <img src="{{ asset('images/logo-acadent.png') }}" width="120" alt="{{ config('app.name') }}" style="display: block; width: 120px; max-width: 100%; height: auto; border: 0;">
                     </td>
                 </tr>
                 <tr>

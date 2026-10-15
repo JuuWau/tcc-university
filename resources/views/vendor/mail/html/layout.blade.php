@@ -56,7 +56,7 @@
         }
 
         .logo {
-            max-width: 180px;
+            max-width: 120px;
             height: auto;
             border: 0;
         }
@@ -178,6 +178,8 @@
                                 src="{{ asset('images/logo-acadent.png') }}"
                                 alt="{{ config('app.name') }}"
                                 class="logo"
+                                width="120"
+                                style="display: block; width: 120px; max-width: 100%; height: auto; border: 0;"
                             >
                         </td>
                     </tr>
