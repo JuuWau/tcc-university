@@ -37,7 +37,7 @@ function fieldName(field: string): string {
 }
 
 export function useUserActionLogTranslations() {
-    const { t, te } = useI18n();
+    const { t, te, tm } = useI18n();
 
     const getActionLabel = (action: string) => {
         const key = `userActionLogs.actions.${action}`;
@@ -46,9 +46,21 @@ export function useUserActionLogTranslations() {
     };
 
     const getFieldLabel = (field: string) => {
-        const key = `userActionLogs.fields.${field}`;
+        const labels = tm('userActionLogs.fields') as Record<string, unknown>;
+        const exact = labels?.[field];
 
-        return te(key) ? t(key) : field;
+        if (typeof exact === 'string') {
+            return exact;
+        }
+
+        const name = fieldName(field);
+        const fallback = labels?.[name];
+
+        if (typeof fallback === 'string') {
+            return fallback;
+        }
+
+        return field;
     };
 
     const getActionColor = (action: string) =>
@@ -72,18 +84,20 @@ export function useUserActionLogTranslations() {
             return value ? t('common.yes') : t('common.no');
         }
 
-        if (field === 'status' && typeof value === 'string') {
+        const name = fieldName(field);
+
+        if (name === 'status' && typeof value === 'string') {
             const key = `userActionLogs.status.${value}`;
 
             return te(key) ? t(key) : value;
         }
 
         if (typeof value === 'string') {
-            if (dateFields.includes(field)) {
+            if (dateFields.includes(name)) {
                 return formatDateBr(value);
             }
 
-            if (dateTimeFields.includes(field)) {
+            if (dateTimeFields.includes(name)) {
                 return formatDateTimeBr(value);
             }
         }
