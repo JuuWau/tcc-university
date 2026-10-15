@@ -16,14 +16,14 @@ const breadcrumbs: BreadcrumbItem[] = [
 
         <div class="flex min-h-[90vh] items-center justify-center">
             <div
-                class="w-full max-w-xl rounded-2xl border border-zinc-200 bg-white p-10 text-center shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+                class="w-full max-w-xl rounded-2xl border border-zinc-200 bg-white p-10 text-center shadow-xl "
             >
                 <div class="mb-6">
                     <img src="/favicon.png" class="mx-auto mb-4 h-12" />
                 </div>
 
                 <h1
-                    class="mb-2 text-3xl font-bold text-zinc-800 dark:text-zinc-100"
+                    class="mb-2 text-3xl font-bold text-zinc-800 "
                 >
                     Bem-vindo ao Acadent
                 </h1>

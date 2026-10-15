@@ -34,7 +34,7 @@ const forwardedProps = useForwardProps(delegatedProps)
         '[&_svg:not([class*=size-])]:size-4',
         'data-[variant=destructive]:text-destructive',
         'data-[variant=destructive]:data-[highlighted]:bg-destructive/10',
-        'dark:data-[variant=destructive]:data-[highlighted]:bg-destructive/20',
+        '',
         'data-[variant=destructive]:data-[highlighted]:text-destructive',
         'data-[variant=destructive]:*:[svg]:!text-destructive',
         props.class

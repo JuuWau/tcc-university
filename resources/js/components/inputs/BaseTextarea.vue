@@ -64,7 +64,7 @@ const textareaValue = computed({
 			:required="required"
 			:autocomplete="autocomplete"
 			:class="[
-				'w-full rounded-lg border bg-white px-3 py-2 text-sm transition placeholder:text-gray-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-gray-100',
+				'w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900 transition-[border-color,box-shadow] placeholder:text-gray-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-gray-100',
 				error
 					? 'border-red-300 focus:border-red-500 focus:ring-red-100'
 					: 'border-gray-300 focus:border-sky-500 focus:ring-sky-100',

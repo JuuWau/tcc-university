@@ -103,7 +103,7 @@ const inputValue = computed({
 				:autocomplete="autocomplete"
 				v-bind="$attrs"
 				:class="[
-					'w-full rounded-lg border bg-white py-2.5 pr-3 text-sm transition focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100',
+					'w-full rounded-lg border bg-white py-2.5 pr-3 text-sm text-gray-900 transition-[border-color,box-shadow] placeholder:text-gray-400 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100',
 					icon ? 'pl-9' : 'pl-3',
 					error
 						? 'border-red-300 focus:border-red-500 focus:ring-red-100'
