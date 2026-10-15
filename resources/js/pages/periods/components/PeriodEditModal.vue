@@ -1,31 +1,13 @@
 <script setup lang="ts">
-import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { PeriodEditKey, RefreshTableKey } from '@/keys/periods/periodKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import { periodSchema } from '@/schemas/period.schema';
-import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { inject, onMounted, reactive, ref, watch } from 'vue';
+import { inject, reactive, ref, watch } from 'vue';
 import { toast } from 'vue3-toastify';
-
-const specialtiesOptions = ref<{ label: string; value: number }[]>([]);
-
-const page = usePage();
-
-onMounted(() => {
-    const specialties = page.props.specialties as Array<{
-        id: number;
-        name: string;
-    }>;
-
-    specialtiesOptions.value = specialties.map((s) => ({
-        label: s.name,
-        value: s.id,
-    }));
-});
 
 const editModal = inject<any>(PeriodEditKey);
 
@@ -38,20 +20,17 @@ const form = reactive({
     academic_year: '' as string | null,
     semester: '' as string | null,
     calendar_year: '' as string | null,
-    specialties: [] as { label: string; value: number }[],
 });
 
 const errors = reactive({
     academic_year: '',
     semester: '',
     calendar_year: '',
-    specialties: '',
 });
 
 const academicYearInput = ref<{ focus: () => void } | null>(null);
 const semesterInput = ref<{ focus: () => void } | null>(null);
 const calendarYearInput = ref<{ focus: () => void } | null>(null);
-const specialtiesInput = ref<{ focus: () => void } | null>(null);
 
 const loading = inject(LoadingKey);
 const refreshTableRef = inject(RefreshTableKey);
@@ -60,7 +39,6 @@ function clearErrors() {
     errors.academic_year = '';
     errors.semester = '';
     errors.calendar_year = '';
-    errors.specialties = '';
 }
 
 watch(
@@ -76,12 +54,6 @@ watch(
         form.academic_year = String(period.academic_year);
         form.semester = String(period.semester);
         form.calendar_year = String(period.calendar_year);
-
-        form.specialties =
-            period.specialties?.map((s: any) => ({
-                label: s.name,
-                value: s.id,
-            })) ?? [];
 
         clearErrors();
     },
@@ -101,7 +73,6 @@ async function submit() {
         academic_year: form.academic_year,
         semester: form.semester,
         calendar_year: form.calendar_year,
-        specialties: form.specialties.map((s) => s.value),
     });
 
     if (!result.success) {
@@ -111,8 +82,7 @@ async function submit() {
             if (
                 field === 'academic_year' ||
                 field === 'semester' ||
-                field === 'calendar_year' ||
-                field === 'specialties'
+                field === 'calendar_year'
             ) {
                 errors[field] = issue.message;
             }
@@ -126,8 +96,6 @@ async function submit() {
             semesterInput.value?.focus();
         } else if (firstError.path[0] === 'calendar_year') {
             calendarYearInput.value?.focus();
-        } else if (firstError.path[0] === 'specialties') {
-            specialtiesInput.value?.focus();
         }
 
         return;
@@ -140,7 +108,6 @@ async function submit() {
             academic_year: form.academic_year,
             semester: form.semester,
             calendar_year: form.calendar_year,
-            specialties: form.specialties.map((s) => s.value),
         });
 
         refreshTableRef?.value?.();
@@ -167,7 +134,7 @@ async function submit() {
         >
             <FormHeader
                 title="Editar período"
-                subtitle="Atualize os dados acadêmicos e as especialidades do período."
+                subtitle="Atualize o ano e o semestre do período."
             />
 
             <div class="min-h-0 flex-1 overflow-y-auto px-6">
@@ -212,24 +179,6 @@ async function submit() {
                         placeholder="Ex: 2024"
                         required
                         :error="errors.calendar_year"
-                    />
-
-                    <AppMultiselect
-                        ref="specialtiesInput"
-                        v-model="form.specialties"
-                        :options="specialtiesOptions"
-                        field-label="Especialidades"
-                        mode="tags"
-                        :object="true"
-                        label="label"
-                        track-by="value"
-                        :searchable="true"
-                        :close-on-select="false"
-                        :can-clear="true"
-                        :append-to-body="true"
-                        placeholder="Selecione as especialidades"
-                        required
-                        :error="errors.specialties"
                     />
                 </div>
             </div>

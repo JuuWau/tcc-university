@@ -17,14 +17,6 @@ class Specialty extends Model
         'university_id',
     ];
 
-    public function periods()
-    {
-        return $this->belongsToMany(
-            Period::class,
-            'period_specialty'
-        )->withTimestamps();
-    }
-
     public function procedures()
     {
         return $this->hasMany(Procedure::class);

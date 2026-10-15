@@ -14,7 +14,6 @@ class PeriodTableResource extends JsonResource
                         'academic_year' => $this->academic_year,
                         'semester' => $this->semester,
                         'calendar_year' => $this->calendar_year,
-                        'specialties' => SpecialtyResource::collection($this->whenLoaded('specialties')),
                         'created_at' => $this->created_at,
                         'updated_at' => $this->updated_at,
                 ];

@@ -87,12 +87,6 @@ class SpecialtyService
                         );
                 }
 
-                if ($specialty->periods()->exists()) {
-                        throw new \DomainException(
-                                'Não é possível excluir a especialidade pois existem períodos vinculados.'
-                        );
-                }
-
                 if ($specialty->clinics()->exists()) {
                         throw new \DomainException(
                                 'Não é possível excluir a especialidade pois existem clínicas vinculadas.'

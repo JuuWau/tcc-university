@@ -6,9 +6,7 @@ use App\Constants\ActivityModules;
 use App\Data\Periods\PeriodTableFiltersData;
 use App\Models\Clinic;
 use App\Models\Period;
-use App\Models\PeriodSpecialty;
 use App\Models\Role;
-use App\Models\Specialty;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +17,6 @@ class PeriodService
         public function paginate(PeriodTableFiltersData $filters): LengthAwarePaginator
         {
                 $query = Period::query()
-                        ->with('specialties')
                         ->when(
                                 $filters->universityId,
                                 fn ($q) => $q->where('university_id', $filters->universityId)
@@ -30,10 +27,7 @@ class PeriodService
 
                                         $q->where('academic_year', 'like', "%{$search}%")
                                                 ->orWhere('semester', 'like', "%{$search}%")
-                                                ->orWhere('calendar_year', 'like', "%{$search}%")
-                                                ->orWhereHas('specialties', fn ($specialties) =>
-                                                        $specialties->where('name', 'like', "%{$search}%")
-                                                );
+                                                ->orWhere('calendar_year', 'like', "%{$search}%");
                                 });
                         });
 
@@ -53,7 +47,7 @@ class PeriodService
          */
         public function all(int $universityId)
         {
-                return Period::orderBy('calendar_year')->with('specialties')
+                return Period::orderBy('calendar_year')
                         ->where('university_id', $universityId)
                         ->get();
         }
@@ -69,23 +63,7 @@ class PeriodService
 
                         $changes = ActivityLogService::getChanges($period);
 
-                        if (isset($data['specialties'])) {
-                                ActivityLogService::trackRelationChanges(
-                                        $changes,
-                                        'specialties',
-                                        $period->specialties()->orderBy('name')->pluck('specialties.name')->toArray(),
-                                        ActivityLogService::getRelationValues(
-                                                Specialty::class,
-                                                $data['specialties'],
-                                        ),
-                                );
-                        }
-
                         $period->save();
-
-                        if (isset($data['specialties'])) {
-                                $period->specialties()->sync($data['specialties']);
-                        }
 
                         if (!empty($changes)) {
                                 ActivityLogService::updated(
@@ -96,7 +74,7 @@ class PeriodService
                                 );
                         }
 
-                        return $period->load('specialties');
+                        return $period;
                 });
         }
 
@@ -114,21 +92,7 @@ class PeriodService
                                 'university_id' => $universityId,
                         ]);
 
-                        $changes = [];
-
-                        if (!empty($data['specialties'])) {
-                                $period->specialties()->sync($data['specialties']);
-
-                                ActivityLogService::trackRelationChanges(
-                                        $changes,
-                                        'specialties',
-                                        [],
-                                        ActivityLogService::getRelationValues(
-                                                Specialty::class,
-                                                $data['specialties'],
-                                        ),
-                                );
-                        }
+                        $changes = ActivityLogService::getCreatedChanges($period);
 
                         ActivityLogService::created(
                                 ActivityModules::PERIODS,
@@ -137,7 +101,7 @@ class PeriodService
                                 $changes,
                         );
 
-                        return $period->load('specialties');
+                        return $period;
                 });
         }
 
@@ -156,27 +120,11 @@ class PeriodService
                 }
                 
                 DB::transaction(function () use ($period) {
-                        $changes = [];
-
-                        ActivityLogService::trackRelationChanges(
-                                $changes,
-                                'specialties',
-                                ActivityLogService::getModelRelationValues(
-                                        $period,
-                                        'specialties',
-                                ),
-                                [],
-                        );
-
                         ActivityLogService::deleted(
                                 ActivityModules::PERIODS,
                                 "Removeu o período {$period->label}.",
                                 $period,
-                                $changes,
                         );
-
-                        PeriodSpecialty::where('period_id', $period->id)
-                                ->update(['deleted_at' => now()]);
 
                         $period->delete();
                 });

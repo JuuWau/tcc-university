@@ -33,26 +33,5 @@ const emit = defineEmits<{
                 }"
             />
         </div>
-
-        <div class="mt-3 border-t border-gray-100 pt-3">
-            <p class="mb-2 text-xs text-gray-500">Especialidades</p>
-
-            <div
-                v-if="period.specialties?.length"
-                class="flex flex-wrap gap-1"
-            >
-                <span
-                    v-for="specialty in period.specialties"
-                    :key="specialty.id"
-                    class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700"
-                >
-                    {{ specialty.name }}
-                </span>
-            </div>
-
-            <p v-else class="text-sm text-gray-500">
-                Nenhuma especialidade vinculada.
-            </p>
-        </div>
     </div>
 </template>

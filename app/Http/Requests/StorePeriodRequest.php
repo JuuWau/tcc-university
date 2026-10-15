@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Validation\UniversityRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,8 +32,6 @@ class StorePeriodRequest extends FormRequest
                 ), ],
             'semester' => ['required', 'integer', 'digits:1'],
             'calendar_year' => ['required', 'integer', 'digits:4'],
-            'specialties' => ['required', 'array', 'min:1'],
-            'specialties.*' => ['integer', UniversityRule::exists('specialties')],
         ];
     }
 
@@ -48,8 +45,6 @@ class StorePeriodRequest extends FormRequest
             'semester.digits' => 'O semestre deve ter 1 dígito.',
             'calendar_year.required' => 'O ano calendário é obrigatório.',
             'calendar_year.digits' => 'O ano calendário deve ter 4 dígitos.',
-            'specialties.required' => 'Selecione pelo menos uma especialidade.',
-            'specialties.*.exists' => 'Uma ou mais especialidades são inválidas.',
         ];
     }
 }

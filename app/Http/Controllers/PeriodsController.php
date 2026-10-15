@@ -12,18 +12,15 @@ use App\Models\Period;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Services\PeriodService;
-use App\Services\SpecialtyService;
 use Inertia\Inertia;
 
 class PeriodsController extends Controller
 {
     protected $periodService;
-    protected $specialtyService;
 
-    public function __construct(PeriodService $periodService, SpecialtyService $specialtyService)
+    public function __construct(PeriodService $periodService)
     {
         $this->periodService = $periodService;
-        $this->specialtyService = $specialtyService;
     }
 
     /**
@@ -31,11 +28,7 @@ class PeriodsController extends Controller
      */
     public function index()
     {
-        $universityId = request()->user()?->university_id;
-        
-        return Inertia::render('periods/PeriodsIndex', [
-            'specialties' => $this->specialtyService->all($universityId),
-        ]);
+        return Inertia::render('periods/PeriodsIndex');
     }
 
     public function table(TablePeriodRequest $request)

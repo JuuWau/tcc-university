@@ -2,10 +2,8 @@
 import { PeriodCreateKey, RefreshTableKey } from '@/keys/periods/periodKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import { periodSchema } from '@/schemas/period.schema';
-import { usePage } from '@inertiajs/vue3';
-import AppMultiselect from '@/components/AppMultiselect.vue';
 import axios from 'axios';
-import { inject, onMounted, reactive, ref } from 'vue';
+import { inject, reactive, ref } from 'vue';
 import { toast } from 'vue3-toastify';
 import FormFooter from '@/components/form/FormFooter.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
@@ -14,25 +12,10 @@ import FormHeader from '@/components/form/FormHeader.vue';
 const createModal = inject<any>(PeriodCreateKey);
 const refreshTableRef = inject(RefreshTableKey);
 const loading = inject(LoadingKey);
-const specialtiesOptions = ref<{ label: string; value: number }[]>([]);
 
 const academicYearInput = ref<{ focus: () => void } | null>(null);
 const semesterInput = ref<{ focus: () => void } | null>(null);
 const calendarYearInput = ref<{ focus: () => void } | null>(null);
-
-const page = usePage();
-
-onMounted(() => {
-    const specialties = page.props.specialties as Array<{
-        id: number;
-        name: string;
-    }>;
-
-    specialtiesOptions.value = specialties.map((s) => ({
-        label: s.name,
-        value: s.id,
-    }));
-});
 
 if (!createModal) {
     throw new Error('PeriodCreateModal precisa estar dentro do provider');
@@ -42,21 +25,18 @@ const form = reactive({
     academic_year: '' as string | null,
     semester: '' as string | null,
     calendar_year: '' as string | null,
-    specialties: [] as number[],
 });
 
 const errors = reactive({
     academic_year: '',
     semester: '',
     calendar_year: '',
-    specialties: '',
 });
 
 function clearErrors() {
     errors.academic_year = '';
     errors.semester = '';
     errors.calendar_year = '';
-    errors.specialties = '';
 }
 
 function close() {
@@ -65,7 +45,6 @@ function close() {
     form.academic_year = null;
     form.semester = null;
     form.calendar_year = null;
-    form.specialties = [];
 
     clearErrors();
 }
@@ -84,8 +63,7 @@ async function submit() {
             if (
                 field === 'academic_year' ||
                 field === 'semester' ||
-                field === 'calendar_year' ||
-                field === 'specialties'
+                field === 'calendar_year'
             ) {
                 errors[field] = issue.message;
             }
@@ -111,7 +89,6 @@ async function submit() {
             academic_year: form.academic_year,
             semester: form.semester,
             calendar_year: form.calendar_year,
-            specialties: form.specialties,
         });
 
 	refreshTableRef?.value?.();
@@ -135,7 +112,7 @@ async function submit() {
 		>
 			<FormHeader
 				title="Novo período"
-				subtitle="Cadastre o ano, semestre e especialidades do período."
+				subtitle="Cadastre o ano e o semestre do período."
 			/>
 
 			<div class="min-h-0 flex-1 overflow-y-auto px-6">
@@ -180,23 +157,6 @@ async function submit() {
 						placeholder="Ex: 2024"
 						required
 						:error="errors.calendar_year"
-					/>
-
-					<AppMultiselect
-						v-model="form.specialties"
-						:options="specialtiesOptions"
-						field-label="Especialidades"
-						mode="tags"
-						label="label"
-						track-by="value"
-						value-prop="value"
-						:searchable="true"
-						:close-on-select="false"
-						:can-clear="true"
-						:append-to-body="true"
-						placeholder="Selecione as especialidades"
-						required
-						:error="errors.specialties"
 					/>
 				</div>
 			</div>

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -50,8 +49,6 @@ class UpdatePeriodRequest extends FormRequest
                 'integer',
                 'digits:4',
             ],
-            'specialties' => ['required', 'array', 'min:1'],
-            'specialties.*' => ['integer', UniversityRule::exists('specialties')],
         ];
     }
 
@@ -68,11 +65,6 @@ class UpdatePeriodRequest extends FormRequest
 
             'calendar_year.required' => 'O ano calendário é obrigatório.',
             'calendar_year.digits'   => 'O ano calendário deve ter 4 dígitos.',
-
-            'specialties.required'   => 'Selecione pelo menos uma especialidade.',
-            'specialties.array'      => 'As especialidades devem ser uma lista válida.',
-            'specialties.min'        => 'Selecione pelo menos uma especialidade.',
-            'specialties.*.exists'   => 'Uma ou mais especialidades são inválidas.',
         ];
     }
 }

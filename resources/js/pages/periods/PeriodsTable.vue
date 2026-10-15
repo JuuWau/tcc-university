@@ -130,34 +130,6 @@ const columnDefs = [
         },
     },
     {
-        headerName: 'Especialidades',
-        field: 'specialties',
-        autoHeight: true,
-        flex: 2,
-        cellClass: 'cell-center',
-        sortable: false,
-        filter: false,
-        cellRenderer: (params: any) => {
-            if (!params.value?.length) return '';
-
-            return `
-            <div class="flex flex-wrap items-center h-full gap-1">
-                ${params.value
-                    .map(
-                        (s: any) => `
-                    <span class="px-2 py-0.5 text-xs font-medium
-                                rounded-xl
-                                bg-sky-100 text-sky-700">
-                        ${s.name}
-                    </span>
-                    `,
-                    )
-                    .join('')}
-            </div>
-            `;
-        },
-    },
-    {
         headerName: 'Ações',
         field: 'id',
         cellRenderer: ActionsButtons,
@@ -185,7 +157,7 @@ const defaultColDef = {
                     Períodos
                 </h1>
                 <p class="text-sm text-gray-500">
-                    Gerencie anos acadêmicos, semestres e especialidades
+                    Gerencie anos acadêmicos e semestres
                 </p>
             </div>
 
