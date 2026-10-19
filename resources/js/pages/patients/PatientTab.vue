@@ -24,6 +24,10 @@
 
                 <PatientSchedules v-if="activeTab === 'schedules'" />
 
+                <PatientEvaluations
+                    v-if="activeTab === 'evaluations' && can('patients.personal-page.viewEvaluations')"
+                />
+
                 <PatientActionLogs
                     v-if="activeTab === 'logs' && can('action-logs.view')"
                 />
@@ -44,6 +48,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import PatientPersonalDataEditModal from '@/pages/patients/components/personal-data/PatientPersonalDataEditModal.vue';
 import PatientStudentEditModal from '@/pages/patients/components/student-data/PatientStudentEditModal.vue';
 import PatientHeader from '@/pages/patients/PatientHeader.vue';
+import PatientEvaluations from '@/pages/patients/tabs/patient-evaluations/PatientEvaluations.vue';
 import PatientSchedules from '@/pages/patients/tabs/patient-schedule/PatientSchedules.vue';
 import PatientPersonalData from '@/pages/patients/tabs/PatientPersonalData.vue';
 import PatientActionLogs from '@/pages/users/tabs/UserActionLogs.vue';
@@ -90,12 +95,17 @@ provide(PatientTabContextKey, {
     students,
 } as PatientTabContext);
 
-type TabKey = 'personal' | 'schedules' | 'logs';
+type TabKey = 'personal' | 'schedules' | 'evaluations' | 'logs';
 const activeTab = ref<TabKey>('personal');
 
 const tabs: { key: TabKey; label: string; permission?: string }[] = [
     { key: 'personal', label: 'Dados pessoais' },
     { key: 'schedules', label: 'Agendamentos' },
+    {
+        key: 'evaluations',
+        label: 'Avaliações',
+        permission: 'patients.personal-page.viewEvaluations',
+    },
     {
         key: 'logs',
         label: 'Histórico de ações',
