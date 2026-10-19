@@ -5,9 +5,9 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToUniversity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 class Patient extends Model
 {
     use BelongsToUniversity, SoftDeletes;
@@ -51,7 +51,7 @@ class Patient extends Model
         'code',
         'patient_type',
         'biological_sex',
-        'pre_patient_id'
+        'pre_patient_id',
     ];
 
     public function university()
@@ -80,10 +80,16 @@ class Patient extends Model
             Student::class,
             'patient_students'
         )->withTimestamps()
-        ->wherePivotNull('deleted_at');
+            ->wherePivotNull('deleted_at');
     }
+
     public function prePatient(): BelongsTo
     {
         return $this->belongsTo(PrePatient::class);
+    }
+
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(ClinicalEvaluation::class);
     }
 }
