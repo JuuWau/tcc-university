@@ -130,7 +130,9 @@ async function submit() {
     try {
         if (loading) loading.value = true;
 
-        const { slots_data, ...dataToSend } = result.data;
+        const dataToSend = Object.fromEntries(
+            Object.entries(result.data).filter(([key]) => key !== 'slots_data'),
+        );
 
         await axios.put('/schedules/multiple-slots', dataToSend);
 

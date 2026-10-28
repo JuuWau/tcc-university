@@ -37,7 +37,6 @@ const {
     total,
     totalPages,
     loadPrePatients,
-    setSearch,
     setStatus,
     goToPage,
 } = usePrePatients();
@@ -117,10 +116,6 @@ function filterByStatus(status: StatusFilter) {
     if (activeStatus.value === status) return;
 
     setStatus(status === 'all' ? null : status);
-}
-
-function onGridReady(params: any) {
-    params.api;
 }
 
 const columnDefs = [
@@ -291,7 +286,6 @@ const defaultColDef = {
                     :rowData="prePatients"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
-                    @grid-ready="onGridReady"
                     :localeText="AG_GRID_LOCALE_BR"
                 />
             </div>

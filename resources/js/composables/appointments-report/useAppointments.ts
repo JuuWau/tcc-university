@@ -17,7 +17,6 @@ export function useAppointments() {
     const clinics = ref(pageData.props.filters.clinics);
     const responsibles = ref(pageData.props.filters.responsibles);
     const periods = ref(pageData.props.filters.periods);
-    const filterErrors = ref<Record<string, string>>({});
     const currentMonth = getCurrentMonthDates();
 
     const filters = ref<AppointmentsFilters>({

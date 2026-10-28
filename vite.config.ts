@@ -25,7 +25,7 @@ export default defineConfig({
         }),
         {
             name: 'force-sail-hot-file',
-            configureServer(server) {
+            configureServer() {
                 import('fs').then((fs) => {
                     const hotPath = 'public/hot';
                     fs.writeFileSync(hotPath, `http://localhost:${vitePort}`);

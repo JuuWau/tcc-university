@@ -39,16 +39,6 @@ const endTime = computed(() => {
     return formatTime(props.appointment.scheduled_end_at);
 });
 
-const whatsappMessage = computed(() => {
-    const patient = props.appointment.patient;
-
-    return `Olá ${patient?.name} - ${patient?.code},
-
-Seu atendimento está agendado para ${startDate.value} às ${startTime.value}.
-
-Podemos confirmar sua presença?`;
-});
-
 const hasPhone = computed(() => Boolean(props.appointment.patient?.phone));
 
 function openWhatsapp() {

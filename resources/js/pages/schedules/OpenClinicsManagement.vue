@@ -19,12 +19,9 @@ const props = defineProps<{
 const clinicsRef = ref<OpenClinicRow[]>([...(props.clinics ?? [])]);
 
 const {
-    loading,
-    clinics,
+    clinics: visibleClinics,
     search,
     page,
-    perPage,
-    total,
     totalPages,
     fromTo,
     loadClinics,
@@ -101,7 +98,7 @@ provide(OpenClinicsManagementKey, {
                 </div>
 
                 <div
-                    v-if="!clinics.length"
+                    v-if="!visibleClinics.length"
                     class="rounded border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600"
                 >
                     Nenhuma clínica com agenda aberta no momento.
@@ -112,7 +109,7 @@ provide(OpenClinicsManagementKey, {
                     class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <OpenClinicCard
-                        v-for="clinic in clinics"
+                    v-for="clinic in visibleClinics"
                         :key="clinic.clinic_id"
                         :clinic="clinic"
                     />

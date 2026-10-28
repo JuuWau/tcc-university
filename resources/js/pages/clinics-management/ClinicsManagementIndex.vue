@@ -17,11 +17,9 @@ const clinicsRef = ref<ClinicManagementRow[]>([
 ]);
 
 const {
-    loading,
-    clinics,
+    clinics: visibleClinics,
     search,
     page,
-    total,
     totalPages,
     loadClinics,
     goToPage,
@@ -82,7 +80,7 @@ provide(ClinicManagementKey, {
                 </div>
 
                 <div
-                    v-if="!clinics.length"
+                    v-if="!visibleClinics.length"
                     class="rounded border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600"
                 >
                     Nenhuma clínica encontrada.
@@ -93,7 +91,7 @@ provide(ClinicManagementKey, {
                     class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     <ClinicManagementCard
-                        v-for="clinic in clinics"
+                        v-for="clinic in visibleClinics"
                         :key="clinic.id"
                         :clinic="clinic"
                     />

@@ -101,7 +101,7 @@ watch(
 
 onMounted(() => {
     patientClinics.loadClinics(patient.value.id);
-    if (refreshTableRef) {
+    if (refreshTableRef.value) {
         refreshTableRef.value = refetch;
     }
 });

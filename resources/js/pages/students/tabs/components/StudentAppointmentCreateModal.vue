@@ -139,7 +139,7 @@ async function save() {
     try {
         loading!.value = true;
 
-        const response = await axios.post(
+        await axios.post(
             `/student-calendar/${schedule.studentId}`,
             {
                 schedule_enrollment_id: schedule.scheduleEnrollmentId.value,
