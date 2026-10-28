@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Data\Students\StudentTableFiltersData;
 use App\Http\Requests\ActivateStudentRequest;
+use App\Http\Requests\BulkChangeStudentPeriodRequest;
 use App\Http\Requests\DeactivateStudentRequest;
 use App\Http\Requests\OptionsStudentRequest;
 use App\Http\Requests\StoreStudentRequest;
@@ -137,6 +138,19 @@ class StudentsController extends Controller
             'message' => 'Dados acadêmicos atualizados com sucesso',
             'student' => $student,
         ]);
+    }
+
+    public function bulkChangePeriod(BulkChangeStudentPeriodRequest $request)
+    {
+        $validated = $request->validated();
+
+        $this->studentService->bulkChangePeriod(
+            $validated['student_ids'],
+            $validated['period'],
+            $request->user()->university_id,
+        );
+
+        return response()->json(['message' => 'Período dos estudantes atualizado com sucesso']);
     }
 
     public function destroy(int $student)

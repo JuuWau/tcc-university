@@ -59,6 +59,7 @@ class PermissionSeeder extends Seeder
             'students.personal-page.view', // Permissão para acessar pagina do estudante
             'students.personal-page.updatePersonalData', // Permissão para atualizar dados pessoais do estudante
             'students.personal-page.updateHeaderData', // Permissão para atualizar dados do header do estudante
+            'students.bulkChangePeriod', // Permissão para mudar período de vários estudantes
             'students.personal-page.viewSchedule', // Permissão para acessar tab de agendamentos do estudante
             'students.personal-page.updateSchedule', // Permissão para gerenciar tab de agendamentos do estudante
 
