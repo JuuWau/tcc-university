@@ -11,8 +11,20 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } fr
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import { usePage } from '@inertiajs/vue3';
 import StudentCard from './components/StudentCard.vue';
-import { Search } from 'lucide-vue-next';
+import BulkChangeStudentPeriodModal from './components/BulkChangeStudentPeriodModal.vue';
+import { Pencil, Search } from 'lucide-vue-next';
 import BaseInput from '@/components/inputs/BaseInput.vue';
+import AppMultiselect from '@/components/AppMultiselect.vue';
+import Button from '@/components/ui/button/Button.vue';
+
+defineProps<{
+    periods: Array<{
+        id: number;
+        academic_year: string;
+        semester: string;
+        calendar_year: string;
+    }>;
+}>();
 
 const emit = defineEmits([
     'create',
@@ -46,6 +58,9 @@ const totalPages = ref(0);
 const sortField = ref<SortField>('created_at');
 const sortDir = ref<SortDir>('desc');
 const activeStatus = ref<StatusFilter>('all');
+const activePeriod = ref<number | null>(null);
+const selectedStudents = ref<Student[]>([]);
+const isChangePeriodModalOpen = ref(false);
 
 const statusContainer = ref<HTMLElement | null>(null);
 const hasHorizontalScroll = ref(false);
@@ -106,6 +121,21 @@ function onGridReady(params: any) {
     gridApi.value = params.api;
 }
 
+function onSelectionChanged(params: any) {
+    selectedStudents.value = params.api.getSelectedRows();
+}
+
+function closeChangePeriodModal() {
+    isChangePeriodModalOpen.value = false;
+}
+
+async function onStudentsPeriodUpdated() {
+    closeChangePeriodModal();
+    gridApi.value?.deselectAll();
+    selectedStudents.value = [];
+    await fetchStudents();
+}
+
 async function fetchStudents() {
     if (loading.value) return;
     loading.value = true;
@@ -127,6 +157,7 @@ async function fetchStudents() {
                 sort_field: sortField.value,
                 sort_dir: sortDir.value,
                 status: activeStatus.value,
+                period_id: activePeriod.value,
                 search: search.value,
             },
         });
@@ -150,7 +181,7 @@ onMounted(() => {
 });
 
 watch(
-    [page, perPage, sortField, sortDir, activeStatus],
+    [page, perPage, sortField, sortDir, activeStatus, activePeriod],
     fetchStudents,
     {
         deep: false,
@@ -171,6 +202,16 @@ function goToPage(p: number) {
 }
 
 const columnDefs = [
+    {
+        headerName: '',
+        checkboxSelection: true,
+        headerCheckboxSelection: true,
+        width: 52,
+        maxWidth: 52,
+        sortable: false,
+        filter: false,
+        resizable: false,
+    },
     {
         headerName: 'Nome',
         field: 'person.name',
@@ -271,51 +312,84 @@ function onAction(payload: { action: string; student: Student }) {
                 @click="$emit('create')"
             />
         </div>
-        <div class="mb-4 gap-3">
-            <div class="pb-4">
-                <div class="relative">
-                    <BaseInput
-                        v-model="search"
-                        type="text"
-                        placeholder="Pesquisar por nome ou RA..."
-                        :icon="Search"
+        <div class="mb-4">
+            <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div class="min-w-0 flex-1">
+                    <div class="relative">
+                        <BaseInput
+                            v-model="search"
+                            type="text"
+                            placeholder="Pesquisar por nome ou RA..."
+                            :icon="Search"
+                        />
+                    </div>
+                </div>
+                <div class="w-full sm:w-72 sm:shrink-0">
+                    <AppMultiselect
+                        v-model="activePeriod"
+                        :options="periods.map((period) => ({ ...period, name: formatPeriodLabel(period) }))"
+                        label="name"
+                        value-prop="id"
+                        placeholder="Todos os períodos"
+                        :searchable="true"
+                        :can-clear="true"
+                        :append-to-body="true"
+                        @update:model-value="page = 1"
                     />
                 </div>
             </div>
-            <div class="relative mb-4">
-                <div
-                    ref="statusContainer"
-                    class="flex w-full overflow-x-auto rounded-full bg-gray-100 p-1 pr-8 scrollbar-none sm:inline-flex sm:w-auto sm:pr-1"
-                >
-                    <button
-                        v-for="s in [
-                            'all',
-                            'pending',
-                            'active',
-                            'inactive',
-                        ] as StatusFilter[]"
-                        :key="s"
-                        @click="filterByStatus(s)"
-                        class="relative shrink-0 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-all"
-                        :class="
-                            activeStatus === s
-                                ? 'bg-white text-gray-900 shadow'
-                                : 'text-gray-500 hover:text-gray-900'
-                        "
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <div class="relative min-w-0 flex-1">
+                    <div
+                        ref="statusContainer"
+                        class="flex w-full overflow-x-auto rounded-full bg-gray-100 p-1 pr-8 scrollbar-none sm:inline-flex sm:w-auto sm:pr-1"
                     >
-                        {{ statusLabel[s] }}
-                    </button>
+                        <button
+                            v-for="s in [
+                                'all',
+                                'pending',
+                                'active',
+                                'inactive',
+                            ] as StatusFilter[]"
+                            :key="s"
+                            @click="filterByStatus(s)"
+                            class="relative shrink-0 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-all"
+                            :class="
+                                activeStatus === s
+                                    ? 'bg-white text-gray-900 shadow'
+                                    : 'text-gray-500 hover:text-gray-900'
+                            "
+                        >
+                            {{ statusLabel[s] }}
+                        </button>
+                    </div>
+
+                    <div
+                        v-if="hasHorizontalScroll"
+                        class="pointer-events-none absolute top-0 right-0 flex h-full items-center bg-gradient-to-l from-white via-white/80 to-transparent pl-5 sm:hidden"
+                    >
+                        <span class="pr-2 text-lg text-gray-400">→</span>
+                    </div>
                 </div>
 
-                <div
-                    v-if="hasHorizontalScroll"
-                    class="pointer-events-none absolute top-0 right-0 flex h-full items-center bg-gradient-to-l from-white via-white/80 to-transparent pl-5 sm:hidden"
+                <Button
+                    v-if="selectedStudents.length && can('students.bulkChangePeriod')"
+                    variant="outline"
+                    size="sm"
+                    class="w-full cursor-pointer sm:w-auto"
+                    @click="isChangePeriodModalOpen = true"
                 >
-                    <span class="pr-2 text-lg text-gray-400">
-                        →
-                    </span>
-                </div>
+                    <Pencil class="mr-2 h-4 w-4" />Mudar período ({{ selectedStudents.length }})
+                </Button>
             </div>
+
+            <BulkChangeStudentPeriodModal
+                :is-open="isChangePeriodModalOpen"
+                :student-ids="selectedStudents.map((student) => student.id)"
+                :periods="periods"
+                @close="closeChangePeriodModal"
+                @updated="onStudentsPeriodUpdated"
+            />
 
             <div
                 class="ag-theme-alpine relative hidden md:block"
@@ -340,25 +414,39 @@ function onAction(payload: { action: string; student: Student }) {
                     :context="{ emit: onAction }"
                     :components="{ StudentTableActionsButtons }"
                     @grid-ready="onGridReady"
+                    rowSelection="multiple"
+                    @selection-changed="onSelectionChanged"
                     :localeText="AG_GRID_LOCALE_BR"
                 />
             </div>
 
                 <div class="space-y-3 md:hidden">
-                    <StudentCard
-                        v-for="student in rowData"
-                        :key="student.id"
-                        :student="student"
-                        :is-allowed-to-activate="can('students.activate')"
-                        :is-allowed-to-deactivate="can('students.deactivate')"
-                        :is-allowed-to-delete="can('students.delete')"
-                        :is-allowed-to-invite="can('students.delete')"
-                        @edit="emit('edit', $event)"
-                        @deactivate="emit('deactivate', $event)"
-                        @activate="emit('activate', $event)"
-                        @resend="emit('resend', $event)"
-                        @delete="emit('delete', $event)"
-                    />
+                    <div v-for="student in rowData" :key="student.id" class="flex items-start gap-2">
+                        <input
+                            type="checkbox"
+                            class="mt-4 h-4 w-4 rounded border-gray-300 text-sky-600"
+                            :checked="selectedStudents.some((selected) => selected.id === student.id)"
+                            @change="(event) => {
+                                const checked = (event.target as HTMLInputElement).checked;
+                                selectedStudents = checked
+                                    ? [...selectedStudents, student]
+                                    : selectedStudents.filter((selected) => selected.id !== student.id);
+                            }"
+                        />
+                        <StudentCard
+                            class="min-w-0 flex-1"
+                            :student="student"
+                            :is-allowed-to-activate="can('students.activate')"
+                            :is-allowed-to-deactivate="can('students.deactivate')"
+                            :is-allowed-to-delete="can('students.delete')"
+                            :is-allowed-to-invite="can('students.delete')"
+                            @edit="emit('edit', $event)"
+                            @deactivate="emit('deactivate', $event)"
+                            @activate="emit('activate', $event)"
+                            @resend="emit('resend', $event)"
+                            @delete="emit('delete', $event)"
+                        />
+                    </div>
                 </div>
             </div>
         <div

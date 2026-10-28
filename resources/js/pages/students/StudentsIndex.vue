@@ -13,6 +13,7 @@
                         <StudentActivationModal />
 
                         <StudentsTable
+                            :periods="periods"
                             @edit="openEditModal"
                             @delete="openDeleteModal"
                             @create="openCreateModal"
