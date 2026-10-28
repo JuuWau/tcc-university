@@ -42,7 +42,7 @@ export const scheduleSlotsUpdateSchema = z
         }, {} as Record<string, number>);
 
         const duplicateDates = Object.entries(dateCount)
-            .filter(([_, count]) => count > 1)
+            .filter(([, count]) => count > 1)
             .map(([date]) => date);
 
         if (duplicateDates.length > 0) {

@@ -13,7 +13,6 @@ export function useStudentSchedule(studentId: number) {
     const selectedClinic = ref<number | null>(null);
     const current = ref(new Date());
     const selectedDate = ref<string | null>(null);
-    const availableDays = ref<string[]>([]);
     const events = ref<ScheduleEvent[]>([]);
     const loadingEvents = ref(false);
     const slotStartTime = ref<string | null>(null);

@@ -4,7 +4,7 @@ import type { OpenClinicScheduleRow } from '@/types/schedule/openClinicSchedules
 import { Pencil, Trash2, UserPlus } from 'lucide-vue-next';
 
 const props = defineProps<{
-    slot: OpenClinicScheduleRow;
+    scheduleSlot: OpenClinicScheduleRow;
     selected: boolean;
     selectable: boolean;
 }>();
@@ -33,7 +33,7 @@ const emit = defineEmits<{
 
             <div class="min-w-0 flex-1">
                 <h3 class="break-words font-semibold text-gray-900">
-                    {{ slot.date }}
+                    {{ scheduleSlot.date }}
                 </h3>
 
                 <div class="mt-2 space-y-1 text-sm text-gray-500">
@@ -41,21 +41,21 @@ const emit = defineEmits<{
                         <span class="font-medium text-gray-700">
                             Horário:
                         </span>
-                        {{ slot.start_time }} - {{ slot.end_time }}
+                        {{ scheduleSlot.start_time }} - {{ scheduleSlot.end_time }}
                     </p>
 
                     <p>
                         <span class="font-medium text-gray-700">
                             Clínica:
                         </span>
-                        {{ slot.clinic_name }}
+                        {{ scheduleSlot.clinic_name }}
                     </p>
 
                     <p>
                         <span class="font-medium text-gray-700">
                             Vagas:
                         </span>
-                        {{ slot.available_slots }}
+                        {{ scheduleSlot.available_slots }}
                     </p>
                 </div>
             </div>
@@ -68,21 +68,21 @@ const emit = defineEmits<{
                 class="cursor-pointer text-blue-500 hover:text-blue-700"
                 :size="20"
                 title="Editar agenda"
-                @click="emit('edit', props.slot)"
+                @click="emit('edit', props.scheduleSlot)"
             />
 
             <Trash2
                 class="cursor-pointer text-red-500 hover:text-red-700"
                 :size="20"
                 title="Excluir agenda"
-                @click="emit('remove', props.slot)"
+                @click="emit('remove', props.scheduleSlot)"
             />
 
             <UserPlus
                 class="cursor-pointer text-green-500 hover:text-green-700"
                 :size="20"
                 title="Adicionar estudantes"
-                @click="emit('addStudents', props.slot)"
+                @click="emit('addStudents', props.scheduleSlot)"
             />
         </div>
     </div>

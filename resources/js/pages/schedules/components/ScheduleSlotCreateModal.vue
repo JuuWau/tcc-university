@@ -70,14 +70,6 @@ function close() {
     form.available_slots = null;
 }
 
-const responsibleLabel = computed(
-    () =>
-        responsibleOptions
-            .filter((option) => form.responsible_ids.includes(option.value))
-            .map((option) => option.label)
-            .join(', ') || '—',
-);
-
 async function submit() {
     if (loading.value) return;
 

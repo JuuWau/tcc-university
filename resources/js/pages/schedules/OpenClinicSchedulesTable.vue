@@ -132,23 +132,6 @@ function canSelectSlot(slot: OpenClinicScheduleRow): boolean {
     );
 }
 
-function toggleSlotSelection(slot: OpenClinicScheduleRow): void {
-    const index = selectedRows.value.findIndex(
-        (selected) => selected.id === slot.id,
-    );
-
-    if (index !== -1) {
-        selectedRows.value.splice(index, 1);
-        return;
-    }
-
-    if (!canSelectSlot(slot)) {
-        return;
-    }
-
-    selectedRows.value.push(slot);
-}
-
 function isGridRowSelectable(rowNode: any): boolean {
     const slot = rowNode.data as OpenClinicScheduleRow | undefined;
 
@@ -536,7 +519,7 @@ const defaultColDef = {
                 <OpenClinicScheduleCard
                     v-for="slot in slots"
                     :key="slot.id"
-                    :slot="slot"
+                    :schedule-slot="slot"
                     :selected="isSlotSelected(slot)"
                     :selectable="canSelectSlot(slot)"
                     @select="toggleCardSelection(slot)"

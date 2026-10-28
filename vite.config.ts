@@ -2,12 +2,13 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
+import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 
-const isSail = process.env.LARAVEL_SAIL === '1';
 const vitePort = Number(process.env.VITE_PORT ?? 5173);
 
 export default defineConfig({
     plugins: [
+        wayfinder(),
         laravel({
             input: ['resources/js/app.ts'],
             ssr: 'resources/js/ssr.ts',
@@ -24,7 +25,7 @@ export default defineConfig({
         }),
         {
             name: 'force-sail-hot-file',
-            configureServer(server) {
+            configureServer() {
                 import('fs').then((fs) => {
                     const hotPath = 'public/hot';
                     fs.writeFileSync(hotPath, `http://localhost:${vitePort}`);

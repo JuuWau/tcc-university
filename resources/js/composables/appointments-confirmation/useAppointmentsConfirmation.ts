@@ -38,7 +38,7 @@ export function useAppointmentsConfirmation(appointments: Ref<AppointmentConfirm
 
             appointments.value = response.data.appointments;
 
-        } catch (error) {
+        } catch {
             toast.error(
                 'Erro ao buscar agendamentos.'
             );
@@ -67,7 +67,7 @@ export function useAppointmentsConfirmation(appointments: Ref<AppointmentConfirm
                 appointments.value[index].status = status;
             }
 
-        } catch (error) {
+        } catch {
             toast.error('Erro ao atualizar status.');
         }
     }

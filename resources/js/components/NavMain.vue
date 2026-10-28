@@ -37,10 +37,6 @@ const getActiveGroup = () => {
     return activeGroup?.title ?? null;
 };
 
-const initializeOpenGroup = () => {
-    openGroup.value = getActiveGroup();
-};
-
 const toggleGroup = (title: string) => {
     if (state.value === 'collapsed' && !isMobile.value) {
         setOpen(true);

@@ -38,9 +38,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 403);
             }
 
-            return redirect()->route('initialPage')->with(
-                'error',
-                'Você não possui permissão para realizar esta ação.'
-            );
+            return response()->view('errors.403', status: 403);
         });
     })->create();

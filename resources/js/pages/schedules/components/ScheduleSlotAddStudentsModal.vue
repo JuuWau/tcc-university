@@ -73,7 +73,7 @@ async function loadStudents() {
         });
 
         studentOptions.value = data ?? [];
-    } catch (error: any) {
+    } catch {
         toast.error('Erro ao carregar estudantes');
     } finally {
         loadingStudents.value = false;
@@ -93,7 +93,7 @@ async function loadSlotStudents() {
         );
 
         form.students = data ?? [];
-    } catch (error: any) {
+    } catch {
         toast.error('Erro ao carregar estudantes do agendamento');
     } finally {
         loadingSlotStudents.value = false;

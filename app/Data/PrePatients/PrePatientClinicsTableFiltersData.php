@@ -1,8 +1,7 @@
 <?php
-
 namespace App\Data\PrePatients;
 
-use App\Data\Patients\PrePatientClinicsTableRequest
+use App\Http\Requests\PatientClinicsTableRequest;
 
 class PrePatientClinicsTableFiltersData
 {
@@ -15,7 +14,7 @@ class PrePatientClinicsTableFiltersData
         public readonly int $universityId,
     ) {}
 
-    public static function fromRequest(PrePatientClinicsTableRequest $request): self 
+    public static function fromRequest(PatientClinicsTableRequest $request): self
     {
         return new self(
             $request->integer('page', 1),
