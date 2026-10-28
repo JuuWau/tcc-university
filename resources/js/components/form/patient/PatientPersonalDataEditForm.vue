@@ -41,7 +41,7 @@ const viaCep = ViaCep();
 
 const patientTypeOptions = [
 	{ label: 'Adulto', value: 'adult' },
-	{ label: 'Pediatria', value: 'pediatria' },
+	{ label: 'Pediatria', value: 'pediatrics' },
 ];
 
 const biologicalSexOptions = [
