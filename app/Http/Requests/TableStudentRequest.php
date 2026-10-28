@@ -28,6 +28,7 @@ class TableStudentRequest extends FormRequest
             'sort_dir' => ['sometimes', 'string', 'in:asc,desc'],
             'status' => ['sometimes', 'string', 'in:all,pending,active,inactive'],
             'search' => ['nullable', 'string', 'max:255'],
+            'period_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 }

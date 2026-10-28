@@ -182,6 +182,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('students')->group(function () {
         Route::patch('/{student}/academic-data', [StudentsController::class, 'updateAcademicData'])->name('students.update.academic-data')->middleware('permission:students.personal-page.updateHeaderData');
+        Route::patch('/bulk-period', [StudentsController::class, 'bulkChangePeriod'])->name('students.bulk-period')->middleware('permission:students.bulkChangePeriod');
         Route::get('/{student}/clinics', [StudentsController::class, 'availableClinics'])->name('students.availableClinics')->middleware('permission:students.personal-page.viewSchedule');
         Route::get('/{student}/schedule', [StudentsController::class, 'schedule'])->name('students.schedule')->middleware('permission:students.personal-page.viewSchedule');
         Route::patch('/{student}', [StudentsController::class, 'update'])->name('students.update')->middleware('permission:students.personal-page.updatePersonalData');

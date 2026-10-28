@@ -66,6 +66,14 @@ class StudentService
                         $query->whereNull('students.deleted_at');
                 }
 
+                $query->when(
+                        $filters->periodId,
+                        fn($q) => $q->whereHas(
+                                'currentPeriod',
+                                fn($period) => $period->where('period_id', $filters->periodId)
+                        )
+                );
+
                 $query->when($filters->search, function ($query) use ($filters) {
                         $query->where(function ($q) use ($filters) {
 
@@ -257,7 +265,7 @@ class StudentService
                         }
 
                         $student->save();
-                        
+
                         if ($currentPeriod?->id !== $newPeriodId) {
                                 $enrollments = ScheduleEnrollment::query()
                                         ->with(['slot.clinic', 'slot.period', 'student.person'])
@@ -347,6 +355,27 @@ class StudentService
                                 'user.invite',
                                 'periods',
                         ]);
+                });
+        }
+
+        public function bulkChangePeriod(array $studentIds, int $periodId, int $universityId): void
+        {
+                DB::transaction(function () use ($studentIds, $periodId, $universityId) {
+                        $students = Student::withTrashed()
+                                ->where('university_id', $universityId)
+                                ->whereIn('id', $studentIds)
+                                ->get();
+
+                        if ($students->count() !== count($studentIds)) {
+                                abort(404);
+                        }
+
+                        foreach ($students as $student) {
+                                $this->updateAcademicData($student->id, [
+                                        'registration' => $student->registration,
+                                        'period' => $periodId,
+                                ]);
+                        }
                 });
         }
 
