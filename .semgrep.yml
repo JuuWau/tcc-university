@@ -1,0 +1,19 @@
+rules:
+  - id: php-request-data-in-eval
+    languages: [php]
+    message: Do not execute HTTP request data as PHP code. Use an allowlist of supported operations.
+    severity: CRITICAL
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: request($KEY, ...)
+          - pattern: request()->input(...)
+          - pattern: request()->query(...)
+          - pattern: $_GET[$KEY]
+          - pattern: $_POST[$KEY]
+          - pattern: $_REQUEST[$KEY]
+        exact: true
+    pattern-sinks:
+      - patterns:
+          - pattern: eval($CODE)
+          - focus-metavariable: $CODE
