@@ -86,6 +86,16 @@ function formatDateForInput(
 	return toDateInputValue(dateStr);
 }
 
+function normalizePatientType(
+	patientType: string | null | undefined,
+): 'adult' | 'pediatrics' | null {
+	if (patientType === 'pediatric' || patientType === 'pediatrics') {
+		return 'pediatrics';
+	}
+
+	return patientType === 'adult' ? 'adult' : null;
+}
+
 function populateForm() {
 	const patient = props.patient;
 	const address = patient?.address;
@@ -95,7 +105,7 @@ function populateForm() {
 	form.phone = patient?.phone ?? '';
 	form.cpf = patient?.cpf ?? '';
 	form.birth_date = formatDateForInput(patient?.birth_date);
-	form.patient_type = patient?.patient_type ?? null;
+	form.patient_type = normalizePatientType(patient?.patient_type);
 	form.biological_sex = patient?.biological_sex ?? null;
 
 	form.cep = address?.cep ?? '';

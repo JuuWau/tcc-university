@@ -33,15 +33,22 @@
         <div
             class="relative flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center"
         >
-            <Button
+            <span
                 v-if="can('students.personal-page.updateHeaderData')"
-                variant="outline"
-                size="sm"
-                class="w-full cursor-pointer sm:w-auto"
-                @click="openEditAcademicDataModal"
+                class="inline-flex"
+                :class="ctx.isInactive.value ? 'cursor-not-allowed' : ''"
+                :title="ctx.isInactive.value ? 'Aluno inativo: edição indisponível' : undefined"
             >
-                <Pencil class="mr-2 h-4 w-4" /> Editar dados acadêmicos
-            </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="ctx.isInactive.value"
+                    class="w-full cursor-pointer disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
+                    @click="openEditAcademicDataModal"
+                >
+                    <Pencil class="mr-2 h-4 w-4" /> Editar dados acadêmicos
+                </Button>
+            </span>
             <div class="relative w-full sm:w-auto">
                 <button
                     type="button"

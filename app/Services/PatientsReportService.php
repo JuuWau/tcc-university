@@ -116,11 +116,10 @@ class PatientsReportService
             });
         }
 
-        if ($filters->patientType) {
-            $query->where(
-                'patient_type',
-                $filters->patientType
-            );
+        if (in_array($filters->patientType, ['pediatrics', 'pediatric'], true)) {
+            $query->whereIn('patient_type', ['pediatrics', 'pediatric']);
+        } elseif ($filters->patientType) {
+            $query->where('patient_type', $filters->patientType);
         }
 
         if ($filters->status) {

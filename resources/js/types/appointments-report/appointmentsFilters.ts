@@ -1,9 +1,10 @@
 export interface AppointmentsFilters {
-    clinic: number | null;
-    responsible: number | null;
-    student: number | null;
-    period: number | null;
+    clinic_id: number | null;
+    responsible_id: number | null;
+    student_id: number | null;
+    period_id: number | null;
+    search: string;
     status: string | null;
-    start_date: string | null;
-    end_date: string | null;
+    start_date: string;
+    end_date: string;
 }

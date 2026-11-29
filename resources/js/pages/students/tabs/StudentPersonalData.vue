@@ -12,16 +12,23 @@
                 </p>
             </div>
 
-            <Button
+            <span
                 v-if="can('students.personal-page.updatePersonalData')"
-                variant="outline"
-                class="cursor-pointer"
-                size="sm"
-                @click="openEditModal"
+                class="inline-flex"
+                :class="ctx.isInactive.value ? 'cursor-not-allowed' : ''"
+                :title="ctx.isInactive.value ? 'Aluno inativo: edição indisponível' : undefined"
             >
-                <Pencil class="mr-2 h-4 w-4" />
-                Editar
-            </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="ctx.isInactive.value"
+                    class="cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+                    @click="openEditModal"
+                >
+                    <Pencil class="mr-2 h-4 w-4" />
+                    Editar
+                </Button>
+            </span>
         </div>
 
         <div class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">

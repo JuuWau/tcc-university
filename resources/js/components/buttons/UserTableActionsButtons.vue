@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { UserWithInvite } from '@/types/user/user';
-import { BadgeMinus, Eye, Mail, UserCheck, UserX } from 'lucide-vue-next';
+import { BadgeMinus, Eye, Mail, Trash2, CircleCheck } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -33,7 +33,7 @@ function status() {
                 title="Reenviar convite"
                 @click="params.onResend?.(user)"
             />
-            <UserX
+            <Trash2
                 class="cursor-pointer text-red-500 hover:text-red-700"
                 :size="18"
                 title="Excluir usuário"
@@ -63,7 +63,7 @@ function status() {
                 title="Visualizar colaborador"
                 @click="params.onView?.(user)"
             />
-            <UserCheck
+            <CircleCheck
                 class="cursor-pointer text-green-600 hover:text-green-800"
                 :size="18"
                 title="Ativar colaborador"

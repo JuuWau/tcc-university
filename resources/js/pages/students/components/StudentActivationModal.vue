@@ -137,15 +137,6 @@ async function confirmActivation() {
 						required
 					/>
 
-					<div
-						v-if="selectedReasonData"
-						class="rounded-lg border border-gray-200 bg-gray-50 p-3"
-					>
-						<p class="text-xs leading-relaxed text-gray-600">
-							{{ selectedReasonData.description }}
-						</p>
-					</div>
-
 					<BaseTextarea
 						v-if="selectedReasonData?.requiresNote"
 						v-model="otherReasonText"

@@ -66,6 +66,7 @@ function refetch() {
 }
 
 onMounted(() => {
+    refreshTableRef.value = refetch;
     clinicManagement.loadPatients(props.clinic.id);
 });
 
@@ -79,12 +80,6 @@ watch(
     }
 );
 
-onMounted(() => {
-    clinicManagement.loadPatients(props.clinic.id);
-    if (refreshTableRef.value) {
-        refreshTableRef.value = refetch;
-    }
-});
 </script>
 
 <template>

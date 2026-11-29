@@ -7,6 +7,8 @@ import { usePrePatients } from '@/composables/pre-patients/usePrePatients';
 import { RefreshTableKey } from '@/keys/pre-patients/prePatientKeys';
 import { formatDateTimeBr } from '@/src/utils/formatters.js';
 import { PrePatient } from '@/types/pre-patients/prePatient.js';
+import axios from 'axios';
+import { toast } from 'vue3-toastify';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import { AgGridVue } from 'ag-grid-vue3';
 import { Search } from 'lucide-vue-next';
@@ -183,9 +185,24 @@ const columnDefs = [
             onEdit: (prePatient: PrePatient) => emit('edit', prePatient),
             onDelete: (prePatient: PrePatient) => emit('delete', prePatient),
             onConvert: (prePatient: PrePatient) => emit('convert', prePatient),
+            onUndoConversion: undoConversion,
         },
     },
 ];
+
+async function undoConversion(prePatient: PrePatient) {
+    try {
+        const response = await axios.post(
+            `/pre-patients/${prePatient.id}/undo-conversion`,
+        );
+        toast.success(response.data.message ?? 'Conversão desfeita com sucesso.');
+        await loadPrePatients();
+    } catch (error: any) {
+        toast.error(
+            error.response?.data?.message ?? 'Não foi possível desfazer a conversão.',
+        );
+    }
+}
 
 const defaultColDef = {
     flex: 1,

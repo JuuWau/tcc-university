@@ -25,7 +25,7 @@ function onManage() {
             </h2>
 
             <p class="mt-1 text-xs text-gray-500">
-                Gerencie pacientes e lista de espera
+                Gerencie pré-pacientes e lista de espera
             </p>
         </header>
 
@@ -34,7 +34,7 @@ function onManage() {
                 class="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2"
             >
                 <span class="text-sm text-gray-600">
-                    Pacientes ativos
+                    Pré-Pacientes ativos
                 </span>
 
                 <span

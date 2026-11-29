@@ -5,6 +5,7 @@ import { AgGridVue } from 'ag-grid-vue3';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import { ClinicsReportKey } from '@/keys/clinics-report/clinicsReportKeys';
 import ClinicsReportCard from './components/ClinicsReportCard.vue';
+import StatusBadge from '@/components/badges/StatusBadge.vue';
 
 const ctx = inject(ClinicsReportKey);
 
@@ -32,10 +33,9 @@ const columnDefs = computed(() => [
         sortable: false,
 
         valueGetter: (params: any) => {
-            return params.data.active
-                ? 'Ativa'
-                : 'Inativa';
+            return params.data.active ? 'Ativa' : 'Inativa';
         },
+        cellRenderer: StatusBadge,
     },
 
     {

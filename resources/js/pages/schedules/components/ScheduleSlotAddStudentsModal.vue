@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { formatTime } from '@/src/utils/formatters';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 import { ScheduleSlotAddStudentsKey } from '@/keys/schedules/scheduleSlotKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
-import type { OpenClinicScheduleRow } from '@/types/schedule/openClinicSchedules';
+import { formatTime } from '@/src/utils/formatters';
 import axios from 'axios';
 import { X } from 'lucide-vue-next';
-import { computed, inject, reactive, ref, watch } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { toast } from 'vue3-toastify';
 
 type StudentOption = {
@@ -16,63 +15,137 @@ type StudentOption = {
     value: number;
 };
 
-const addStudentsModal = inject<any>(ScheduleSlotAddStudentsKey);
+type SlotCapacity = {
+    available_slots: number | null;
+    students: StudentOption[];
+};
 
-if (!addStudentsModal) {
+const modalState = inject(ScheduleSlotAddStudentsKey);
+const loadingState = inject(LoadingKey);
+
+if (!modalState || !loadingState) {
     throw new Error(
         'ScheduleSlotAddStudentsModal precisa estar dentro do provider',
     );
 }
 
-const loading = inject<any>(LoadingKey);
-
-const form = reactive({
-    students: [] as StudentOption[],
-});
-
-const selectedStudent = ref<StudentOption | null>(null);
+const addStudentsModal = modalState;
+const loading = loadingState;
+const slots = computed(() => addStudentsModal.slots.value);
+const firstSlot = computed(() => slots.value[0]);
+const slotCapacities = ref<Record<number, SlotCapacity>>({});
+const pendingStudents = ref<StudentOption[]>([]);
+const selectedStudent = ref<number | null>(null);
 const confirmRemoveId = ref<number | null>(null);
 const studentOptions = ref<StudentOption[]>([]);
 const loadingStudents = ref(false);
 const loadingSlotStudents = ref(false);
+const removingStudent = ref(false);
+const capacityError = ref('');
 
-const slots = computed<OpenClinicScheduleRow[]>(
-    () => addStudentsModal.slots.value ?? [],
+const capacityLoaded = computed(
+    () =>
+        slots.value.length > 0 &&
+        slots.value.every((slot) => slotCapacities.value[slot.id]),
 );
 
-const firstSlot = computed(() => slots.value?.[0] ?? null);
+const remainingSeats = computed(() => {
+    return Math.min(
+        ...Object.values(slotCapacities.value).map((slot) => {
+            const limit = slot.available_slots ?? 0;
 
-const availableStudents = computed(() => {
-    return studentOptions.value.filter(
-        (option) =>
-            !form.students.some((student) => student.value === option.value),
+            if (limit <= 0) return Infinity;
+
+            const enrolledIds = new Set(
+                slot.students.map((student) => student.value),
+            );
+            const pendingCount = pendingStudents.value.filter(
+                (student) => !enrolledIds.has(student.value),
+            ).length;
+
+            return limit - enrolledIds.size - pendingCount;
+        }),
     );
+});
+
+const isAtCapacity = computed(() => remainingSeats.value <= 0);
+const capacityNotice = computed(() => {
+    if (capacityError.value) return capacityError.value;
+    if (!isAtCapacity.value) return '';
+
+    return 'Limite de vagas atingido. Remova um aluno para liberar o seletor.';
+});
+const selectDisabled = computed(
+    () =>
+        !capacityLoaded.value ||
+        loadingSlotStudents.value ||
+        loadingStudents.value ||
+        loading.value ||
+        removingStudent.value ||
+        isAtCapacity.value,
+);
+const saveDisabled = computed(
+    () =>
+        !capacityLoaded.value ||
+        loadingSlotStudents.value ||
+        removingStudent.value ||
+        !pendingStudents.value.length ||
+        remainingSeats.value < 0,
+);
+
+const availableStudents = computed(() =>
+    studentOptions.value.filter(
+        (option) =>
+            !pendingStudents.value.some(
+                (student) => student.value === option.value,
+            ) &&
+            !slots.value.every((slot) =>
+                slotCapacities.value[slot.id]?.students.some(
+                    (student) => student.value === option.value,
+                ),
+            ),
+    ),
+);
+
+const displayedStudents = computed(() => {
+    const enrolled = firstSlot.value
+        ? (slotCapacities.value[firstSlot.value.id]?.students ?? [])
+        : [];
+
+    return [
+        ...enrolled.filter(
+            (student) =>
+                !pendingStudents.value.some(
+                    (pending) => pending.value === student.value,
+                ),
+        ),
+        ...pendingStudents.value,
+    ];
 });
 
 watch(
     () => addStudentsModal.isOpen.value,
-    async (isOpen: boolean) => {
+    async (isOpen) => {
         if (!isOpen || !firstSlot.value) return;
 
         resetForm();
-
         await Promise.all([loadStudents(), loadSlotStudents()]);
     },
 );
 
 async function loadStudents() {
-    if (!firstSlot.value) return;
+    const slot = firstSlot.value;
+    if (!slot) return;
 
     try {
         loadingStudents.value = true;
-        const { data } = await axios.get('/students/options', {
-            params: {
-                period_id: firstSlot.value.period_id,
-                date: firstSlot.value.date,
-            },
+        const { data } = await axios.get<StudentOption[]>('/students/options', {
+            params: { period_id: slot.period_id, date: slot.date },
         });
 
-        studentOptions.value = data ?? [];
+        if (slot === firstSlot.value) {
+            studentOptions.value = data;
+        }
     } catch {
         toast.error('Erro ao carregar estudantes');
     } finally {
@@ -81,98 +154,126 @@ async function loadStudents() {
 }
 
 async function loadSlotStudents() {
-    const slotId = firstSlot.value?.id;
-
-    if (!slotId) return;
+    const requestedSlots = slots.value;
 
     try {
         loadingSlotStudents.value = true;
+        const capacities = await Promise.all(
+            requestedSlots.map(async (slot) => {
+                const { data } = await axios.get<SlotCapacity>(
+                    `/schedule-enrollment/slots/${slot.id}/students`,
+                    { params: { include_capacity: true } },
+                );
 
-        const { data } = await axios.get(
-            `/schedule-enrollment/slots/${slotId}/students`,
+                return [slot.id, data] as const;
+            }),
         );
 
-        form.students = data ?? [];
+        if (requestedSlots === slots.value && addStudentsModal.isOpen.value) {
+            slotCapacities.value = Object.fromEntries(capacities);
+        }
     } catch {
-        toast.error('Erro ao carregar estudantes do agendamento');
+        if (requestedSlots === slots.value) {
+            slotCapacities.value = {};
+            toast.error(
+                'Erro ao carregar estudantes dos horários selecionados',
+            );
+        }
     } finally {
         loadingSlotStudents.value = false;
     }
 }
 
-function addStudent(student: StudentOption | number | null) {
+function addStudent(studentId: number) {
+    if (selectDisabled.value) return;
+
+    const student = availableStudents.value.find(
+        (option) => option.value === studentId,
+    );
     if (!student) return;
 
-    const studentObj =
-        typeof student === 'number'
-            ? studentOptions.value.find((s) => s.value === student)
-            : student;
-
-    if (!studentObj) return;
-
-    const alreadyExists = form.students.some(
-        (s) => s.value === studentObj.value,
-    );
-
-    if (alreadyExists) return;
-
-    form.students.push({
-        value: studentObj.value,
-        label: studentObj.label,
-    });
-
+    capacityError.value = '';
+    pendingStudents.value.push(student);
     selectedStudent.value = null;
 }
 
+function isPending(studentId: number): boolean {
+    return pendingStudents.value.some((student) => student.value === studentId);
+}
+
+function requestRemoval(studentId: number) {
+    if (isPending(studentId)) {
+        pendingStudents.value = pendingStudents.value.filter(
+            (student) => student.value !== studentId,
+        );
+        capacityError.value = '';
+    } else {
+        confirmRemoveId.value = studentId;
+    }
+}
+
 async function removeStudent(studentId: number) {
+    const slot = firstSlot.value;
+    if (!slot || removingStudent.value || loading.value) return;
+
     try {
+        removingStudent.value = true;
         await axios.delete(
-            `/schedule-enrollment/slots/${firstSlot.value.id}/students/${studentId}`,
+            `/schedule-enrollment/slots/${slot.id}/students/${studentId}`,
         );
 
-        form.students = form.students.filter((s) => s.value !== studentId);
-
+        capacityError.value = '';
+        await loadSlotStudents();
         toast.success('Aluno removido com sucesso');
     } catch {
         toast.error('Erro ao remover aluno');
     } finally {
+        removingStudent.value = false;
         confirmRemoveId.value = null;
     }
 }
 
 function resetForm() {
-    form.students = [];
+    slotCapacities.value = {};
+    pendingStudents.value = [];
+    studentOptions.value = [];
     selectedStudent.value = null;
+    confirmRemoveId.value = null;
+    capacityError.value = '';
 }
 
 function close() {
     addStudentsModal.isOpen.value = false;
-
     resetForm();
 }
 
 async function submit() {
-    if (!slots.value.length || !form.students.length || loading.value) {
-        return;
-    }
+    if (saveDisabled.value || loading.value) return;
 
     try {
         loading.value = true;
-
         await axios.post('/schedule-enrollment/enroll', {
             schedule_slot_ids: slots.value.map((slot) => slot.id),
-            student_ids: form.students.map((student) => student.value),
+            student_ids: pendingStudents.value.map((student) => student.value),
         });
 
         toast.success('Estudantes adicionados com sucesso');
-
-        await loadSlotStudents();
-
         close();
-    } catch (error: any) {
-        toast.error(
-            error.response?.data?.message ?? 'Erro ao adicionar estudantes',
-        );
+    } catch (error) {
+        if (
+            axios.isAxiosError(error) &&
+            error.response?.data?.errors?.capacity
+        ) {
+            capacityError.value = error.response.data.message;
+            await loadSlotStudents();
+        } else {
+            toast.error(
+                axios.isAxiosError(error)
+                    ? (error.response?.data?.message ??
+                          'Erro ao adicionar estudantes')
+                    : 'Erro ao adicionar estudantes',
+            );
+        }
     } finally {
         loading.value = false;
     }
@@ -218,23 +319,42 @@ async function submit() {
                     </div>
                     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
                         <div>
+                            <p
+                                v-if="capacityNotice"
+                                id="schedule-capacity-notice"
+                                role="status"
+                                class="mb-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                            >
+                                {{ capacityNotice }}
+                            </p>
                             <AppMultiselect
                                 v-model="selectedStudent"
-                                :options="availableStudents"
+                                :options="isAtCapacity ? [] : availableStudents"
                                 field-label="Buscar estudantes"
                                 label="label"
                                 value-prop="value"
                                 track-by="value"
                                 :searchable="true"
                                 :loading="loadingStudents"
+                                :disabled="selectDisabled"
+                                :close-on-select="true"
+                                :aria="
+                                    capacityNotice
+                                        ? {
+                                              'aria-describedby':
+                                                  'schedule-capacity-notice',
+                                          }
+                                        : undefined
+                                "
                                 :can-clear="true"
-                                :close-on-select="false"
                                 :append-to-body="true"
                                 placeholder="Buscar estudante"
                                 @select="addStudent"
                             />
                             <p
-                                v-if="!availableStudents.length"
+                                v-if="
+                                    !selectDisabled && !availableStudents.length
+                                "
                                 class="mt-2 text-sm text-gray-500"
                             >
                                 Nenhum estudante disponível.
@@ -245,19 +365,23 @@ async function submit() {
                                 <label
                                     class="block text-sm font-medium text-gray-700"
                                 >
-                                    Estudantes inscritos
+                                    {{
+                                        slots.length > 1
+                                            ? 'Estudantes do primeiro horário e novas seleções'
+                                            : 'Estudantes do horário'
+                                    }}
                                 </label>
                                 <span
                                     class="inline-flex min-w-6 items-center justify-center rounded-full bg-sky-100 px-2 py-1 text-xs font-medium text-sky-700"
                                 >
-                                    {{ form.students.length }}
+                                    {{ displayedStudents.length }}
                                 </span>
                             </div>
                             <div
                                 class="max-h-64 min-h-50 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3"
                             >
                                 <div
-                                    v-for="student in form.students"
+                                    v-for="student in displayedStudents"
                                     :key="student.value"
                                     class="mb-2 flex items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5 shadow-sm last:mb-0"
                                 >
@@ -265,13 +389,23 @@ async function submit() {
                                         class="min-w-0 truncate pr-3 text-sm text-gray-700"
                                     >
                                         {{ student.label }}
+                                        <span
+                                            v-if="isPending(student.value)"
+                                            class="ml-1 text-xs text-sky-700"
+                                        >
+                                            A adicionar
+                                        </span>
                                     </span>
                                     <div class="relative shrink-0">
                                         <button
                                             type="button"
                                             class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                                            :aria-label="`Remover ${student.label}`"
+                                            :disabled="
+                                                loading || removingStudent
+                                            "
                                             @click="
-                                                confirmRemoveId = student.value
+                                                requestRemoval(student.value)
                                             "
                                         >
                                             <X class="h-4 w-4" />
@@ -324,7 +458,7 @@ async function submit() {
                                     Carregando estudantes...
                                 </div>
                                 <div
-                                    v-else-if="!form.students.length"
+                                    v-else-if="!displayedStudents.length"
                                     class="flex h-40 items-center justify-center text-sm text-gray-500"
                                 >
                                     Nenhum estudante inscrito.
@@ -334,9 +468,10 @@ async function submit() {
                     </div>
                 </div>
             </div>
-            
+
             <FormFooter
                 :loading="loading"
+                :save-disabled="saveDisabled"
                 action="save"
                 action-label="Adicionar estudantes"
                 @cancel="close"

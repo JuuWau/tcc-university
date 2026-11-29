@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BadgeMinus, Pencil, Trash2, UserCheck } from 'lucide-vue-next';
+import { BadgeMinus, Pencil, Trash2, CircleCheck } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -52,7 +52,7 @@ function activate() {
             />
         </template>
         <template v-else>
-            <UserCheck
+            <CircleCheck
                 class="cursor-pointer text-green-600 hover:text-green-800"
                 :size="18"
                 title="Ativar clínica"

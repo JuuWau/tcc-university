@@ -127,7 +127,7 @@ function cancelBooking() {
 
                     <PatientScheduleSection
                         v-model:open="completedOpen"
-                        title="Agendamentos realizados"
+                        title="Agendamentos realizados ou passados"
                         description="Histórico de atendimentos do paciente"
                         :count="completedAppointments.length"
                     >
@@ -144,7 +144,7 @@ function cancelBooking() {
                             "
                             class="py-4 text-sm text-gray-500"
                         >
-                            Nenhum agendamento realizado.
+                            Nenhum agendamento anterior.
                         </div>
 
                         <div

@@ -123,11 +123,14 @@ async function submit() {
             }
         );
 
-        toast.success(
-            'Pacientes adicionados à lista de espera'
-        );
-        refreshTableRef?.value?.();
         close();
+        toast.success('Pré-pacientes adicionados à lista de espera.');
+
+        try {
+            await refreshTableRef?.value?.();
+        } catch {
+            toast.error('Pré-pacientes adicionados, mas a tabela não foi atualizada.');
+        }
     } catch (error: any) {
         toast.error(
             error.response?.data?.message ??

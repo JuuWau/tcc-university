@@ -99,6 +99,7 @@ function formatPatientType(type: string) {
     return {
         adult: 'Adulto',
         pediatric: 'Pediátrico',
+        pediatrics: 'Pediátrico',
     }[type] ?? type;
 }
 
@@ -235,7 +236,7 @@ onMounted(() => {
                         </span>
 
                         <span class="text-gray-900">
-                            {{ patient.patient_type }}
+                            {{ formatPatientType(patient.patient_type) }}
                         </span>
                     </div>
 

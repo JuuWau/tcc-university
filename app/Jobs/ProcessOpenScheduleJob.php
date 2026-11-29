@@ -2,10 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Models\Appointment;
-use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
-use App\Models\Student;
+use App\Services\ScheduleEnrollmentService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,53 +26,21 @@ class ProcessOpenScheduleJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(): void
+    public function handle(ScheduleEnrollmentService $enrollmentService): void
     {
-        DB::transaction(function () {
+        if (empty($this->data['allow_student_enrollment'])) {
+            return;
+        }
 
-            foreach ($this->slots as $slot) {
+        DB::transaction(function () use ($enrollmentService) {
+            $slots = ScheduleSlot::query()
+                ->whereKey(collect($this->slots)->pluck('id')->all())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-                $slotModel = ScheduleSlot::find($slot['id']);
-
-                if (!$slotModel) {
-                    continue;
-                }
-                if ($this->data['allow_student_enrollment']) {
-
-                    $students = Student::query()
-                        ->select('students.*')
-                        ->join(
-                            'student_periods',
-                            'student_periods.student_id',
-                            '=',
-                            'students.id'
-                        )
-                        ->where(
-                            'student_periods.period_id',
-                            $slot->period_id
-                        )
-                        ->where('student_periods.is_current', true)
-                        ->whereNull('student_periods.ended_at')
-                        ->get();
-
-                    $enrollments = [];
-
-                    foreach ($students as $student) {
-                        $enrollments[] = [
-                            'schedule_slot_id' => $slotModel->id,
-                            'student_id' => $student->id,
-                            'status' => 'active',
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ];
-                    }
-
-                    ScheduleEnrollment::withTrashed()->upsert(
-                        $enrollments,
-                        ['schedule_slot_id', 'student_id'],
-                        ['status', 'updated_at']
-                    );
-                }
+            foreach ($slots as $slot) {
+                $enrollmentService->enrollPeriodStudents($slot);
             }
         });
     }

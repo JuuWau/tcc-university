@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, provide, reactive, ref } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { computed, provide, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 
 import type { AppPageProps } from '@/types';
 
 import type {
     AppointmentConfirmation,
+    AppointmentConfirmationPaginatedResponse,
     ClinicOption,
     PeriodOption,
     AppointmentsConfirmationFilters,
@@ -21,7 +22,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 
 
 type AppointmentsConfirmationPage = AppPageProps<{
-    appointments: AppointmentConfirmation[];
+    appointments: AppointmentConfirmationPaginatedResponse;
     clinics: ClinicOption[];
     periods: PeriodOption[];
     filters: AppointmentsConfirmationFilters;
@@ -29,8 +30,6 @@ type AppointmentsConfirmationPage = AppPageProps<{
 
 
 const page = usePage<AppointmentsConfirmationPage>();
-
-const loading = ref(false);
 
 const filters = ref<AppointmentsConfirmationFilters>({
     clinic_id: page.props.filters.clinic_id ?? null,
@@ -41,7 +40,7 @@ const filters = ref<AppointmentsConfirmationFilters>({
 
 
 const appointments = ref<AppointmentConfirmation[]>(
-    page.props.appointments ?? []
+    page.props.appointments.data ?? []
 );
 
 const clinics = computed(
@@ -53,8 +52,19 @@ const periods = computed(
 );
 
 const {
-    updateAppointmentStatus, searchAppointments,
-} = useAppointmentsConfirmation(appointments, filters);
+    updateAppointmentStatus,
+    searchAppointments,
+    loading,
+    page: currentPage,
+    perPage,
+    total,
+    totalPages,
+    fromTo,
+} = useAppointmentsConfirmation(
+    appointments,
+    filters,
+    page.props.appointments.meta,
+);
 
 function clearFilters() {
 
@@ -65,7 +75,7 @@ function clearFilters() {
         status: null,
     };
 
-    searchAppointments();
+    searchAppointments(1);
 }
 
 provide(
@@ -76,6 +86,11 @@ provide(
         periods,
         filters,
         loading,
+        page: currentPage,
+        perPage,
+        total,
+        totalPages,
+        fromTo,
         searchAppointments,
         clearFilters,
         updateAppointmentStatus,

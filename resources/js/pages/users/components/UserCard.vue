@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { UserWithInvite } from '@/types/user/user';
-import { BadgeMinus, Eye, Mail, UserCheck, UserX } from 'lucide-vue-next';
+import { BadgeMinus, Eye, Mail, CircleCheck, Trash2 } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -69,7 +69,7 @@ const statusClasses: Record<string, string> = {
                                                 @click="onResend?.(user)"
                                         />
 
-                                        <UserX
+                                        <Trash2
                                                 class="cursor-pointer text-red-500 hover:text-red-700"
                                                 :size="20"
                                                 title="Excluir usuário"
@@ -101,7 +101,7 @@ const statusClasses: Record<string, string> = {
                                                 @click="onView?.(user)"
                                         />
 
-                                        <UserCheck
+                                        <CircleCheck
                                                 class="cursor-pointer text-green-600 hover:text-green-800"
                                                 :size="20"
                                                 title="Ativar colaborador"

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus';
+import axios from 'axios';
 import { computed, inject, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { ChevronDown, ClipboardCheck } from 'lucide-vue-next';
 import { ProfessorDashboardKey } from '@/keys/dashboards/professor/dashboard';
 import { formatTime } from '@/src/utils/formatters';
-import type { ProfessorDashboardTodaySession } from '@/types/dashboards/professor/dashboard';
+import type {
+    ProfessorDashboardAppointment,
+    ProfessorDashboardTodaySession,
+} from '@/types/dashboards/professor/dashboard';
 
 const dashboard = inject(ProfessorDashboardKey);
 
@@ -18,9 +22,46 @@ const sessions = computed(
 );
 
 const expandedSessions = ref<Record<number, boolean>>({});
+const appointmentPages = ref<Record<number, {
+    data: ProfessorDashboardAppointment[];
+    currentPage: number;
+    lastPage: number;
+    total: number;
+}>>({});
+const appointmentsLoading = ref<Record<number, boolean>>({});
+const appointmentsErrors = ref<Record<number, string>>({});
 
-function toggleSession(id: number) {
-    expandedSessions.value[id] = !expandedSessions.value[id];
+async function toggleSession(id: number) {
+    const isOpening = !expandedSessions.value[id];
+    expandedSessions.value[id] = isOpening;
+
+    if (isOpening && !appointmentPages.value[id]) {
+        await loadSessionAppointments(id);
+    }
+}
+
+async function loadSessionAppointments(sessionId: number, page = 1) {
+    if (appointmentsLoading.value[sessionId]) return;
+
+    appointmentsLoading.value[sessionId] = true;
+    delete appointmentsErrors.value[sessionId];
+
+    try {
+        const { data } = await axios.get(`/dashboard/professor/sessions/${sessionId}/appointments`, {
+            params: { page, per_page: 10 },
+        });
+
+        appointmentPages.value[sessionId] = {
+            data: data.data,
+            currentPage: data.meta.current_page,
+            lastPage: data.meta.last_page,
+            total: data.meta.total,
+        };
+    } catch {
+        appointmentsErrors.value[sessionId] = 'Não foi possível carregar os pacientes agendados.';
+    } finally {
+        appointmentsLoading.value[sessionId] = false;
+    }
 }
 
 function sessionSubtitle(session: ProfessorDashboardTodaySession) {
@@ -144,48 +185,135 @@ function openAttendance(session: ProfessorDashboardTodaySession) {
                 </p>
 
                 <div
-                    v-if="session.appointments.length === 0"
+                    v-if="appointmentsLoading[session.id]"
+                    class="py-6 text-center text-sm text-gray-500"
+                >
+                    Carregando pacientes agendados...
+                </div>
+
+                <div
+                    v-else-if="appointmentsErrors[session.id]"
+                    class="rounded-lg border border-dashed border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-500"
+                >
+                    <p>{{ appointmentsErrors[session.id] }}</p>
+                    <button
+                        type="button"
+                        class="mt-2 font-medium text-sky-700 hover:underline"
+                        @click="loadSessionAppointments(session.id)"
+                    >
+                        Tentar novamente
+                    </button>
+                </div>
+
+                <div
+                    v-else-if="!appointmentPages[session.id]?.data.length"
                     class="rounded-lg border border-dashed border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-500"
                 >
                     Nenhum atendimento válido nesta sessão.
                 </div>
 
-                <div
-                    v-for="appointment in session.appointments"
-                    :key="appointment.id"
-                    class="rounded-lg border border-gray-200 bg-white p-3 text-sm"
-                >
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                            <p class="font-medium text-gray-900">
-                                {{ appointment.patient ?? '-' }}
-                            </p>
+                <template v-else>
+                    <div
+                        v-for="appointment in appointmentPages[session.id]?.data ?? []"
+                        :key="appointment.id"
+                        class="rounded-lg border border-gray-200 bg-white p-3 text-sm"
+                    >
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <p class="font-medium text-gray-900">
+                                    {{ appointment.patient ?? '-' }}
+                                </p>
 
-                            <p class="mt-1 text-xs text-gray-500">
-                                {{ appointmentTime(appointment.scheduled_start_at) }}
-                                <span v-if="appointment.scheduled_end_at">
-                                    –
-                                    {{ appointmentTime(appointment.scheduled_end_at) }}
-                                </span>
-                            </p>
+                                <p class="mt-1 text-xs text-gray-500">
+                                    {{ appointmentTime(appointment.scheduled_start_at) }}
+                                    <span v-if="appointment.scheduled_end_at">
+                                        –
+                                        {{ appointmentTime(appointment.scheduled_end_at) }}
+                                    </span>
+                                </p>
+                            </div>
+
+                            <span
+                                v-if="APPOINTMENT_STATUS[appointment.status]"
+                                :class="[
+                                    'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
+                                    APPOINTMENT_STATUS[appointment.status].classes,
+                                ]"
+                            >
+                                {{ APPOINTMENT_STATUS[appointment.status].label }}
+                            </span>
                         </div>
 
-                        <span
-                            v-if="APPOINTMENT_STATUS[appointment.status]"
-                            :class="[
-                                'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
-                                APPOINTMENT_STATUS[appointment.status].classes,
-                            ]"
-                        >
-                            {{ APPOINTMENT_STATUS[appointment.status].label }}
-                        </span>
+                        <p class="mt-2 text-xs text-gray-500">
+                            Aluno:
+                            {{ appointment.student ?? '-' }}
+                        </p>
                     </div>
 
-                    <p class="mt-2 text-xs text-gray-500">
-                        Aluno:
-                        {{ appointment.student ?? '-' }}
-                    </p>
-                </div>
+                    <div
+                        v-if="(appointmentPages[session.id]?.total ?? 0) > 0"
+                        class="flex flex-wrap items-center justify-between gap-2"
+                    >
+                        <p class="text-xs text-gray-600">
+                            {{ appointmentPages[session.id]?.total }} atendimentos
+                        </p>
+
+                        <div class="flex flex-wrap items-center gap-1">
+                            <button
+                                type="button"
+                                :disabled="(appointmentPages[session.id]?.currentPage ?? 1) <= 1 || appointmentsLoading[session.id]"
+                                class="rounded border border-gray-300 bg-white px-3 py-1 text-sm disabled:opacity-50"
+                                @click="loadSessionAppointments(session.id, (appointmentPages[session.id]?.currentPage ?? 1) - 1)"
+                            >
+                                Anterior
+                            </button>
+
+                            <template
+                                v-for="pageNumber in (appointmentPages[session.id]?.lastPage ?? 0)"
+                                :key="pageNumber"
+                            >
+                                <button
+                                    v-if="
+                                        pageNumber === 1 ||
+                                        pageNumber === appointmentPages[session.id]?.lastPage ||
+                                        (pageNumber >= (appointmentPages[session.id]?.currentPage ?? 1) - 2 &&
+                                            pageNumber <= (appointmentPages[session.id]?.currentPage ?? 1) + 2)
+                                    "
+                                    type="button"
+                                    :disabled="appointmentsLoading[session.id]"
+                                    :class="[
+                                        'rounded px-3 py-1 text-sm disabled:opacity-50',
+                                        pageNumber === appointmentPages[session.id]?.currentPage
+                                            ? 'bg-sky-600 text-white'
+                                            : 'text-gray-600 hover:bg-gray-100',
+                                    ]"
+                                    @click="loadSessionAppointments(session.id, pageNumber)"
+                                >
+                                    {{ pageNumber }}
+                                </button>
+
+                                <span
+                                    v-else-if="
+                                        pageNumber === (appointmentPages[session.id]?.currentPage ?? 1) - 3 ||
+                                        pageNumber === (appointmentPages[session.id]?.currentPage ?? 1) + 3
+                                    "
+                                    class="px-1 text-gray-500"
+                                >
+                                    …
+                                </span>
+                            </template>
+
+                            <button
+                                type="button"
+                                :disabled="(appointmentPages[session.id]?.currentPage ?? 1) >= (appointmentPages[session.id]?.lastPage ?? 1) || appointmentsLoading[session.id]"
+                                class="rounded border border-gray-300 bg-white px-3 py-1 text-sm disabled:opacity-50"
+                                @click="loadSessionAppointments(session.id, (appointmentPages[session.id]?.currentPage ?? 1) + 1)"
+                            >
+                                Próxima
+                            </button>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
     </div>

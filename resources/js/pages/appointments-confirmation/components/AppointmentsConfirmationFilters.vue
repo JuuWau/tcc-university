@@ -34,6 +34,10 @@ const periodOptions = computed(() =>
         value: period.id,
     }))
 );
+
+function searchFromFirstPage() {
+    return searchAppointments(1);
+}
 </script>
 <template>
     <div
@@ -53,7 +57,7 @@ const periodOptions = computed(() =>
                 :searchable="true"
                 :can-clear="true"
                 :append-to-body="true"
-                @update:modelValue="searchAppointments"
+                @update:modelValue="searchFromFirstPage"
             />
         </div>
 
@@ -71,7 +75,7 @@ const periodOptions = computed(() =>
                 :searchable="true"
                 :can-clear="true"
                 :append-to-body="true"
-                @update:modelValue="searchAppointments"
+                @update:modelValue="searchFromFirstPage"
             />
         </div>
 
@@ -84,7 +88,7 @@ const periodOptions = computed(() =>
                 v-model="filters.date"
                 type="date"
                 class="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none"
-                @input="searchAppointments"
+                @input="searchFromFirstPage"
             />
         </div>
 

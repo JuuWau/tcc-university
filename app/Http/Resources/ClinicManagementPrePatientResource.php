@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\PrePatientClinic;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,7 +16,9 @@ class ClinicManagementPrePatientResource extends JsonResource
 			'name' => $this->prePatient?->name,
 			'cpf' => $this->prePatient?->cpf,
 			'phone' => $this->prePatient?->phone,
-			'status' => 'waiting',
+			'status' => $this->resource instanceof PrePatientClinic
+				? 'enrolled'
+				: 'waiting',
 			'enrolled_at' => $this->enrolled_at,
 		];
 	}

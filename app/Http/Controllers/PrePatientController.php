@@ -82,6 +82,17 @@ class PrePatientController extends Controller
         ]);
     }
 
+    public function undoConversion(PrePatient $prePatient)
+    {
+        try {
+            $this->prePatientService->undoConversion($prePatient);
+        } catch (\RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+
+        return response()->json(['message' => 'Conversão desfeita com sucesso.']);
+    }
+
     public function availablePrePatients(Clinic $clinic)
     {
         return PrePatientOptionResource::collection(

@@ -103,7 +103,7 @@ class PatientsSheetImport implements ToCollection, WithHeadingRow, WithChunkRead
             }
 
             try {
-                $exists = Patient::where('code', $code)
+                $exists = Patient::withTrashed()->where('code', $code)
                     ->where('university_id', $this->universityId)
                     ->exists();
 

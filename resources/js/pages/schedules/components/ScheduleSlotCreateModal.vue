@@ -132,6 +132,7 @@ async function submit() {
                         :close-on-select="true"
                         :can-clear="true"
                         :append-to-body="true"
+                        required
                     />
                     <BaseInput
                         v-model="form.date"

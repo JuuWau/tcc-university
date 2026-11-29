@@ -97,9 +97,11 @@ class ScheduleEnrollmentController extends Controller
             abort(404);
         }
 
-        $studentId = $request->user()?->student?->id;
-
-        $periodId = $request->integer('period_id') ?: null;
+        $student = $request->user()?->student;
+        $studentId = $student?->id;
+        $periodId = $student
+            ? $student->currentPeriod()->value('period_id')
+            : ($request->integer('period_id') ?: null);
         $date = $request->input('date');
 
         $payload = $this->scheduleSlotService->listOpenSchedulesForClinic(
@@ -138,10 +140,32 @@ class ScheduleEnrollmentController extends Controller
             abort(404);
         }
 
+        $student = $request->user()?->student;
+
+        if ($student) {
+            $periodId = $student->currentPeriod()->value('period_id');
+
+            if (! $periodId) {
+                return response()->json([
+                    'slots' => [
+                        'data' => [],
+                        'current_page' => $request->integer('page', 1),
+                        'last_page' => 1,
+                        'per_page' => $request->integer('per_page', 10),
+                        'total' => 0,
+                    ],
+                ]);
+            }
+
+            $request->merge([
+                'period_id' => $periodId,
+            ]);
+        }
+
         $filters = OpenClinicSchedulesTableFiltersData::fromRequest(
             $request,
             $clinic->id,
-            $request->user()?->student?->id,
+            $student?->id,
         );
 
         $payload = $this->scheduleSlotService->paginate($filters);
@@ -152,9 +176,12 @@ class ScheduleEnrollmentController extends Controller
     public function slotStudents(SlotStudentsRequest $request, ScheduleSlot $slot)
     {
         $students = $this->scheduleEnrollmentService
-            ->getSlotStudents($slot->id);
+            ->getSlotStudents($slot);
 
-        return response()->json($students);
+        return response()->json($request->boolean('include_capacity') ? [
+            'available_slots' => $slot->available_slots,
+            'students' => $students,
+        ] : $students);
     }
 
     public function removeStudentFromSlot(RemoveStudentFromSlotRequest $request, ScheduleSlot $slot, Student $student)

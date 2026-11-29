@@ -45,15 +45,13 @@ class ClinicManagementService
             );
     }
 
-    public function paginate(Clinic $clinic,  ClinicManagementTableFiltersData $filters): LengthAwarePaginator
+    public function paginate(Clinic $clinic, ClinicManagementTableFiltersData $filters): LengthAwarePaginator
     {
-        if ($filters->status === 'waiting') {
-                    $query = ClinicWaitingList::query()
-                            ->with('clinic');
-            } else {
-                    $query = PrePatientClinic::query()
-                            ->with('clinic');
-            }
+        $query = $filters->status === 'waiting'
+            ? $clinic->waitingList()
+            : $clinic->prePatientClinics();
+
+        $query->with('clinic');
 
         if ($filters->search) {
             $query->whereHas('prePatient', function ($q) use ($filters) {
@@ -84,58 +82,76 @@ class ClinicManagementService
                 throw new \Exception('Pré-paciente não encontrado.');
             }
 
-            if (PrePatientClinic::where('clinic_id', $clinic->id)
+            $patientClinic = PrePatientClinic::withTrashed()
+                ->where('clinic_id', $clinic->id)
                 ->where('pre_patient_id', $prePatient->id)
-                ->exists()
-            ) {
+                ->first();
+
+            if ($patientClinic && !$patientClinic->trashed()) {
                 throw new \Exception(
                     'Pré-paciente já está inscrito nessa clínica.'
                 );
             }
 
-            $patientClinic = PrePatientClinic::create([
-                'clinic_id' => $clinic->id,
-                'pre_patient_id' => $prePatient->id,
-                'enrolled_at' => now(),
-            ]);
+            $restored = $patientClinic !== null;
+
+            if ($restored) {
+                $patientClinic->restore();
+                $patientClinic->enrolled_at = now();
+                $patientClinic->save();
+            } else {
+                $patientClinic = PrePatientClinic::create([
+                    'clinic_id' => $clinic->id,
+                    'pre_patient_id' => $prePatient->id,
+                    'enrolled_at' => now(),
+                ]);
+            }
 
             ClinicWaitingList::where('clinic_id', $clinic->id)
-                ->where('pre_patient_id', $data['pre_patient_id'])
+                ->where('pre_patient_id', $prePatient->id)
                 ->delete();
 
-            $changes = ActivityLogService::getCreatedChanges($patientClinic);
+            if ($restored) {
+                ActivityLogService::updated(
+                    ActivityModules::PATIENTS,
+                    "Pré-paciente {$prePatient->name} reinscrito na clínica '{$clinic->name}'.",
+                    $patientClinic,
+                    ['status' => ['old' => 'removido', 'new' => 'inscrito']],
+                );
+            } else {
+                $changes = ActivityLogService::getCreatedChanges($patientClinic);
 
-            ActivityLogService::trackBelongsToChange(
-                $changes,
-                'clinic_id',
-                'clínica',
-                Clinic::class,
-                null,
-                $clinic->id,
-                fn(Clinic $clinic) => $clinic->name ?? "ID: {$clinic->id}",
-            );
+                ActivityLogService::trackBelongsToChange(
+                    $changes,
+                    'clinic_id',
+                    'clínica',
+                    Clinic::class,
+                    null,
+                    $clinic->id,
+                    fn (Clinic $clinic) => $clinic->name ?? "ID: {$clinic->id}",
+                );
 
-            ActivityLogService::trackBelongsToChange(
-                $changes,
-                'pre_patient_id',
-                'pré-paciente',
-                PrePatient::class,
-                null,
-                $prePatient->id,
-                fn(PrePatient $prePatient) => $prePatient->name ?? "ID: {$prePatient->id}",
-            );
+                ActivityLogService::trackBelongsToChange(
+                    $changes,
+                    'pre_patient_id',
+                    'pré-paciente',
+                    PrePatient::class,
+                    null,
+                    $prePatient->id,
+                    fn (PrePatient $prePatient) => $prePatient->name ?? "ID: {$prePatient->id}",
+                );
 
-            ActivityLogService::created(
-                ActivityModules::PATIENTS,
-                "Pré-paciente {$prePatient->name} inscrito na clínica '{$clinic->name}'.",
-                $patientClinic,
-                $changes,
-            );
+                ActivityLogService::created(
+                    ActivityModules::PATIENTS,
+                    "Pré-paciente {$prePatient->name} inscrito na clínica '{$clinic->name}'.",
+                    $patientClinic,
+                    $changes,
+                );
+            }
 
             return $patientClinic;
         });
     }
-
 
     public function removeEnrollment(Clinic $clinic, PrePatient $prePatient): void 
     {
@@ -183,27 +199,54 @@ class ClinicManagementService
     public function storeWaitingList(Clinic $clinic, array $prePatientIds): void
     {
         DB::transaction(function () use ($clinic, $prePatientIds) {
-            $prePatients = PrePatient::whereIn('id', $prePatientIds)->get();
+            $prePatients = PrePatient::query()
+                ->whereIn('id', array_unique($prePatientIds))
+                ->get()
+                ->keyBy('id');
 
-            $rows = collect($prePatientIds)
-                ->unique()
-                ->map(fn($prePatientId) => [
-                    'clinic_id' => $clinic->id,
-                    'pre_patient_id' => $prePatientId,
-                    'enrolled_at' => now(),
-                ])
-                ->all();
+            foreach (array_unique($prePatientIds) as $prePatientId) {
+                $prePatient = $prePatients->get($prePatientId);
 
-            ClinicWaitingList::insert($rows);
+                if (
+                    ! $prePatient
+                    || $prePatient->status !== PrePatient::STATUS_WAITING
+                    || PrePatientClinic::query()
+                        ->where('clinic_id', $clinic->id)
+                        ->where('pre_patient_id', $prePatient->id)
+                        ->exists()
+                ) {
+                    continue;
+                }
 
-            foreach ($prePatients as $prePatient) {
-                $waitingList = ClinicWaitingList::where('clinic_id', $clinic->id)
+                $waitingList = ClinicWaitingList::withTrashed()
+                    ->where('clinic_id', $clinic->id)
                     ->where('pre_patient_id', $prePatient->id)
                     ->first();
 
-                if (!$waitingList) {
+                if ($waitingList && ! $waitingList->trashed()) {
                     continue;
                 }
+
+                if ($waitingList) {
+                    $waitingList->restore();
+                    $waitingList->enrolled_at = now();
+                    $waitingList->save();
+
+                    ActivityLogService::updated(
+                        ActivityModules::PATIENTS,
+                        "Pré-paciente {$prePatient->name} voltou à lista de espera da clínica '{$clinic->name}'.",
+                        $waitingList,
+                        ['status' => ['old' => 'removido', 'new' => 'aguardando']],
+                    );
+
+                    continue;
+                }
+
+                $waitingList = ClinicWaitingList::create([
+                    'clinic_id' => $clinic->id,
+                    'pre_patient_id' => $prePatient->id,
+                    'enrolled_at' => now(),
+                ]);
 
                 $changes = ActivityLogService::getCreatedChanges($waitingList);
 
@@ -221,7 +264,7 @@ class ClinicManagementService
                     PrePatient::class,
                     null,
                     $prePatient->id,
-                    fn(PrePatient $prePatient) => $prePatient->name ?? "ID: {$prePatient->id}",
+                    fn (PrePatient $prePatient) => $prePatient->name ?? "ID: {$prePatient->id}",
                 );
 
                 ActivityLogService::created(
@@ -233,4 +276,5 @@ class ClinicManagementService
             }
         });
     }
+
 }

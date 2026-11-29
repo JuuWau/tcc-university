@@ -104,6 +104,10 @@ export function formatTimeRange(
     return `${formatTime(start)} às ${formatTime(end)}`;
 }
 
+export function formatChairLimit(limit: number | null | undefined): string {
+    return limit && limit > 0 ? String(limit) : 'Sem limites de cadeiras';
+}
+
 export function formatDateTimeShortBr(
     value: string | Date | null | undefined,
 ): string {

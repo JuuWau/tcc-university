@@ -9,7 +9,7 @@ import LoadingSpinner from '@/components/ui/spinner/Spinner.vue';
 import { Button } from '@/components/ui/button';
 import type { AppPageProps } from '@/types/index';
 import type { OpenClinicScheduleClinic, OpenClinicSchedulePeriodOption, OpenClinicScheduleResponsibleOption, OpenClinicScheduleRow, OpenClinicSchedulesFilters, } from '@/types/schedule/openClinicSchedules';
-import { formatDateBr, formatTimeRange } from '@/src/utils/formatters';
+import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, Pencil, X } from 'lucide-vue-next';
@@ -244,8 +244,8 @@ const columnDefs = [
         headerName: 'Data',
         field: 'date',
         flex: 1,
-        sortable: true,
-        filter: true,
+        sortable: false,
+        filter: false,
         valueFormatter: (params: { value: string }) =>
             formatDateBr(params.value),
     },
@@ -254,8 +254,8 @@ const columnDefs = [
         headerName: 'Horário',
         field: 'start_time',
         flex: 1,
-        sortable: true,
-        filter: true,
+        sortable: false,
+        filter: false,
         valueFormatter: (
             params: {
                 data: OpenClinicScheduleRow;
@@ -268,16 +268,16 @@ const columnDefs = [
         headerName: 'Período',
         field: 'period_label',
         flex: 2,
-        sortable: true,
-        filter: true,
+        sortable: false,
+        filter: false,
     },
 
     {
         headerName: 'Responsável',
         field: 'responsible_names',
         flex: 1.5,
-        sortable: true,
-        filter: true,
+        sortable: false,
+        filter: false,
         valueFormatter: (params: any) =>
             params.value?.join(', ') ?? '—',
     },
@@ -285,9 +285,11 @@ const columnDefs = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
+        minWidth: 190,
+        valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
         flex: 1,
-        sortable: true,
-        filter: true,
+        sortable: false,
+        filter: false,
     },
 
     {
@@ -305,8 +307,8 @@ const columnDefs = [
             onRemove: (row: OpenClinicScheduleRow) =>
                 emit('remove', row),
 
-            onAddStudents: (row: OpenClinicScheduleRow) =>
-                emit('addStudents', row),
+            onAddStudents: (rows: OpenClinicScheduleRow[]) =>
+                emit('addStudents', rows),
         },
     },
 ];
@@ -339,7 +341,7 @@ const defaultColDef = {
             >
                 <CreateButton
                     v-if="hasPeriodSelected"
-                    label="Cadastrar novo dia"
+                    label="Cadastrar Agenda"
                     icon="Plus"
                     :disabled="!form.period_id"
                     class="w-full sm:w-auto"

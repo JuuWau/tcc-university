@@ -54,8 +54,8 @@ async function submit() {
 			class="flex w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow"
 		>
 			<FormHeader
-				title="Inscrever paciente"
-				subtitle="Confirme a inscrição do paciente na clínica."
+				title="Inscrever pré-paciente"
+				subtitle="Confirme a inscrição do pré-paciente na clínica."
 			/>
 
 			<div class="px-6 py-5">

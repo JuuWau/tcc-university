@@ -224,13 +224,6 @@ watch(
 );
 
 function requestClose() {
-    if (
-        dirty.value &&
-        !window.confirm('Há alterações sem salvar. Deseja sair?')
-    ) {
-        return;
-    }
-
     emit('close');
 }
 </script>

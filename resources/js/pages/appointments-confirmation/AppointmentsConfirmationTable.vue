@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import StatusBadgeAppointment from '@/components/badges/StatusBadgeAppointment.vue';
 import WhatsappButton from '@/components/buttons/WhatsappButton.vue';
 import AppointmentActions from '@/components/buttons/AppointmentActions.vue';
 import AppointmentConfirmationCard from './components/AppointmentConfirmationCard.vue';
+import AppointmentConfirmationCancelModal from './components/AppointmentConfirmationCancelModal.vue';
 import { AppointmentsConfirmationKey } from '@/keys/appointments-confirmation/appointmentsConfirmationKeys';
 
 import {
@@ -30,6 +31,11 @@ const loading = computed(
     () => context.loading.value,
 );
 
+const { page, total, totalPages, fromTo, searchAppointments } = context;
+
+const cancellationTarget = ref<any | null>(null);
+const cancellationLoading = ref(false);
+
 async function confirmAppointment(row: any) {
     await context.updateAppointmentStatus(
         row.id,
@@ -38,10 +44,34 @@ async function confirmAppointment(row: any) {
 }
 
 async function cancelAppointment(row: any) {
-    await context.updateAppointmentStatus(
-        row.id,
+    if (row.status === 'confirmed') {
+        await scheduleAppointment(row);
+        return;
+    }
+
+    cancellationTarget.value = row;
+}
+
+function closeCancellationModal() {
+    if (cancellationLoading.value) return;
+
+    cancellationTarget.value = null;
+}
+
+async function confirmCancellation() {
+    const appointment = cancellationTarget.value;
+    if (!appointment || cancellationLoading.value) return;
+
+    cancellationLoading.value = true;
+    const updated = await context.updateAppointmentStatus(
+        appointment.id,
         'canceled',
     );
+    cancellationLoading.value = false;
+
+    if (updated) {
+        cancellationTarget.value = null;
+    }
 }
 
 async function scheduleAppointment(row: any) {
@@ -49,6 +79,12 @@ async function scheduleAppointment(row: any) {
         row.id,
         'scheduled',
     );
+}
+
+function goToPage(nextPage: number) {
+    if (nextPage >= 1 && nextPage <= totalPages.value && nextPage !== page.value) {
+        void searchAppointments(nextPage);
+    }
 }
 
 function whatsappMessage(appointment: any) {
@@ -196,8 +232,20 @@ const defaultColDef = {
     <div class="w-full">
         <div class="hidden md:block">
             <div
-                class="ag-theme-alpine h-[500px] overflow-hidden rounded-lg border border-gray-200"
+                class="ag-theme-alpine relative h-[500px] overflow-hidden rounded-lg border border-gray-200"
             >
+                <div
+                    v-if="loading"
+                    class="absolute inset-0 z-10 flex items-center justify-center bg-white/70 backdrop-blur-sm"
+                >
+                    <div class="flex items-center gap-2 text-sm text-gray-600">
+                        <span
+                            class="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-transparent"
+                        ></span>
+                        Carregando agendamentos...
+                    </div>
+                </div>
+
                 <AgGridVue
                     class="ag-theme-alpine h-full w-full"
                     :rowData="appointments"
@@ -242,5 +290,69 @@ const defaultColDef = {
                 />
             </template>
         </div>
+
+        <div
+            v-if="total > 0"
+            class="mt-4 flex flex-wrap items-center justify-between gap-2"
+        >
+            <p class="text-sm text-gray-600">
+                {{ fromTo }}
+            </p>
+
+            <div class="flex items-center gap-1">
+                <button
+                    type="button"
+                    :disabled="page <= 1 || loading"
+                    class="rounded border border-gray-300 bg-white px-3 py-1 text-sm disabled:opacity-50"
+                    @click="goToPage(page - 1)"
+                >
+                    Anterior
+                </button>
+
+                <template v-for="pageNumber in totalPages" :key="pageNumber">
+                    <button
+                        v-if="
+                            pageNumber === 1 ||
+                            pageNumber === totalPages ||
+                            (pageNumber >= page - 2 && pageNumber <= page + 2)
+                        "
+                        type="button"
+                        :disabled="loading"
+                        :class="[
+                            'rounded px-3 py-1 text-sm disabled:opacity-50',
+                            pageNumber === page
+                                ? 'bg-sky-600 text-white'
+                                : 'text-gray-600 hover:bg-gray-100',
+                        ]"
+                        @click="goToPage(pageNumber)"
+                    >
+                        {{ pageNumber }}
+                    </button>
+
+                    <span
+                        v-else-if="pageNumber === page - 3 || pageNumber === page + 3"
+                        class="px-1 text-gray-500"
+                    >
+                        …
+                    </span>
+                </template>
+
+                <button
+                    type="button"
+                    :disabled="page >= totalPages || loading"
+                    class="rounded border border-gray-300 bg-white px-3 py-1 text-sm disabled:opacity-50"
+                    @click="goToPage(page + 1)"
+                >
+                    Próxima
+                </button>
+            </div>
+        </div>
+
+        <AppointmentConfirmationCancelModal
+            :open="Boolean(cancellationTarget)"
+            :loading="cancellationLoading"
+            @close="closeCancellationModal"
+            @confirm="confirmCancellation"
+        />
     </div>
 </template>

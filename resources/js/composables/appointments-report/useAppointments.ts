@@ -240,7 +240,7 @@ export function useAppointments() {
             responsible_id: null,
             student_id: null,
             period_id: null,
-            patient: '',
+            search: '',
             status: null,
             start_date: currentMonth.start_date,
             end_date: currentMonth.end_date,

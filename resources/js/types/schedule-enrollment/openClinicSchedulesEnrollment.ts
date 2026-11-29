@@ -4,7 +4,8 @@ export interface OpenClinicScheduleEnrollmentRow {
     date: string;
     start_time: string;
     end_time: string;
-    available_slots: number;
+    available_slots: number | null;
+    remaining_seats: number | null;
     period_id: number;
     responsible_id?: number;
     period_label: string;
@@ -20,5 +21,6 @@ export interface OpenClinicScheduleEnrollmentClinic {
 }
 
 export interface OpenClinicSchedulesEnrollmentFilters {
+    period_id: number | null;
     date: string | null;
 }

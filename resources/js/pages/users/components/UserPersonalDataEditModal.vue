@@ -9,7 +9,7 @@ import { UserTabContextKey } from '@/keys/users/userKeys';
 import { userPersonalDataEditSchema } from '@/schemas/user.schema';
 import { toDateInputValue } from '@/src/utils/formatters';
 import type { UserForTab } from '@/types/user/user';
-import { usePage } from '@inertiajs/vue3';
+
 import axios from 'axios';
 import { computed, inject, reactive, ref, watch } from 'vue';
 import { toast } from 'vue3-toastify';
@@ -20,7 +20,7 @@ if (!context) {
     throw new Error('UserPersonalDataEditModal must be used inside UserTab');
 }
 
-const page = usePage();
+
 
 const user = computed(() => context.user.value);
 const editPersonalDataModalOpen = context.editPersonalDataModalOpen;
@@ -50,10 +50,6 @@ const cityOptions = computed(() =>
     })),
 );
 
-const isOwnProfile = computed(() => {
-    return page.props.auth.user.id === user.value.id;
-});
-
 const form = reactive({
     name: '' as string,
     email: '' as string,
@@ -67,7 +63,6 @@ const form = reactive({
     complement: '' as string | null,
     city: '' as string,
     state: '' as string,
-    password: '' as string | null,
 });
 
 const errors = reactive({
@@ -83,7 +78,6 @@ const errors = reactive({
     complement: '',
     city: '',
     state: '',
-    password: '',
 });
 
 const nameInput = ref<{ focus: () => void } | null>(null);
@@ -98,7 +92,6 @@ const numberInput = ref<{ focus: () => void } | null>(null);
 const complementInput = ref<{ focus: () => void } | null>(null);
 const cityInput = ref<{ focus: () => void } | null>(null);
 const stateInput = ref<{ focus: () => void } | null>(null);
-const passwordInput = ref<{ focus: () => void } | null>(null);
 
 function clearErrors() {
     errors.name = '';
@@ -113,7 +106,6 @@ function clearErrors() {
     errors.complement = '';
     errors.city = '';
     errors.state = '';
-    errors.password = '';
 }
 
 function focusFirstError(field: string) {
@@ -133,7 +125,6 @@ function focusFirstError(field: string) {
         complement: complementInput.value,
         city: cityInput.value,
         state: stateInput.value,
-        password: passwordInput.value,
     };
 
     inputRefs[field]?.focus();
@@ -160,7 +151,6 @@ function populateForm() {
     form.complement = addr?.complement ?? '';
     form.city = addr?.city ?? '';
     form.state = addr?.state ?? '';
-    form.password = '';
 }
 
 watch(
@@ -243,10 +233,6 @@ async function submit() {
         city: form.city,
         state: form.state,
     };
-
-    if (form.password && form.password.trim()) {
-        payload.password = form.password;
-    }
 
     const result = userPersonalDataEditSchema.safeParse(payload);
 
@@ -382,22 +368,6 @@ async function submit() {
                             :error="errors.birth_date"
                             required
                         />
-
-                        <div>
-                            <BaseInput
-                                ref="passwordInput"
-                                v-model="form.password"
-                                label="Nova senha"
-                                type="password"
-                                :disabled="!isOwnProfile"
-                                :error="errors.password"
-                                placeholder="Mínimo 8 caracteres"
-                            />
-
-                            <p class="mt-1 text-xs text-gray-500">
-                                Deixe em branco para não alterar a senha.
-                            </p>
-                        </div>
                     </div>
 
                     <div class="border-t border-gray-200 pt-4">

@@ -49,15 +49,6 @@ export const userPersonalDataEditSchema = z
         complement: z.string().max(20, 'Complemento não pode ter mais de 20 caracteres').optional().nullable(),
         city: z.string().min(1, 'Cidade obrigatória'),
         state: z.string().min(1, 'Estado obrigatório'),
-        password: z
-            .string()
-            .max(50, 'Senha não pode ter mais de 50 caracteres')
-            .optional()
-            .nullable()
-            .refine(
-                (v) => v == null || v === '' || v.length >= 8,
-                'Senha deve ter no mínimo 8 caracteres'
-            ),
     });
 
 export const userRoleEditSchema = z.object({

@@ -9,6 +9,7 @@ use App\Models\Patient;
 use App\Models\PrePatient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PrePatientService
 {
@@ -149,13 +150,25 @@ class PrePatientService
         public function convert(PrePatient $prePatient, string $code): Patient
         {
                 return DB::transaction(function () use ($prePatient, $code) {
+                        $prePatient = PrePatient::query()->lockForUpdate()->findOrFail($prePatient->id);
+
                         if ($prePatient->status !== PrePatient::STATUS_WAITING) {
-                                throw new \RuntimeException(
-                                        'Este pré-paciente não pode mais ser convertido.',
-                                );
+                                throw ValidationException::withMessages([
+                                        'pre_patient' => 'Este pré-paciente não pode mais ser convertido.',
+                                ]);
                         }
 
-                        $patient = Patient::create([
+                        $patient = $prePatient->patients()->withTrashed()->latest('id')->lockForUpdate()->first();
+                        $restoring = $patient?->trashed() ?? false;
+
+                        if ($patient && !$restoring) {
+                                throw ValidationException::withMessages([
+                                        'pre_patient' => 'A pessoa já está cadastrada como paciente.',
+                                ]);
+                        }
+
+                        $patient ??= new Patient;
+                        $patient->fill([
                                 'university_id' => $prePatient->university_id,
                                 'pre_patient_id' => $prePatient->id,
                                 'code' => $code,
@@ -165,8 +178,23 @@ class PrePatientService
                                 'biological_sex' => $prePatient->biological_sex,
                                 'phone' => $prePatient->phone,
                                 'email' => $prePatient->email,
-                                'patient_type' => $prePatient->patient_type,
+                                'status' => Patient::STATUS_ATIVO,
+                                'patient_type' => match ($prePatient->patient_type) {
+                                        'pediatric' => 'pediatrics',
+                                        default => $prePatient->patient_type,
+                                },
                         ]);
+
+                        $patientChanges = $restoring
+                                ? ActivityLogService::getChanges($patient)
+                                : ActivityLogService::getCreatedChanges($patient);
+
+                        if ($restoring) {
+                                $patientChanges['deleted_at'] = ['old' => $patient->deleted_at, 'new' => null];
+                                $patient->restore();
+                        } else {
+                                $patient->save();
+                        }
 
                         $enrollments = $prePatient->prePatientClinics()->with('clinic')->get();
                         $waitingLists = $prePatient->waitingLists()->with('clinic')->get();
@@ -217,14 +245,50 @@ class PrePatientService
                                 $changes,
                         );
 
-                        ActivityLogService::created(
-                                ActivityModules::PATIENTS,
-                                "Cadastrou o paciente '{$patient->code} - {$patient->name}' a partir do pré-paciente '{$prePatient->name}'.",
-                                $patient,
-                                ActivityLogService::getCreatedChanges($patient),
-                        );
+                        if ($restoring) {
+                                ActivityLogService::updated(
+                                        ActivityModules::PATIENTS,
+                                        "Restaurou o paciente '{$patient->code} - {$patient->name}' a partir do pré-paciente '{$prePatient->name}'.",
+                                        $patient,
+                                        $patientChanges,
+                                );
+                        } else {
+                                ActivityLogService::created(
+                                        ActivityModules::PATIENTS,
+                                        "Cadastrou o paciente '{$patient->code} - {$patient->name}' a partir do pré-paciente '{$prePatient->name}'.",
+                                        $patient,
+                                        $patientChanges,
+                                );
+                        }
 
                         return $patient;
+                });
+        }
+
+        public function undoConversion(PrePatient $prePatient): void
+        {
+                DB::transaction(function () use ($prePatient) {
+                        $prePatient = PrePatient::query()->lockForUpdate()->findOrFail($prePatient->id);
+
+                        if ($prePatient->status !== PrePatient::STATUS_CONVERTED) {
+                                throw new \RuntimeException('Este pré-paciente não está convertido.');
+                        }
+
+                        $patients = $prePatient->patients()->withTrashed()->lockForUpdate()->get();
+
+                        if ($patients->contains(fn (Patient $patient) => !$patient->trashed())) {
+                                throw new \RuntimeException('A pessoa ainda está cadastrada como paciente.');
+                        }
+
+                        $prePatient->status = PrePatient::STATUS_WAITING;
+                        $prePatient->save();
+
+                        ActivityLogService::updated(
+                                ActivityModules::PRE_PATIENTS,
+                                "Desfez a conversão do pré-paciente '{$prePatient->name}'.",
+                                $prePatient,
+                                ['status' => ['old' => PrePatient::STATUS_CONVERTED, 'new' => PrePatient::STATUS_WAITING]],
+                        );
                 });
         }
 
@@ -235,7 +299,11 @@ class PrePatientService
                         ->whereDoesntHave('waitingLists', function ($query) use ($clinic) {
                                 $query->where('clinic_id', $clinic->id);
                         })
+                        ->whereDoesntHave('prePatientClinics', function ($query) use ($clinic) {
+                                $query->where('clinic_id', $clinic->id);
+                        })
                         ->orderBy('name')
                         ->get();
         }
+
 }
