@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToUniversity;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -30,6 +32,18 @@ class ScheduleSlot extends Model
             'date' => 'date',
             'available_slots' => 'integer',
         ];
+    }
+
+    public function scopeStartsAfter(Builder $query, CarbonInterface $time): Builder
+    {
+        $date = $time->toDateString();
+
+        return $query->where(function (Builder $slots) use ($date, $time) {
+            $slots->whereDate('schedule_slots.date', '>', $date)
+                ->orWhere(fn (Builder $sameDay) => $sameDay
+                    ->whereDate('schedule_slots.date', $date)
+                    ->whereTime('schedule_slots.start_time', '>', $time->toTimeString()));
+        });
     }
 
     public function university()

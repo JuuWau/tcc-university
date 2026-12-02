@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,19 +14,13 @@ class UpdateScheduleSlotRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         $universityId = $this->user()->university_id;
 
         return [
-            'period_id' => [
-                'required',
-                'integer',
-                Rule::exists('periods', 'id')->where(fn ($query) => $query
-                    ->where('university_id', $universityId)),
-            ],
             'responsible_ids' => [
                 'nullable',
                 'array',

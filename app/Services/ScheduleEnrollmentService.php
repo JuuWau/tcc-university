@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,8 +18,7 @@ class ScheduleEnrollmentService
         {
                 DB::transaction(function () use ($slotIds, $studentIds, $universityId) {
                         $slots = $this->lockSlots($slotIds, $universityId);
-                        $students = Student::query()->with('person')
-                                ->where('university_id', $universityId)
+                        $students = $this->lockStudentsForEnrollment($universityId)
                                 ->whereKey($studentIds)
                                 ->get();
 
@@ -45,8 +45,7 @@ class ScheduleEnrollmentService
                 $studentIds = Student::query()
                         ->where('university_id', $slot->university_id)
                         ->whereHas('currentPeriod', fn ($query) => $query
-                                ->where('period_id', $slot->period_id)
-                                ->whereNull('ended_at'))
+                                ->where('period_id', $slot->period_id))
                         ->whereDoesntHave('enrollments', fn ($query) => $query
                                 ->where('schedule_slot_id', $slot->id)
                                 ->when(
@@ -159,7 +158,7 @@ class ScheduleEnrollmentService
         {
                 DB::transaction(function () use ($slotIds, $studentId, $universityId) {
                         $slots = $this->lockSlots($slotIds, $universityId);
-                        $student = Student::with('person')->findOrFail($studentId);
+                        $student = $this->lockStudentsForEnrollment($universityId)->findOrFail($studentId);
                         $enrolledCount = 0;
                         $restoredCount = 0;
 
@@ -199,7 +198,8 @@ class ScheduleEnrollmentService
                         $slot = $this->lockSlots([$slotId], $universityId)->first();
 
                         if ($slot?->allow_student_booking) {
-                                $this->enrollStudent($slot, Student::with('person')->findOrFail($studentId));
+                                $student = $this->lockStudentsForEnrollment($universityId)->findOrFail($studentId);
+                                $this->enrollStudent($slot, $student);
                         }
                 });
         }
@@ -215,8 +215,24 @@ class ScheduleEnrollmentService
                         ->get();
         }
 
+        private function lockStudentsForEnrollment(int $universityId): Builder
+        {
+                return Student::query()
+                        ->with(['person', 'currentPeriod'])
+                        ->where('university_id', $universityId)
+                        ->orderBy('id')
+                        ->lockForUpdate();
+        }
+
         private function enrollStudent(ScheduleSlot $slot, Student $student): ?ScheduleEnrollment
         {
+                $studentLabel = "{$student->registration} - {$student->person?->name}";
+                if ($student->currentPeriod?->period_id !== $slot->period_id) {
+                        throw ValidationException::withMessages([
+                                'period' => "O estudante '{$studentLabel}' só pode ser inscrito em agendas do seu período atual.",
+                        ]);
+                }
+
                 $enrollment = $slot->enrollments()->withTrashed()->where('student_id', $student->id)->first();
 
                 if ($enrollment && !$enrollment->trashed() && $enrollment->status !== ScheduleEnrollment::STATUS_CANCELED) {
@@ -233,7 +249,6 @@ class ScheduleEnrollmentService
 
                 $end = substr($slot->end_time, 0, 5);
                 $slotLabel = "{$slot->clinic?->name} - {$slot->period?->label} ({$date} {$start} às {$end})";
-                $studentLabel = "{$student->registration} - {$student->person?->name}";
 
                 if ($enrollment) {
                         $oldStatus = $enrollment->status;

@@ -549,7 +549,6 @@ class ScheduleSlotService
 
     /**
      * @param array{
-     *   period_id: int,
      *   responsible_ids?: array<int>,
      *   date: string,
      *   start_time: string,
@@ -607,7 +606,6 @@ class ScheduleSlotService
             $oldResponsibleIds = $slot->responsibles()->pluck('users.id')->toArray();
 
             $slot->update([
-                'period_id' => $data['period_id'] ?? $slot->period_id,
                 'date' => $date,
                 'start_time' => $startTime,
                 'end_time' => $endTime,
@@ -628,18 +626,6 @@ class ScheduleSlotService
                     'clínica',
                     $oldClinic ? [$oldClinic->name] : [],
                     $newClinic ? [$newClinic->name] : [],
-                );
-            }
-
-            if ($slot->wasChanged('period_id')) {
-                ActivityLogService::trackBelongsToChange(
-                    $changes,
-                    'period_id',
-                    'período',
-                    Period::class,
-                    $slot->getOriginal('period_id'),
-                    $slot->period_id,
-                    fn(Period $period) => $period->label,
                 );
             }
 

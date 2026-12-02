@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { formatPeriodLabel } from '@/src/utils/formatters';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { StudentTabContextKey } from '@/keys/students/studentKeys';
 import { studentAcademicDataEditSchema } from '@/schemas/studentAcademicDataEdit.shema';
-import type { Student } from '@/types/student/student';
+import { formatPeriodLabel } from '@/src/utils/formatters';
+import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
+import type { AppPageProps } from '@/types';
+import type { Period } from '@/types/period';
+import type {
+    Student,
+    StudentPeriodExitReasonOption,
+} from '@/types/student/student';
 import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, inject, reactive, ref, watch } from 'vue';
@@ -18,30 +24,23 @@ if (!context) {
     throw new Error('StudentsEditModal must be used inside StudentTab');
 }
 
-const page = usePage();
+const page = usePage<
+    AppPageProps<{
+        periods: Period[];
+        periodExitReasons: StudentPeriodExitReasonOption[];
+    }>
+>();
 
 const student = computed(() => context.student.value);
 
 const academicDataEditModalOpen = context.academicDataEditModalOpen;
 
-const periodsOptions = computed(() => {
-    const periods =
-        (
-            page.props as {
-                periods?: Array<{
-                    id: number;
-                    academic_year: number;
-                    semester: number;
-                    calendar_year: number;
-                }>;
-            }
-        ).periods ?? [];
-
-    return periods.map((p) => ({
+const periodsOptions = computed(() =>
+    page.props.periods.map((p) => ({
         label: formatPeriodLabel(p),
         value: p.id,
-    }));
-});
+    })),
+);
 
 const emit = defineEmits<{
     updated: [];
@@ -52,11 +51,23 @@ const loading = ref(false);
 const form = reactive({
     registration: '' as string,
     period: null as number | null,
+    period_change_reason: null as string | null,
 });
+
+const currentPeriodId = computed(
+    () => findCurrentStudentPeriod(student.value.periods)?.id,
+);
+const requiresPeriodChangeReason = computed(
+    () =>
+        currentPeriodId.value !== undefined &&
+        form.period !== null &&
+        form.period !== currentPeriodId.value,
+);
 
 const errors = reactive({
     registration: '',
     period: '',
+    period_change_reason: '',
 });
 
 const registrationInput = ref<{ focus: () => void } | null>(null);
@@ -66,7 +77,16 @@ const periodInput = ref<{ focus: () => void } | null>(null);
 function clearErrors() {
     errors.registration = '';
     errors.period = '';
+    errors.period_change_reason = '';
 }
+
+watch(
+    () => form.period,
+    () => {
+        form.period_change_reason = null;
+        errors.period_change_reason = '';
+    },
+);
 
 watch(
     () => academicDataEditModalOpen.value,
@@ -76,16 +96,8 @@ watch(
 
             form.registration = student.value.registration ?? '';
 
-            const currentPeriod =
-                (
-                    student.value.periods as Array<{
-                        id: number;
-                        pivot?: { is_current?: boolean };
-                    }>
-                )?.find((p) => p.pivot?.is_current) ??
-                student.value.periods?.[0];
-
-            form.period = currentPeriod?.id ?? null;
+            form.period = currentPeriodId.value ?? null;
+            form.period_change_reason = null;
         }
     },
 );
@@ -101,12 +113,10 @@ async function submit() {
 
     clearErrors();
 
-    const payload: Record<string, unknown> = {
+    const result = studentAcademicDataEditSchema.safeParse({
         registration: form.registration,
         period: form.period ?? undefined,
-    };
-
-    const result = studentAcademicDataEditSchema.safeParse(payload);
+    });
 
     if (!result.success) {
         result.error.issues.forEach((issue) => {
@@ -128,13 +138,24 @@ async function submit() {
         return;
     }
 
+    if (requiresPeriodChangeReason.value && !form.period_change_reason) {
+        errors.period_change_reason =
+            'Selecione o motivo da mudança de período.';
+        return;
+    }
+
     try {
         loading.value = true;
 
         const { data } = await axios.patch<{
             message: string;
             student: Student;
-        }>(`/students/${student.value.id}/academic-data`, payload);
+        }>(`/students/${student.value.id}/academic-data`, {
+            ...result.data,
+            period_change_reason: requiresPeriodChangeReason.value
+                ? form.period_change_reason
+                : undefined,
+        });
 
         toast.success(data.message ?? 'Dados atualizados com sucesso');
 
@@ -142,20 +163,15 @@ async function submit() {
 
         close();
     } catch (err: unknown) {
-        const message =
-            err && typeof err === 'object' && 'response' in err
-                ? (
-                      err as {
-                          response?: {
-                              data?: {
-                                  message?: string;
-                              };
-                          };
-                      }
-                  ).response?.data?.message
-                : null;
-
-        toast.error(message ?? 'Erro ao atualizar dados do aluno');
+        const response = axios.isAxiosError<{
+            message?: string;
+            errors?: { period_change_reason?: string[] };
+        }>(err)
+            ? err.response?.data
+            : undefined;
+        errors.period_change_reason =
+            response?.errors?.period_change_reason?.[0] ?? '';
+        toast.error(response?.message ?? 'Erro ao atualizar dados do aluno');
     } finally {
         loading.value = false;
     }
@@ -168,7 +184,7 @@ async function submit() {
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
         <div
-            class="flex w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow"
+            class="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow"
         >
             <FormHeader
                 title="Editar dados acadêmicos do aluno"
@@ -176,7 +192,7 @@ async function submit() {
             />
 
             <form
-                class="min-h-0 flex-1 px-6"
+                class="min-h-0 flex-1 overflow-y-auto px-6"
                 @submit.prevent="submit"
             >
                 <div class="space-y-4 py-5">
@@ -205,6 +221,19 @@ async function submit() {
                         placeholder="Selecione o período"
                         required
                         :error="errors.period"
+                    />
+
+                    <AppMultiselect
+                        v-if="requiresPeriodChangeReason"
+                        v-model="form.period_change_reason"
+                        :options="page.props.periodExitReasons"
+                        field-label="Motivo da mudança de período"
+                        label="label"
+                        value-prop="value"
+                        placeholder="Selecione o motivo"
+                        :append-to-body="true"
+                        required
+                        :error="errors.period_change_reason"
                     />
                 </div>
             </form>

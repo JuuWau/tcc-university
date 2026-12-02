@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Constants\ActivityActions;
 use App\Constants\ActivityLogPrefixes;
 use App\Constants\ActivityModules;
+use App\Constants\StudentPeriodExitReasons;
 use App\Data\Students\StudentAppointmentsFiltersData;
+use App\Data\Students\StudentClinicAttendanceFiltersData;
 use App\Data\Students\StudentTableFiltersData;
 use App\Mail\UserInviteMail;
 use App\Models\Address;
+use App\Models\ActivityLog;
 use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\Patient;
@@ -18,14 +22,17 @@ use App\Models\Role;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
+use App\Models\StudentPeriod;
 use App\Models\UserActionLog;
 use App\Models\UserInvite;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Ramsey\Collection\Collection;
 
 class StudentService
@@ -237,7 +244,8 @@ class StudentService
         {
                 return DB::transaction(function () use ($studentId, $data) {
                         $student = Student::withTrashed()
-                                ->with(['periods'])
+                                ->with(['periods', 'currentPeriod'])
+                                ->lockForUpdate()
                                 ->findOrFail($studentId);
 
                         $student->fill([
@@ -246,21 +254,29 @@ class StudentService
 
                         $changes = ActivityLogService::getChanges($student);
 
-                        $currentPeriod = $student->periods
-                                ->firstWhere('pivot.is_current', true);
-
+                        $currentPeriodId = $student->currentPeriod?->period_id;
                         $newPeriodId = (int) $data['period'];
+                        $periodChanged = $currentPeriodId !== $newPeriodId;
+                        $exitReason = $data['period_change_reason'] ?? null;
 
-                        ActivityLogService::trackBelongsToChange(
-                                $changes,
-                                'period_id',
-                                ActivityLogPrefixes::PERIOD,
-                                Period::class,
-                                $currentPeriod?->id,
-                                $newPeriodId,
-                                fn(Period $period) =>
-                                $period->label,
-                        );
+                        if ($periodChanged) {
+                                if ($currentPeriodId !== null && $exitReason === null) {
+                                        throw ValidationException::withMessages([
+                                                'period_change_reason' => 'Selecione o motivo da mudança de período.',
+                                        ]);
+                                }
+
+                                ActivityLogService::trackBelongsToChange(
+                                        $changes,
+                                        'period_id',
+                                        ActivityLogPrefixes::PERIOD,
+                                        Period::class,
+                                        $currentPeriodId,
+                                        $newPeriodId,
+                                        fn (Period $period) => $period->label,
+                                );
+                                $changes['period_id'] = ['old' => $currentPeriodId, 'new' => $newPeriodId];
+                        }
 
                         if (empty($changes)) {
                                 return $student;
@@ -268,14 +284,18 @@ class StudentService
 
                         $student->save();
 
-                        if ($currentPeriod?->id !== $newPeriodId) {
+                        $changedAt = now();
+
+                        if ($periodChanged && $currentPeriodId !== null) {
                                 $enrollments = ScheduleEnrollment::query()
                                         ->with(['slot.clinic', 'slot.period', 'student.person'])
                                         ->where('student_id', $student->id)
                                         ->where('status', ScheduleEnrollment::STATUS_ACTIVE)
-                                        ->whereHas('slot', function ($query) use ($currentPeriod) {
-                                                $query->where('period_id', $currentPeriod?->id);
-                                        })
+                                        ->whereHas('slot', fn (Builder $slots) => $slots
+                                                ->where('period_id', $currentPeriodId)
+                                                ->startsAfter($changedAt))
+                                        ->orderBy('id')
+                                        ->lockForUpdate()
                                         ->get();
 
                                 if ($enrollments->isNotEmpty()) {
@@ -326,21 +346,34 @@ class StudentService
                                                 );
                                         }
                                 }
+
+                                $changes['period_change_reason'] = ['old' => null, 'new' => StudentPeriodExitReasons::LABELS[$exitReason]];
+                                $changes['canceled_enrollment_ids'] = ['old' => [], 'new' => $enrollments->modelKeys()];
                         }
 
-                        DB::table('student_periods')
-                                ->where('student_id', $student->id)
-                                ->update(['is_current' => false]);
+                        if ($periodChanged) {
+                                StudentPeriod::query()
+                                        ->current()
+                                        ->where('student_id', $student->id)
+                                        ->update([
+                                                'is_current' => false,
+                                                'ended_at' => $changedAt->toDateString(),
+                                                'exit_reason' => $exitReason,
+                                                'updated_at' => $changedAt,
+                                        ]);
 
-                        if ($student->periods->contains('id', $newPeriodId)) {
-                                $student->periods()->updateExistingPivot($newPeriodId, [
-                                        'is_current' => true,
-                                ]);
-                        } else {
-                                $student->periods()->attach($newPeriodId, [
-                                        'started_at' => now(),
-                                        'is_current' => true,
-                                ]);
+                                if ($student->periods->contains('id', $newPeriodId)) {
+                                        $student->periods()->updateExistingPivot($newPeriodId, [
+                                                'is_current' => true,
+                                                'ended_at' => null,
+                                                'exit_reason' => null,
+                                        ]);
+                                } else {
+                                        $student->periods()->attach($newPeriodId, [
+                                                'started_at' => $changedAt->toDateString(),
+                                                'is_current' => true,
+                                        ]);
+                                }
                         }
 
                         ActivityLogService::updated(
@@ -360,12 +393,14 @@ class StudentService
                 });
         }
 
-        public function bulkChangePeriod(array $studentIds, int $periodId, int $universityId): void
+        public function bulkChangePeriod(array $studentIds, int $periodId, int $universityId, ?string $exitReason = null): void
         {
-                DB::transaction(function () use ($studentIds, $periodId, $universityId) {
+                DB::transaction(function () use ($studentIds, $periodId, $universityId, $exitReason) {
                         $students = Student::withTrashed()
                                 ->where('university_id', $universityId)
                                 ->whereIn('id', $studentIds)
+                                ->orderBy('id')
+                                ->lockForUpdate()
                                 ->get();
 
                         if ($students->count() !== count($studentIds)) {
@@ -376,6 +411,7 @@ class StudentService
                                 $this->updateAcademicData($student->id, [
                                         'registration' => $student->registration,
                                         'period' => $periodId,
+                                        'period_change_reason' => $exitReason,
                                 ]);
                         }
                 });
@@ -636,15 +672,8 @@ class StudentService
                         ->with([
                                 'person:id,name',
                         ])
-                        ->when($universityId, function ($query) use ($universityId) {
-                                $query->where('university_id', $universityId);
-                        })
-                        ->when($periodId, function ($query) use ($periodId) {
-                                $query->whereHas('periods', function ($q) use ($periodId) {
-                                        $q->where('periods.id', $periodId)
-                                                ->where('student_periods.is_current', true);
-                                });
-                        })
+                        ->where('university_id', $universityId)
+                        ->whereHas('currentPeriod', fn (Builder $query) => $query->where('period_id', $periodId))
                         ->orderBy('registration')
                         ->get([
                                 'id',
@@ -742,6 +771,122 @@ class StudentService
                         ->patients()
                         ->orderBy('name')
                         ->get();
+        }
+
+        public function paginateClinicAttendance(Student $student, StudentClinicAttendanceFiltersData $filters): LengthAwarePaginator
+        {
+                $currentPeriodId = $student->currentPeriod()->value('period_id');
+                $periodHistory = $this->clinicPeriodHistory($student, $currentPeriodId);
+                $transferCanceledIds = array_merge(...array_column($periodHistory, 'canceled_enrollment_ids'));
+
+                $enrollmentsByDay = ScheduleSlot::query()
+                        ->join('schedule_enrollments', 'schedule_enrollments.schedule_slot_id', '=', 'schedule_slots.id')
+                        ->where('schedule_slots.university_id', $student->university_id)
+                        ->where('schedule_enrollments.student_id', $student->id)
+                        ->whereNull('schedule_enrollments.deleted_at')
+                        ->where(fn (Builder $query) => $query
+                                ->where('schedule_enrollments.status', '!=', ScheduleEnrollment::STATUS_CANCELED)
+                                ->orWhereIntegerInRaw('schedule_enrollments.id', $transferCanceledIds))
+                        ->select('schedule_slots.clinic_id', 'schedule_slots.period_id', 'schedule_slots.date')
+                        ->selectRaw('MAX(CASE WHEN schedule_enrollments.status != ? THEN 1 ELSE 0 END) AS enrolled', [ScheduleEnrollment::STATUS_CANCELED])
+                        ->selectRaw('MAX(CASE WHEN schedule_enrollments.status = ? THEN 1 ELSE 0 END) AS attended', [ScheduleEnrollment::STATUS_ATTENDED])
+                        ->selectRaw('MAX(CASE WHEN schedule_enrollments.status = ? THEN 1 ELSE 0 END) AS missed', [ScheduleEnrollment::STATUS_MISSED])
+                        ->groupBy('schedule_slots.clinic_id', 'schedule_slots.period_id', 'schedule_slots.date');
+
+                $enrollmentsByClinic = DB::query()->fromSub($enrollmentsByDay, 'enrolled_days')
+                        ->select('clinic_id', 'period_id')
+                        ->selectRaw('SUM(enrolled) AS enrolled_days, SUM(attended) AS attended_days')
+                        ->selectRaw('COUNT(*) - SUM(enrolled) AS canceled_days_by_period_change')
+                        ->selectRaw('SUM(CASE WHEN attended = 0 THEN missed ELSE 0 END) AS missed_days')
+                        ->groupBy('clinic_id', 'period_id');
+
+                $openDays = ScheduleSlot::query()
+                        ->where('schedule_slots.university_id', $student->university_id)
+                        ->whereColumn('schedule_slots.clinic_id', 'clinic_periods.clinic_id')
+                        ->whereColumn('schedule_slots.period_id', 'clinic_periods.period_id')
+                        ->selectRaw('COUNT(DISTINCT schedule_slots.date)');
+
+                $clinics = DB::query()->fromSub($enrollmentsByClinic, 'clinic_periods')
+                        ->join('clinics', 'clinics.id', '=', 'clinic_periods.clinic_id')
+                        ->join('periods', 'periods.id', '=', 'clinic_periods.period_id')
+                        ->where('clinics.university_id', $student->university_id)
+                        ->where('periods.university_id', $student->university_id)
+                        ->select('clinic_periods.*', 'clinics.name as clinic_name', 'periods.academic_year', 'periods.calendar_year', 'periods.semester')
+                        ->selectRaw('CASE WHEN clinic_periods.period_id = ? THEN 1 ELSE 0 END AS is_current_period', [$currentPeriodId])
+                        ->selectSub($openDays, 'open_days')
+                        ->orderByDesc('is_current_period')
+                        ->orderByDesc('periods.calendar_year')
+                        ->orderByDesc('periods.semester')
+                        ->orderByDesc('periods.academic_year')
+                        ->orderBy('clinics.name')
+                        ->orderBy('clinic_periods.clinic_id')
+                        ->orderByDesc('clinic_periods.period_id')
+                        ->paginate($filters->perPage, ['*'], 'page', $filters->page);
+
+                foreach ($clinics->items() as $clinic) {
+                        $clinic->period_ended_on = $periodHistory[$clinic->period_id]['ended_on'] ?? null;
+                        $clinic->period_exit_reason = $periodHistory[$clinic->period_id]['exit_reason'] ?? null;
+                }
+
+                return $clinics;
+        }
+
+        /** @return array<int, array{ended_on: ?string, exit_reason: ?string, canceled_enrollment_ids: list<int>}> */
+        private function clinicPeriodHistory(Student $student, ?int $currentPeriodId): array
+        {
+                $periods = $student->periods()->withTrashed()->get();
+                if ($periods->isEmpty()) {
+                        return [];
+                }
+
+                $periodChange = ActivityLogPrefixes::PERIOD;
+                $logs = ActivityLog::query()
+                        ->where('model_type', $student->getMorphClass())
+                        ->where('model_id', $student->id)
+                        ->where('module', ActivityModules::STUDENTS)
+                        ->where('action', ActivityActions::UPDATE)
+                        ->where(fn (Builder $query) => $query
+                                ->whereNotNull('changes->period_id->old')
+                                ->orWhereNotNull("changes->{$periodChange}->old"))
+                        ->orderBy('id')
+                        ->get(['created_at', 'changes']);
+
+                $periodLogs = [];
+                $legacyExitDates = [];
+                $canceledEnrollments = [];
+                foreach ($logs as $log) {
+                        $oldPeriodId = $log->changes['period_id']['old'] ?? null;
+                        if ($oldPeriodId !== null) {
+                                $periodLogs[$oldPeriodId] = $log;
+                                $canceledEnrollments[$oldPeriodId] = array_merge(
+                                        $canceledEnrollments[$oldPeriodId] ?? [],
+                                        $log->changes['canceled_enrollment_ids']['new'] ?? [],
+                                );
+                                continue;
+                        }
+
+                        $oldLabel = $log->changes[$periodChange]['old'][0] ?? null;
+                        if ($oldLabel !== null && $oldLabel !== ($log->changes[$periodChange]['new'][0] ?? null)) {
+                                $legacyExitDates[$oldLabel] = $log->created_at?->toDateString();
+                        }
+                }
+
+                $history = [];
+                foreach ($periods as $period) {
+                        $log = $periodLogs[$period->id] ?? null;
+                        $isCurrent = $period->id === $currentPeriodId;
+                        $endedOn = $period->pivot->ended_at !== null
+                                ? Carbon::parse($period->pivot->ended_at)->toDateString()
+                                : ($log?->created_at?->toDateString() ?? $legacyExitDates[$period->label] ?? null);
+
+                        $history[$period->id] = [
+                                'ended_on' => $isCurrent ? null : $endedOn,
+                                'exit_reason' => $isCurrent ? null : $period->pivot->exit_reason,
+                                'canceled_enrollment_ids' => $canceledEnrollments[$period->id] ?? [],
+                        ];
+                }
+
+                return $history;
         }
 
         /** @return array<string, LengthAwarePaginator> */

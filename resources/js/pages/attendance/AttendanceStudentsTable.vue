@@ -116,7 +116,7 @@ async function saveAttendance() {
             attendance.selectedDate.value,
             attendance.students.value.map(student => ({
                 id: student.id,
-                attended: student.attended,
+                attended: student.attended ?? false,
             }))
         );
 
@@ -238,7 +238,7 @@ async function saveAttendance() {
                 <tbody class="divide-y divide-gray-200 bg-white">
                     <tr
                         v-for="student in attendance.students.value"
-                        :key="student.enrollment_id"
+                        :key="student.id"
                     >
                         <td class="px-4 py-3">
                             <div class="text-sm text-gray-500">
@@ -274,11 +274,14 @@ async function saveAttendance() {
             </table>
 
             <div
-                class="flex justify-end border-t border-gray-200 bg-gray-50 p-4"
+                class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 p-4"
             >
+                <p v-if="canEditAttendance" class="text-sm text-gray-600">
+                    Ao salvar, alunos sem presença marcada recebem falta.
+                </p>
                 <Button
                     :disabled="!canEditAttendance"
-                    class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 font-semibold text-white shadow-sm transition-all hover:bg-sky-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                    class="ml-auto inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 font-semibold text-white shadow-sm transition-all hover:bg-sky-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     @click="saveAttendance"
                 >
                     <ClipboardCheck class="h-4 w-4" />

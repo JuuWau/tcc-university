@@ -199,6 +199,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/activate/{student}', [StudentsController::class, 'activate'])->name('students.activate')->middleware('permission:students.activate');
         Route::get('/{student}/patients', [StudentsController::class, 'patients'])->name('students.patients')->middleware('permission:students.personal-page.viewSchedule')->withTrashed();
         Route::get('/{student}/appointments', [StudentsController::class, 'appointments'])->name('students.appointments')->middleware('permission:students.personal-page.view')->withTrashed();
+        Route::get('/{student}/clinic-attendance', [StudentsController::class, 'clinicAttendance'])->name('students.clinicAttendance')->middleware('permission:students.personal-page.view')->withTrashed();
     });
 
     Route::prefix('student-calendar')->group(function () {

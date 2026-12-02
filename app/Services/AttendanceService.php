@@ -81,6 +81,8 @@ class AttendanceService
                                 $enrollment = ScheduleEnrollment::query()
                                         ->whereKey($studentData['id'])
                                         ->where('schedule_slot_id', $slot->id)
+                                        ->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED)
+                                        ->lockForUpdate()
                                         ->first();
 
                                 if (!$enrollment) {
@@ -88,7 +90,7 @@ class AttendanceService
                                 }
 
                                 $enrollment->fill([
-                                        'status' => $studentData['attended']
+                                        'status' => ($studentData['attended'] ?? false)
                                                 ? ScheduleEnrollment::STATUS_ATTENDED
                                                 : ScheduleEnrollment::STATUS_MISSED,
                                 ]);

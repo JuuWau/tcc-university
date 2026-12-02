@@ -35,6 +35,10 @@
                         can('students.personal-page.viewSchedule')
                     "
                 />
+                <StudentClinicAttendance
+                    v-if="activeTab === 'clinics'"
+                    :key="findCurrentStudentPeriod(student.periods)?.id"
+                />
                 <StudentAppointments v-if="activeTab === 'appointments'" />
                 <StudentActionLogs
                     v-if="activeTab === 'logs' &&
@@ -55,8 +59,10 @@ import StudentAcademicDataEditModal from '@/pages/students/components/StudentAca
 import StudentsEditModal from '@/pages/students/components/StudentsEditModal.vue';
 import StudentHeader from '@/pages/students/StudentHeader.vue';
 import StudentAppointments from '@/pages/students/tabs/StudentAppointments.vue';
+import StudentClinicAttendance from '@/pages/students/tabs/StudentClinicAttendance.vue';
 import StudentPersonalData from '@/pages/students/tabs/StudentPersonalData.vue';
 import StudentActionLogs from '@/pages/users/tabs/UserActionLogs.vue';
+import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
 // import StudentCalendar from '@/pages/students/tabs/StudentCalendar.vue';
 import { useUserActionLogs } from '@/composables/user/useUserActionLogs.js';
 import { UserActionLogsContextKey } from '@/keys/action-logs/userActionLogsKeys.js';
@@ -99,12 +105,14 @@ const actionLogs = useUserActionLogs(
 
 provide(UserActionLogsContextKey, actionLogs);
 
-const activeTab = ref<'personal' | 'calendar' | 'appointments' | 'logs'>(
+type StudentTab = 'personal' | 'calendar' | 'clinics' | 'appointments' | 'logs';
+
+const activeTab = ref<StudentTab>(
     'personal',
 );
 
 const tabs: {
-    key: 'personal' | 'calendar' | 'appointments' | 'logs';
+    key: StudentTab;
     label: string;
     permission?: string;
 }[] = [
@@ -114,6 +122,7 @@ const tabs: {
         label: 'Agenda',
         permission: 'students.personal-page.viewSchedule',
     },
+    { key: 'clinics', label: 'Clínicas' },
     { key: 'appointments', label: 'Atendimentos' },
     {
         key: 'logs',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -33,10 +34,11 @@ class UpdateAttendanceRequest extends FormRequest
                 'integer',
                 Rule::exists('schedule_enrollments', 'id')
                     ->where('schedule_slot_id', $slot instanceof ScheduleSlot ? $slot->id : $slot)
+                    ->whereNot('status', ScheduleEnrollment::STATUS_CANCELED)
                     ->whereNull('deleted_at'),
             ],
             'students.*.attended' => [
-                'required',
+                'nullable',
                 'boolean',
             ],
         ];

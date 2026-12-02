@@ -90,6 +90,7 @@
 
 <script setup lang="ts">
 import { formatPeriodLabel } from '@/src/utils/formatters';
+import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
 import { Button } from '@/components/ui/button';
 import {
     type StudentTabContext,
@@ -146,18 +147,7 @@ const initials = computed(() => {
         : name[0].toUpperCase();
 });
 
-const currentPeriodLabel = computed(() => {
-    const periods = student?.value?.periods ?? [];
-    const withPivot = periods as Array<{
-        pivot?: { is_current?: boolean };
-        academic_year: number;
-        semester: number;
-        calendar_year: number;
-    }>;
-    const current = withPivot.find((p) => p.pivot?.is_current) ?? periods[0];
-
-    if (!current) return '—';
-
-    return formatPeriodLabel(current);
-});
+const currentPeriodLabel = computed(
+    () => formatPeriodLabel(findCurrentStudentPeriod(student.value.periods)) || '—',
+);
 </script>

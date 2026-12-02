@@ -28,7 +28,7 @@ export function useAttendance() {
     async function updateAttendance(
         slotId: number,
         students: {
-            student_id: number;
+            id: number;
             attended: boolean;
         }[]
     ) {
