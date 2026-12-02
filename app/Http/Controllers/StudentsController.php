@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Constants\StudentPeriodExitReasons;
 use App\Data\Students\StudentAppointmentsFiltersData;
+use App\Data\Students\StudentClinicAttendanceFiltersData;
 use App\Data\Students\StudentTableFiltersData;
 use App\Http\Requests\ActivateStudentRequest;
 use App\Http\Requests\BulkChangeStudentPeriodRequest;
@@ -10,11 +12,13 @@ use App\Http\Requests\DeactivateStudentRequest;
 use App\Http\Requests\OptionsStudentRequest;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\StudentAppointmentsRequest;
+use App\Http\Requests\StudentClinicAttendanceRequest;
 use App\Http\Requests\StudentScheduleRequest;
 use App\Http\Requests\TableStudentRequest;
 use App\Http\Requests\UpdateStudentAcademicDataRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Http\Resources\StudentAppointmentsResource;
+use App\Http\Resources\StudentClinicAttendanceResource;
 use App\Http\Resources\StudentClinicResource;
 use App\Http\Resources\StudentScheduleEventResource;
 use App\Http\Resources\PatientOptionResource;
@@ -44,6 +48,7 @@ class StudentsController extends Controller
 
         return Inertia::render('students/StudentsIndex', [
             'periods' => $this->periodService->all($universityId),
+            'periodExitReasons' => StudentPeriodExitReasons::options(),
         ]);
     }
 
@@ -110,6 +115,7 @@ class StudentsController extends Controller
         return Inertia::render('students/StudentTab', [
             'student' => $student,
             'periods' => $this->periodService->all($universityId),
+            'periodExitReasons' => StudentPeriodExitReasons::options(),
         ]);
     }
 
@@ -149,6 +155,7 @@ class StudentsController extends Controller
             $validated['student_ids'],
             $validated['period'],
             $request->user()->university_id,
+            $validated['period_change_reason'] ?? null,
         );
 
         return response()->json(['message' => 'Período dos estudantes atualizado com sucesso']);
@@ -215,6 +222,16 @@ class StudentsController extends Controller
         return PatientOptionResource::collection(
             $this->studentService->patients($student)
         );
+    }
+
+    public function clinicAttendance(StudentClinicAttendanceRequest $request, Student $student)
+    {
+        $clinics = $this->studentService->paginateClinicAttendance(
+            $student,
+            StudentClinicAttendanceFiltersData::fromRequest($request),
+        );
+
+        return StudentClinicAttendanceResource::collection($clinics);
     }
 
     public function appointments(StudentAppointmentsRequest $request, Student $student): StudentAppointmentsResource

@@ -143,8 +143,12 @@ async function loadStudents() {
             params: { period_id: slot.period_id, date: slot.date },
         });
 
-        if (slot === firstSlot.value) {
+        if (slot === firstSlot.value && addStudentsModal.isOpen.value) {
             studentOptions.value = data;
+            const eligibleIds = new Set(data.map((student) => student.value));
+            pendingStudents.value = pendingStudents.value.filter((student) =>
+                eligibleIds.has(student.value),
+            );
         }
     } catch {
         toast.error('Erro ao carregar estudantes');
@@ -260,19 +264,19 @@ async function submit() {
         toast.success('Estudantes adicionados com sucesso');
         close();
     } catch (error) {
-        if (
-            axios.isAxiosError(error) &&
-            error.response?.data?.errors?.capacity
-        ) {
-            capacityError.value = error.response.data.message;
+        const response = axios.isAxiosError(error)
+            ? error.response?.data
+            : undefined;
+
+        if (response?.errors?.capacity) {
+            capacityError.value = response.message;
             await loadSlotStudents();
         } else {
-            toast.error(
-                axios.isAxiosError(error)
-                    ? (error.response?.data?.message ??
-                          'Erro ao adicionar estudantes')
-                    : 'Erro ao adicionar estudantes',
-            );
+            toast.error(response?.message ?? 'Erro ao adicionar estudantes');
+
+            if (response?.errors?.period && addStudentsModal.isOpen.value) {
+                await loadStudents();
+            }
         }
     } finally {
         loading.value = false;
@@ -357,7 +361,7 @@ async function submit() {
                                 "
                                 class="mt-2 text-sm text-gray-500"
                             >
-                                Nenhum estudante disponível.
+                                Nenhum estudante disponível neste período.
                             </p>
                         </div>
                         <div>

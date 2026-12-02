@@ -168,6 +168,50 @@ class AttendanceAuthorizationTest extends TestCase
             ->assertJsonValidationErrors('students.0.id');
     }
 
+    public function test_saving_attendance_marks_blank_fields_as_missed(): void
+    {
+        $admin = $this->makeUser(Role::ADMIN);
+        $slot = $this->makeSlot($this->university);
+        $blank = $this->makeEnrollment($slot);
+        $omitted = $this->makeEnrollment($slot);
+        $absent = $this->makeEnrollment($slot);
+        $present = $this->makeEnrollment($slot);
+        $unsubmitted = $this->makeEnrollment($slot);
+
+        $this->actingAs($admin)
+            ->putJson(route('attendance.updateAttendance', $slot), [
+                'students' => [
+                    ['id' => $blank->id, 'attended' => null],
+                    ['id' => $omitted->id],
+                    ['id' => $absent->id, 'attended' => false],
+                    ['id' => $present->id, 'attended' => true],
+                ],
+            ])->assertOk();
+
+        $this->assertSame(ScheduleEnrollment::STATUS_MISSED, $blank->fresh()->status);
+        $this->assertSame(ScheduleEnrollment::STATUS_MISSED, $omitted->fresh()->status);
+        $this->assertSame(ScheduleEnrollment::STATUS_MISSED, $absent->fresh()->status);
+        $this->assertSame(ScheduleEnrollment::STATUS_ATTENDED, $present->fresh()->status);
+        $this->assertSame(ScheduleEnrollment::STATUS_ACTIVE, $unsubmitted->fresh()->status);
+    }
+
+    public function test_attendance_does_not_change_canceled_enrollments(): void
+    {
+        $admin = $this->makeUser(Role::ADMIN);
+        $slot = $this->makeSlot($this->university);
+        $enrollment = $this->makeEnrollment($slot);
+        $enrollment->update(['status' => ScheduleEnrollment::STATUS_CANCELED]);
+
+        $this->actingAs($admin)
+            ->putJson(route('attendance.updateAttendance', $slot), [
+                'students' => [['id' => $enrollment->id]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('students.0.id');
+
+        $this->assertSame(ScheduleEnrollment::STATUS_CANCELED, $enrollment->fresh()->status);
+    }
+
     private function makeEnrollment(ScheduleSlot $slot): ScheduleEnrollment
     {
         $user = $this->makeUser(Role::STUDENT);

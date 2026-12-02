@@ -1,19 +1,12 @@
+import type { PaginationMeta } from '@/types/pagination';
 import axios from 'axios';
 import { shallowReactive } from 'vue';
 
 type AppointmentSection = 'upcoming' | 'completed';
 
-export interface AppointmentPagination {
-    current_page: number;
-    from: number | null;
-    last_page: number;
-    to: number | null;
-    total: number;
-}
-
 interface AppointmentPage<Appointment> {
     appointments: Appointment[];
-    pagination: AppointmentPagination;
+    pagination: PaginationMeta;
     loading: boolean;
     error: boolean;
 }
@@ -21,7 +14,7 @@ interface AppointmentPage<Appointment> {
 type AppointmentResponse<Appointment> = Partial<
     Record<AppointmentSection, Appointment[]>
 > & {
-    meta: Partial<Record<AppointmentSection, AppointmentPagination>>;
+    meta: Partial<Record<AppointmentSection, PaginationMeta>>;
 };
 
 function emptyPage<Appointment>(): AppointmentPage<Appointment> {

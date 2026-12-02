@@ -49,6 +49,8 @@
             "allow_procedure_booking": "Permitir agendamento de procedimento",
             "clinic": "Clínica",
             "period": "Período",
+            "period_change_reason": "Motivo da mudança de período",
+            "canceled_enrollment_ids": "Inscrições canceladas na troca de período",
             "responsible": "Responsável",
             "status": "Status",
             "notes": "Observações",

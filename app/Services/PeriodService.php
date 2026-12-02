@@ -177,7 +177,7 @@ class PeriodService
         public function getIdByUserId(int $userId): ?int
         {
                 return StudentPeriod::query()
-                        ->where('is_current', true)
+                        ->current()
                         ->whereHas('student', fn($query) => $query->where('user_id', $userId))
                         ->value('period_id');
         }

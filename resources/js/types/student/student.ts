@@ -1,5 +1,10 @@
 import type { Period } from '../period';
 
+export interface StudentPeriodExitReasonOption {
+    value: string;
+    label: string;
+}
+
 export interface Address {
     id?: number;
     cep: string | null;

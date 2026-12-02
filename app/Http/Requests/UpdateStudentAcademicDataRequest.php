@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Constants\StudentPeriodExitReasons;
 use App\Validation\UniversityRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateStudentAcademicDataRequest extends FormRequest
 {
@@ -31,6 +33,7 @@ class UpdateStudentAcademicDataRequest extends FormRequest
                 'integer',
                 UniversityRule::exists('periods'),
             ],
+            'period_change_reason' => ['nullable', 'string', Rule::in(array_keys(StudentPeriodExitReasons::LABELS))],
         ];
     }
 
@@ -42,6 +45,7 @@ class UpdateStudentAcademicDataRequest extends FormRequest
             'registration.unique' => 'Registro acadêmico já está em uso.',
             'period.required' => 'Período é obrigatório.',
             'period.exists' => 'Período selecionado é inválido.',
+            'period_change_reason.in' => 'Selecione um motivo válido para a mudança de período.',
         ];
     }
 }

@@ -122,6 +122,86 @@ class ScheduleEnrollmentCapacityTest extends TestCase
         }
     }
 
+    public function test_staff_only_offers_and_enrolls_students_from_the_slots_current_period(): void
+    {
+        $oldSlot = $this->makeSlot(4, -1);
+        $futureSlot = $this->makeSlot(4, 1);
+        $eligible = $this->makeStudent();
+        $transferred = $this->makeStudent();
+        $closed = $this->makeStudent();
+        $destination = Period::create([
+            'university_id' => $this->university->id,
+            'academic_year' => 5,
+            'semester' => 2,
+            'calendar_year' => $this->period->calendar_year,
+        ]);
+        $transferred->currentPeriod()->update(['is_current' => false, 'ended_at' => today()]);
+        $transferred->currentPeriod()->create([
+            'period_id' => $destination->id,
+            'started_at' => today(),
+            'is_current' => true,
+        ]);
+        $closed->currentPeriod()->update(['ended_at' => today()]);
+
+        $attendance = $oldSlot->enrollments()->create([
+            'student_id' => $transferred->id,
+            'status' => ScheduleEnrollment::STATUS_ATTENDED,
+        ]);
+        $canceled = $futureSlot->enrollments()->create([
+            'student_id' => $transferred->id,
+            'status' => ScheduleEnrollment::STATUS_CANCELED,
+        ]);
+
+        $this->actingAs($this->staff)
+            ->getJson(route('students.options', ['period_id' => $this->period->id]))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.value', $eligible->id);
+
+        $this->getJson(route('schedules.enrollment.slots.students', $oldSlot))
+            ->assertOk()
+            ->assertJsonPath('0.value', $transferred->id);
+
+        $this->postJson(route('schedules.enrollment.store'), [
+            'schedule_slot_ids' => [$futureSlot->id],
+            'student_ids' => [$eligible->id, $transferred->id],
+        ])->assertUnprocessable()->assertJsonValidationErrors('period');
+
+        $this->assertSame(ScheduleEnrollment::STATUS_ATTENDED, $attendance->fresh()->status);
+        $this->assertSame(ScheduleEnrollment::STATUS_CANCELED, $canceled->fresh()->status);
+        $this->assertSame(0, $futureSlot->occupiedEnrollments()->count());
+
+        $this->postJson(route('schedules.enrollment.store'), [
+            'schedule_slot_ids' => [$futureSlot->id],
+            'student_ids' => [$eligible->id],
+        ])->assertOk();
+        $this->assertSame([$eligible->id], $futureSlot->occupiedEnrollments()->pluck('student_id')->all());
+    }
+
+    public function test_students_cannot_enroll_in_a_different_period_in_single_or_batch_requests(): void
+    {
+        $ownSlot = $this->makeSlot(4, 1);
+        $otherSlot = $this->makeSlot(4, 2);
+        $otherPeriod = Period::create([
+            'university_id' => $this->university->id,
+            'academic_year' => 4,
+            'semester' => 2,
+            'calendar_year' => $this->period->calendar_year,
+        ]);
+        $otherSlot->update(['period_id' => $otherPeriod->id]);
+        $student = $this->makeStudent();
+
+        $this->actingAs($student->user)
+            ->postJson(route('schedules.enrollment.enrollSlot'), ['slot_id' => $otherSlot->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('period');
+        $this->postJson(route('schedules.enrollment.slots.enrollment.multiple'), ['slot_ids' => [$ownSlot->id, $otherSlot->id]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('period');
+
+        $this->assertDatabaseCount('schedule_enrollments', 0);
+    }
+
     public function test_zero_and_null_capacity_allow_multiple_students(): void
     {
         $first = $this->makeStudent();
@@ -141,6 +221,7 @@ class ScheduleEnrollmentCapacityTest extends TestCase
         ];
         $nullCapacity = $this->postJson(route('schedules.openClinics.storeDay', $this->clinic), $openDay)
             ->assertOk()
+            ->assertJsonPath('slots.0.period_id', $this->period->id)
             ->assertJsonPath('slots.0.available_slots', 0)
             ->json('slots.0.id');
 
@@ -161,6 +242,42 @@ class ScheduleEnrollmentCapacityTest extends TestCase
             'available_slots' => 1,
         ])->assertUnprocessable()->assertJsonValidationErrors('available_slots');
         $this->assertSame(0, $zero->fresh()->available_slots);
+    }
+
+    public function test_editing_a_schedule_keeps_its_original_period(): void
+    {
+        $slot = $this->makeSlot(4, -1);
+        $student = $this->makeStudent();
+        $enrollment = $slot->enrollments()->create([
+            'student_id' => $student->id,
+            'status' => ScheduleEnrollment::STATUS_ATTENDED,
+        ]);
+        $otherPeriod = Period::create([
+            'university_id' => $this->university->id,
+            'academic_year' => 4,
+            'semester' => 2,
+            'calendar_year' => $this->period->calendar_year,
+        ]);
+        $url = route('schedules.slots.update', $slot);
+        $payload = [
+            'date' => $slot->date->toDateString(),
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+        ];
+
+        $this->actingAs($this->staff)
+            ->patchJson($url, $payload + ['period_id' => $otherPeriod->id, 'available_slots' => 5])
+            ->assertOk()
+            ->assertJsonPath('slots.period_id', $this->period->id)
+            ->assertJsonPath('slots.available_slots', 5);
+
+        $this->patchJson($url, $payload + ['available_slots' => 6])
+            ->assertOk()
+            ->assertJsonPath('slots.period_id', $this->period->id)
+            ->assertJsonPath('slots.available_slots', 6);
+
+        $this->assertDatabaseHas('schedule_slots', ['id' => $slot->id, 'period_id' => $this->period->id]);
+        $this->assertSame(ScheduleEnrollment::STATUS_ATTENDED, $enrollment->fresh()->status);
     }
 
     public function test_automatic_enrollment_fills_only_the_available_seats(): void

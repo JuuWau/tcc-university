@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatPeriodLabel } from '@/src/utils/formatters';
+import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
 import StatusBadge from '@/components/badges/StatusBadge.vue';
 import CreateButton from '@/components/buttons/CreateButton.vue';
 import StudentTableActionsButtons from '@/components/buttons/StudentTableActionsButtons.vue';
@@ -237,13 +238,8 @@ const columnDefs = [
         colId: 'period',
         sortable: false,
         filter: false,
-        valueGetter: (params: any) => {
-            const periods = params.data?.periods;
-            if (!periods?.length) return '';
-            const current =
-                periods.find((p: any) => p.pivot?.is_current) || periods[0];
-            return formatPeriodLabel(current);
-        },
+        valueGetter: ({ data }: { data?: Student }) =>
+            formatPeriodLabel(findCurrentStudentPeriod(data?.periods)),
     },
     {
         headerName: 'Status',
@@ -391,7 +387,7 @@ function onAction(payload: { action: string; student: Student }) {
 
             <BulkChangeStudentPeriodModal
                 :is-open="isChangePeriodModalOpen"
-                :student-ids="selectedStudents.map((student) => student.id)"
+                :students="selectedStudents"
                 :periods="periods"
                 @close="closeChangePeriodModal"
                 @updated="onStudentsPeriodUpdated"

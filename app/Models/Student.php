@@ -37,14 +37,13 @@ class Student extends Model
         return $this->belongsToMany(
             Period::class,
             'student_periods'
-        )->withPivot(['started_at', 'ended_at', 'is_current'])
+        )->withPivot(['started_at', 'ended_at', 'exit_reason', 'is_current'])
             ->withTimestamps();
     }
 
     public function currentPeriod()
     {
-        return $this->hasOne(StudentPeriod::class)
-            ->where('is_current', true);
+        return $this->hasOne(StudentPeriod::class)->current();
     }
 
     public function patients()

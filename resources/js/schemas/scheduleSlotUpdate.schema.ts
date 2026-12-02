@@ -2,10 +2,6 @@ import { z } from 'zod';
 
 export const scheduleSlotUpdateSchema = z
     .object({
-        period_id: z.coerce
-            .number({ message: 'Selecione o período.' })
-            .int()
-            .positive({ message: 'Selecione o período.' }),
         responsible_ids: z
             .array(z.coerce.number().int().positive())
             .min(1, 'Selecione pelo menos um responsável.'),

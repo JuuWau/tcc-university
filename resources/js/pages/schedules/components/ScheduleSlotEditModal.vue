@@ -137,7 +137,6 @@ async function submit() {
     clearErrors();
 
     const result = scheduleSlotUpdateSchema.safeParse({
-        period_id: row.period_id,
         responsible_ids: form.responsible_ids,
         date: form.date,
         start_time: form.start_time,
@@ -170,7 +169,6 @@ async function submit() {
         if (loading) loading.value = true;
 
         await axios.patch(`/schedules/slots/${row.id}`, {
-            period_id: result.data.period_id,
             responsible_ids: result.data.responsible_ids,
             date: result.data.date,
             start_time: result.data.start_time,
