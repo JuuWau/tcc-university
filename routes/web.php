@@ -247,6 +247,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/next-code', [PatientController::class, 'nextCode'])->name('patients.next-code')->middleware('permission:pre-patients.convert');
     });
 
+    //rotas
+
     Route::prefix('users')->group(function () {
         Route::get('/', [UsersController::class, 'index'])->name('users.index')->middleware('permission:users.view');
         Route::get('/table', [UsersController::class, 'table'])->name('users.table')->middleware('permission:users.view');
