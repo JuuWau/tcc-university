@@ -81,6 +81,63 @@ class RouteAuthorizationTest extends TestCase
             ->assertOk();
     }
 
+    public function test_student_can_paginate_their_patients_upcoming_and_past_schedules_independently(): void
+    {
+        $student = $this->makeStudent();
+        $patient = $this->makePatient($student);
+        $unassignedPatient = $this->makePatient(null);
+        $enrollment = $this->makeEnrollment($student);
+        $future = now()->addDays(3)->setTime(8, 0);
+        $payload = $this->bookingPayload($enrollment, $patient) + ['student_id' => $student->id];
+
+        $appointments = [];
+        foreach ([
+            Appointment::STATUS_SCHEDULED => $future,
+            Appointment::STATUS_CONFIRMED => $future->copy()->addHour(),
+            Appointment::STATUS_WAITING => $future->copy()->addHours(2),
+            Appointment::STATUS_COMPLETED => $future->copy()->subWeek(),
+        ] as $status => $start) {
+            $appointments[$status] = $patient->appointments()->create([
+                ...$payload,
+                'status' => $status,
+                'scheduled_start_at' => $start,
+                'scheduled_end_at' => $start->copy()->addHour(),
+            ]);
+        }
+
+        $params = ['patient' => $patient, 'per_page' => 1];
+        $firstPage = ['current_page' => 1, 'from' => 1, 'last_page' => 2, 'to' => 1, 'total' => 2];
+        $secondPage = ['current_page' => 2, 'from' => 2, 'last_page' => 2, 'to' => 2, 'total' => 2];
+
+        $this->actingAs($student->user)
+            ->getJson(route('patients.schedules', $params))
+            ->assertOk()
+            ->assertJsonCount(1, 'upcoming')
+            ->assertJsonCount(1, 'completed')
+            ->assertJsonPath('upcoming.0.id', $appointments[Appointment::STATUS_SCHEDULED]->id)
+            ->assertJsonPath('upcoming.0.student.id', $student->id)
+            ->assertJsonPath('completed.0.id', $appointments[Appointment::STATUS_WAITING]->id)
+            ->assertJsonPath('meta.upcoming', $firstPage)
+            ->assertJsonPath('meta.completed', $firstPage);
+
+        $this->getJson(route('patients.schedules', $params + ['section' => 'upcoming', 'page' => 2]))
+            ->assertOk()
+            ->assertJsonPath('upcoming.0.id', $appointments[Appointment::STATUS_CONFIRMED]->id)
+            ->assertJsonPath('meta.upcoming', $secondPage)
+            ->assertJsonMissingPath('completed');
+
+        $this->getJson(route('patients.schedules', $params + ['section' => 'completed', 'page' => 2]))
+            ->assertOk()
+            ->assertJsonPath('completed.0.id', $appointments[Appointment::STATUS_COMPLETED]->id)
+            ->assertJsonPath('meta.completed', $secondPage)
+            ->assertJsonMissingPath('upcoming');
+
+        $this->getJson(route('patients.schedules', ['patient' => $unassignedPatient]))->assertForbidden();
+        $this->getJson(route('patients.schedules', ['patient' => $patient, 'section' => 'invalid', 'page' => 0, 'per_page' => 51]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['section', 'page', 'per_page']);
+    }
+
     public function test_student_cannot_change_schedule_slots(): void
     {
         $slot = $this->makeSlot();

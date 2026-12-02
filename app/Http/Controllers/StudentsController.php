@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Students\StudentAppointmentsFiltersData;
 use App\Data\Students\StudentTableFiltersData;
 use App\Http\Requests\ActivateStudentRequest;
 use App\Http\Requests\BulkChangeStudentPeriodRequest;
 use App\Http\Requests\DeactivateStudentRequest;
 use App\Http\Requests\OptionsStudentRequest;
 use App\Http\Requests\StoreStudentRequest;
+use App\Http\Requests\StudentAppointmentsRequest;
 use App\Http\Requests\StudentScheduleRequest;
 use App\Http\Requests\TableStudentRequest;
 use App\Http\Requests\UpdateStudentAcademicDataRequest;
 use App\Http\Requests\UpdateStudentRequest;
-use App\Http\Resources\StudentAppointmentResource;
+use App\Http\Resources\StudentAppointmentsResource;
 use App\Http\Resources\StudentClinicResource;
 use App\Http\Resources\StudentScheduleEventResource;
 use App\Http\Resources\PatientOptionResource;
@@ -20,7 +22,6 @@ use App\Http\Resources\StudentTableResource;
 use App\Models\Student;
 use App\Services\StudentService;
 use App\Services\PeriodService;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
@@ -216,19 +217,12 @@ class StudentsController extends Controller
         );
     }
 
-    public function appointments(Student $student)
+    public function appointments(StudentAppointmentsRequest $request, Student $student): StudentAppointmentsResource
     {
-        $this->authorize('view', $student);
+        $pages = $this->studentService->appointments(
+            StudentAppointmentsFiltersData::fromRequest($request, $student->id)
+        );
 
-        $appointments = $this->studentService->appointments($student);
-
-        return response()->json([
-            'upcoming' => StudentAppointmentResource::collection(
-                $appointments['upcoming']
-            ),
-            'completed' => StudentAppointmentResource::collection(
-                $appointments['completed']
-            ),
-        ]);
+        return new StudentAppointmentsResource($pages);
     }
 }
