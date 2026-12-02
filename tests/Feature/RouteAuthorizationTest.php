@@ -263,7 +263,7 @@ class RouteAuthorizationTest extends TestCase
             ->deleteJson(route('patients.destroy', $patient))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('patient')
-            ->assertJsonPath('message', 'Não é possível excluir este paciente porque ele já possui vínculos. Para preservar o histórico, inative o cadastro.');
+            ->assertJsonPath('message', 'Não é possível excluir este paciente porque ele já possui vínculos. Para preservar o histórico, apenas deixe o cadastro inativo.');
 
         $this->assertNotSoftDeleted($patient);
         $this->assertSoftDeleted($appointment);

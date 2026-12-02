@@ -35,7 +35,8 @@ class ProfessorDashboardController extends Controller
         return ProfessorDashboardAppointmentResource::collection($appointments);
     }
 
-    public function upcomingSession(ProfessorDashboardUpcomingSessionsRequest $request){
+    public function upcomingSessions(ProfessorDashboardUpcomingSessionsRequest $request)
+    {
         $sessions = $this->dashboardService->upcomingSessions(
             $request->user(),
             $request->integer('per_page', 5),
