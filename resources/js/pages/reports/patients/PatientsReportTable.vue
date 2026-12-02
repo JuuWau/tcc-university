@@ -61,6 +61,7 @@ const columnDefs = computed(() => [
         valueGetter: (params: any) => {
             const types: Record<string, string> = {
                 pediatrics: 'Pediatria',
+                pediatric: 'Pediatria',
                 adult: 'Adulto',
             };
 

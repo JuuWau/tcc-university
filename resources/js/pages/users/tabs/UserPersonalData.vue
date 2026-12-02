@@ -46,7 +46,7 @@
                     Perfil
                 </p>
                 <p class="mt-1 text-sm font-medium text-gray-900">
-                    {{ user?.role?.name ?? '—' }}
+                    {{ user?.roles?.[0]?.name ?? '—' }}
                 </p>
             </div>
             <div>

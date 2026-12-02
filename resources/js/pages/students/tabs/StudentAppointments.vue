@@ -64,7 +64,7 @@ onMounted(async () => {
 
                 <PatientScheduleSection
                     v-model:open="completedOpen"
-                    title="Atendimentos realizados"
+                    title="Atendimentos realizados ou passados"
                     description="Histórico de atendimentos do estudante"
                     :count="completedAppointments.length"
                 >
@@ -76,7 +76,7 @@ onMounted(async () => {
                         v-else-if="completedAppointments.length === 0"
                         class="py-4 text-sm text-gray-500"
                     >
-                        Nenhum atendimento realizado.
+                        Nenhum atendimento anterior.
                     </div>
 
                     <div v-else class="space-y-3">

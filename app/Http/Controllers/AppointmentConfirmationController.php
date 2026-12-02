@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateAppointmentStatusRequest;
+use App\Http\Requests\AppointmentConfirmationListRequest;
 use App\Http\Resources\AppointmentConfirmationResource;
 use App\Models\Appointment;
 use App\Services\AppointmentConfirmationService;
-use App\Services\ClinicService;
-use App\Services\PeriodService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class AppointmentConfirmationController extends Controller
@@ -22,15 +22,17 @@ class AppointmentConfirmationController extends Controller
         $universityId = $request->user()?->university_id;
 
         $user = $request->user();
+        $appointments = $this->appointmentConfirmationService->list(
+            $user,
+            ['date' => now()->toDateString()],
+        );
+
         return Inertia::render(
             'appointments-confirmation/AppointmentsConfirmationIndex',
             [
                 'appointments' => AppointmentConfirmationResource::collection(
-                    $this->appointmentConfirmationService->list($user,
-                    [
-                        'date' => now()->toDateString(),
-                    ])
-                )->resolve(),
+                    $appointments,
+                )->response()->getData(true),
                 'clinics' => $this->appointmentConfirmationService->getAvailableClinics($user, $universityId),
                 'periods' => $this->appointmentConfirmationService->getAvailablePeriods($user, $universityId),
                 'filters' => [
@@ -43,21 +45,19 @@ class AppointmentConfirmationController extends Controller
         );
     }
 
-    public function list(Request $request)
+    public function list(AppointmentConfirmationListRequest $request)
     {
         try {
             $appointments = $this->appointmentConfirmationService->list(
                 $request->user(),
-                $request->all()
+                $request->validated(),
+                $request->integer('per_page', 10),
+                $request->integer('page', 1),
             );
 
-            return response()->json([
-                'appointments' => AppointmentConfirmationResource::collection(
-                    $appointments
-                )
-            ]);
+            return AppointmentConfirmationResource::collection($appointments);
 
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
 
             report($e);
 
@@ -78,7 +78,9 @@ class AppointmentConfirmationController extends Controller
             return response()->json([
                 'message' => 'Status atualizado com sucesso.',
             ]);
-        } catch (Throwable $e) {
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
             report($e);
 
             return response()->json([

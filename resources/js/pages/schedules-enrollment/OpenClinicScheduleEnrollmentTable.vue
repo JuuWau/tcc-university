@@ -13,7 +13,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, CheckCheck, X } from 'lucide-vue-next';
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue';
-import { formatDateBr, formatTimeRange } from '@/src/utils/formatters';
+import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import OpenClinicScheduleEnrollmentSlotCard from './components/OpenClinicScheduleEnrollmentSlotCard.vue';
 
 const emit = defineEmits<{
@@ -52,6 +52,7 @@ const form = reactive({
 });
 
 watch(filters, (next) => {
+    form.period_id = next?.period_id ?? null;
     form.date = next?.date ?? '';
 }, { deep: true, immediate: true });
 
@@ -84,6 +85,7 @@ async function fetchSlots() {
         }>(`/schedule-enrollment/open-clinic/${clinic.value.id}/table`, {
             params: {
                 page: pageNumber.value,
+                period_id: form.period_id ?? undefined,
                 per_page: perPage.value,
                 sort_field: sortField.value,
                 sort_dir: sortDir.value,
@@ -108,7 +110,8 @@ async function fetchSlots() {
 function isRowSelectable(rowNode: any) {
     return (
         rowNode.data?.allow_student_booking &&
-        !rowNode.data?.is_enrolled
+        !rowNode.data?.is_enrolled &&
+        rowNode.data?.remaining_seats !== 0
     );
 }
 
@@ -122,6 +125,7 @@ function canSelectSlot(slot: OpenClinicScheduleEnrollmentRow): boolean {
     return (
         slot.allow_student_booking &&
         !slot.is_enrolled &&
+        slot.remaining_seats !== 0 &&
         !selectedRows.value.some((selected) => selected.date === slot.date)
     );
 }
@@ -155,7 +159,6 @@ watch([pageNumber, perPage, sortField, sortDir], () => {
 });
 
 function clearFilters() {
-    form.period_id = null;
     form.date = '';
 }
 
@@ -237,6 +240,8 @@ const columnDefs = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
+        minWidth: 190,
+        valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
         flex: 1,
         sortable: true,
         filter: false,

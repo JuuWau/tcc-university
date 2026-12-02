@@ -19,6 +19,7 @@ import {
 import { computed, inject } from 'vue';
 
 const schedule = inject(StudentScheduleContextKey) as StudentScheduleContext;
+const props = withDefaults(defineProps<{ readOnly?: boolean }>(), { readOnly: false });
 
 const emit = defineEmits<{
     (e: 'edit', appointment: any): void;
@@ -46,7 +47,7 @@ const slotStartTime = computed(() => schedule.slotStartTime?.value);
 const slotEndTime = computed(() => schedule.slotEndTime?.value);
 
 const canCreateAppointments = computed(
-    () => !!selectedDate.value && !isPastDate(selectedDate.value),
+    () => !props.readOnly && !!selectedDate.value && !isPastDate(selectedDate.value),
 );
 
 function getAppointmentClassName(status: string) {
@@ -171,12 +172,12 @@ const calendarOptions = computed(() => ({
 
     headerToolbar: false,
 
-    editable: true,
+    editable: !props.readOnly,
 
     longPressDelay: 300,
     eventLongPressDelay: 300,
     selectLongPressDelay: 300,
-    eventClick: handleEventClick,
+    eventClick: props.readOnly ? undefined : handleEventClick,
     select: handleDateSelect,
     eventDrop: saveEventTime,
     eventResize: saveEventTime,
@@ -186,6 +187,7 @@ const calendarOptions = computed(() => ({
     initialDate: selectedDate.value,
 
     eventAllow: (dropInfo) => {
+        if (props.readOnly) return false;
         const newStart = dropInfo.start;
         const newEnd = dropInfo.end ?? dropInfo.start;
 
@@ -218,10 +220,10 @@ const calendarOptions = computed(() => ({
                 {{ formatDateBr(selectedDate) }}
             </p>
 
-            <p
-                v-if="!canCreateAppointments"
-                class="mt-1 text-sm text-amber-600"
-            >
+            <p v-if="props.readOnly" class="mt-1 text-sm text-amber-600">
+                Aluno inativo: não é possível criar ou editar agendamentos.
+            </p>
+            <p v-else-if="!canCreateAppointments" class="mt-1 text-sm text-amber-600">
                 Este dia já passou. Não é possível criar novos agendamentos.
             </p>
         </div>

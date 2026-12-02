@@ -76,7 +76,7 @@ dashboard.loadDashboard();
             >
                 <button
                     type="button"
-                    class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-gray-50"
+                    class="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-gray-50"
                     :aria-expanded="showSchedule"
                     @click="showSchedule = !showSchedule"
                 >
@@ -107,7 +107,7 @@ dashboard.loadDashboard();
             >
                 <button
                     type="button"
-                    class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-gray-50"
+                    class="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-gray-50"
                     :aria-expanded="showAppointments"
                     @click="showAppointments = !showAppointments"
                 >
@@ -138,7 +138,7 @@ dashboard.loadDashboard();
             >
                 <button
                     type="button"
-                    class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-gray-50"
+                    class="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-gray-50"
                     :aria-expanded="showPatients"
                     @click="showPatients = !showPatients"
                 >

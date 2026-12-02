@@ -71,6 +71,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/student/appointments', [StudentDashboardController::class, 'appointments'])->name('dashboard.student.appointments')->middleware('role:student');
         Route::get('/student/patients', [StudentDashboardController::class, 'patients'])->name('dashboard.student.patients')->middleware('role:student');
         Route::get('/professor/data', [ProfessorDashboardController::class, 'professor'])->name('dashboard.professor.data')->middleware('role:professor');
+        Route::get('/professor/sessions/{slot}/appointments', [ProfessorDashboardController::class, 'appointments'])->name('dashboard.professor.session.appointments')->middleware('role:professor');
+        Route::get('/professor/upcoming-sessions', [ProfessorDashboardController::class, 'upcomingSessions'])->name('dashboard.professor.upcoming-sessions')->middleware('role:professor');
     });
 
     Route::prefix('schedules')->group(function () {
@@ -183,20 +185,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('students')->group(function () {
         Route::patch('/{student}/academic-data', [StudentsController::class, 'updateAcademicData'])->name('students.update.academic-data')->middleware('permission:students.personal-page.updateHeaderData');
         Route::patch('/bulk-period', [StudentsController::class, 'bulkChangePeriod'])->name('students.bulk-period')->middleware('permission:students.bulkChangePeriod');
-        Route::get('/{student}/clinics', [StudentsController::class, 'availableClinics'])->name('students.availableClinics')->middleware('permission:students.personal-page.viewSchedule');
-        Route::get('/{student}/schedule', [StudentsController::class, 'schedule'])->name('students.schedule')->middleware('permission:students.personal-page.viewSchedule');
+        Route::get('/{student}/clinics', [StudentsController::class, 'availableClinics'])->name('students.availableClinics')->middleware('permission:students.personal-page.viewSchedule')->withTrashed();
+        Route::get('/{student}/schedule', [StudentsController::class, 'schedule'])->name('students.schedule')->middleware('permission:students.personal-page.viewSchedule')->withTrashed();
         Route::patch('/{student}', [StudentsController::class, 'update'])->name('students.update')->middleware('permission:students.personal-page.updatePersonalData');
         Route::get('/', [StudentsController::class, 'index'])->name('students.index')->middleware('permission:students.view');
         Route::get('/table', [StudentsController::class, 'table'])->name('students.table')->middleware('permission:students.view');
         Route::post('/', [StudentsController::class, 'store'])->name('students.store')->middleware('permission:students.create');
         Route::post('/resend-invite/{student}', [StudentsController::class, 'resendInvite'])->name('students.invite')->middleware('permission:students.invite');
         Route::get('/options', [StudentsController::class, 'options'])->name('students.options')->middleware('permission:open-schedule-management.enrollStudent');
-        Route::get('/{student}', [StudentsController::class, 'show'])->name('students.show')->middleware('permission:students.personal-page.view');
+        Route::get('/{student}', [StudentsController::class, 'show'])->name('students.show')->middleware('permission:students.personal-page.view')->withTrashed();
         Route::delete('/{student}', [StudentsController::class, 'destroy'])->name('students.destroy')->middleware('permission:students.delete');
         Route::delete('/deactivate/{student}', [StudentsController::class, 'deactivate'])->name('students.deactivate')->middleware('permission:students.deactivate');
         Route::delete('/activate/{student}', [StudentsController::class, 'activate'])->name('students.activate')->middleware('permission:students.activate');
-        Route::get('/{student}/patients', [StudentsController::class, 'patients'])->name('students.patients')->middleware('permission:students.personal-page.viewSchedule');
-        Route::get('/{student}/appointments', [StudentsController::class, 'appointments'])->name('students.appointments')->middleware('permission:students.personal-page.view');
+        Route::get('/{student}/patients', [StudentsController::class, 'patients'])->name('students.patients')->middleware('permission:students.personal-page.viewSchedule')->withTrashed();
+        Route::get('/{student}/appointments', [StudentsController::class, 'appointments'])->name('students.appointments')->middleware('permission:students.personal-page.view')->withTrashed();
     });
 
     Route::prefix('student-calendar')->group(function () {
@@ -218,6 +220,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [PatientController::class, 'index'])->name('patients.index')->middleware('permission:patients.view');
         Route::get('/table', [PatientController::class, 'table'])->name('patients.table')->middleware('permission:patients.view');
         Route::post('/import', [PatientController::class, 'import'])->name('patients.import')->middleware('permission:patients.import');
+        Route::get('/import/template', [PatientController::class, 'importTemplate'])->name('patients.import.template')->middleware('permission:patients.import');
         Route::get('/imports/{import}', [PatientController::class, 'importStatus'])->name('patients.import.status')->middleware('permission:patients.import');
         Route::get('/{patient}', [PatientController::class, 'show'])->name('patients.show')->whereNumber('patient');
         Route::post('/', [PatientController::class, 'store'])->name('patients.store')->middleware('permission:patients.create');
@@ -237,6 +240,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{patient}/evaluations/{evaluation}', [ClinicalEvaluationController::class, 'update'])->name('patients.evaluations.update')->middleware('permission:patients.personal-page.manageEvaluations')->whereNumber(['patient', 'evaluation']);
         Route::delete('/{patient}/evaluations/{evaluation}', [ClinicalEvaluationController::class, 'destroy'])->name('patients.evaluations.destroy')->middleware('permission:patients.personal-page.manageEvaluations')->whereNumber(['patient', 'evaluation']);
         Route::get('/schedule/{patient}/clinics', [PatientController::class, 'getEnrolledClinics'])->name('patients.getEnrolledClinics')->middleware('permission:patients.personal-page.viewAppointments');
+        Route::get('/schedule-clinics/options', [PatientController::class, 'getScheduleClinicOptions'])->name('patients.scheduleClinicOptions')->middleware('permission:patients.personal-page.viewAppointments');
         Route::get('/schedule/{clinic}/periods', [PatientController::class, 'getClinicPeriods'])->name('patients.getClinicPeriods')->middleware('permission:patients.personal-page.viewAppointments');
         Route::get('/schedule/{patient}/students', [PatientController::class, 'getClinicStudents'])->name('patients.getClinicStudents')->middleware('permission:patients.personal-page.viewAppointments');
         Route::get('/next-code', [PatientController::class, 'nextCode'])->name('patients.next-code')->middleware('permission:pre-patients.convert');
@@ -295,6 +299,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{prePatient}', [PrePatientController::class, 'update'])->name('pre-patients.update')->middleware('permission:pre-patients.update');
         Route::delete('/{prePatient}', [PrePatientController::class, 'destroy'])->name('pre-patients.destroy')->middleware('permission:pre-patients.delete');
         Route::post('/{prePatient}/convert', [PrePatientController::class, 'convert'])->name('pre-patients.convert')->middleware('permission:pre-patients.convert');
+        Route::post('/{prePatient}/undo-conversion', [PrePatientController::class, 'undoConversion'])->name('pre-patients.undo-conversion')->middleware('permission:pre-patients.convert');
         Route::get('/options/{clinic}', [PrePatientController::class, 'availablePrePatients'])->name('pre-patients.availablePrePatients')->middleware('permission:clinics-management.addPatientToWaitingList');
     });
 });

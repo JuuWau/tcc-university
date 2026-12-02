@@ -90,7 +90,7 @@ provide(OpenClinicsManagementKey, {
                             <BaseInput
                                 v-model="search"
                                 type="text"
-                                placeholder="Buscar usuário..."
+                                placeholder="Buscar clínicas..."
                                 :icon="Search"
                             />
                         </div>

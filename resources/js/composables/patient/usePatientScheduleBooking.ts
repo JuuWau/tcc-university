@@ -136,7 +136,7 @@ export function usePatientScheduleBooking(patientId: number, patientName: string
 
         try {
             const { data } = await axios.get(
-                `/clinics/options`,
+                `/patients/schedule-clinics/options`,
             );
 
             clinics.value = data.data ?? data;

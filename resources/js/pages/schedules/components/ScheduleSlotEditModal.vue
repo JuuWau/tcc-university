@@ -105,7 +105,7 @@ watch(
         form.date = String(row.date).slice(0, 10);
         form.start_time = timeToInput(row.start_time);
         form.end_time = timeToInput(row.end_time);
-        form.available_slots = row.available_slots;
+        form.available_slots = row.available_slots ?? 0;
         form.allow_student_booking = row.allow_student_booking;
         form.allow_student_enrollment = row.allow_student_enrollment;
         form.allow_procedure_booking = row.allow_procedure_booking;

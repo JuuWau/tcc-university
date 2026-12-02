@@ -63,7 +63,7 @@ provide(ClinicManagementKey, {
                     </h1>
 
                     <p class="text-sm text-gray-500">
-                        Visualize as clínicas e acompanhe pacientes
+                        Visualize as clínicas e acompanhe pré-pacientes
                         ativos e listas de espera.
                     </p>
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToUniversity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ScheduleSlot extends Model
@@ -27,6 +28,7 @@ class ScheduleSlot extends Model
     {
         return [
             'date' => 'date',
+            'available_slots' => 'integer',
         ];
     }
 
@@ -55,8 +57,22 @@ class ScheduleSlot extends Model
         )->withTimestamps();
     }
 
-    public function enrollments()
+    public function enrollments(): HasMany
     {
         return $this->hasMany(ScheduleEnrollment::class);
+    }
+
+    public function occupiedEnrollments(): HasMany
+    {
+        return $this->enrollments()->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED);
+    }
+
+    public function remainingSeats(?int $occupiedCount = null): ?int
+    {
+        if ($this->available_slots <= 0) {
+            return null;
+        }
+
+        return max(0, $this->available_slots - ($occupiedCount ?? $this->occupiedEnrollments()->count()));
     }
 }

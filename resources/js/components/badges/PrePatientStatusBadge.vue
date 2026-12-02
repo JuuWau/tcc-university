@@ -11,7 +11,6 @@ const normalizedValue = rawValue.toLowerCase();
 const statusLabels: Record<string, string> = {
 	waiting: 'Aguardando',
 	converted: 'Convertido',
-	cancelled: 'Cancelado',
 };
 
 const classes: Record<string, string> = {

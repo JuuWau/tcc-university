@@ -36,15 +36,22 @@ class Appointment extends Model
         ];
     }
 
+    public static function pendingStatuses(): array
+    {
+        return [
+            self::STATUS_SCHEDULED,
+            self::STATUS_CONFIRMED,
+            self::STATUS_WAITING,
+        ];
+    }
+
     /**
      * Status em que o atendimento ocupa o horário do aluno.
      */
     public static function occupyingStatuses(): array
     {
         return [
-            self::STATUS_SCHEDULED,
-            self::STATUS_CONFIRMED,
-            self::STATUS_WAITING,
+            ...self::pendingStatuses(),
             self::STATUS_COMPLETED,
         ];
     }

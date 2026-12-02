@@ -3,6 +3,14 @@
         <div class="w-full space-y-8 p-4 sm:p-8">
             <StudentHeader />
 
+            <div
+                v-if="isInactive"
+                class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                role="status"
+            >
+                Este aluno está inativo. Não é possível editar seus dados ou realizar agendamentos.
+            </div>
+
             <nav class="flex flex-wrap gap-2 rounded-2xl bg-gray-100 p-1">
                 <button
                     v-for="tab in visibleTabs"
@@ -73,10 +81,13 @@ const can = (permission: string) => {
     return props.auth.permissions.includes(permission);
 };
 
+const isInactive = computed(() => !!student.value.deleted_at);
+
 const editModalOpen = ref(false);
 const academicDataEditModalOpen = ref(false);
 provide(StudentTabContextKey, {
     student,
+    isInactive,
     editModalOpen,
     academicDataEditModalOpen,
 });

@@ -20,6 +20,7 @@ use App\Models\Student;
 use App\Models\UserActionLog;
 use App\Models\UserInvite;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -752,17 +753,28 @@ class StudentService
                         'enrollment.slot.responsibles.person',
                 ];
 
+                $upcomingStatuses = [
+                        Appointment::STATUS_SCHEDULED,
+                        Appointment::STATUS_CONFIRMED,
+                        Appointment::STATUS_WAITING,
+                ];
+
                 $upcoming = Appointment::query()
                         ->with($relations)
                         ->where('student_id', $student->id)
                         ->where('scheduled_start_at', '>=', now())
+                        ->whereIn('status', $upcomingStatuses)
                         ->orderBy('scheduled_start_at')
                         ->get();
 
                 $completed = Appointment::query()
                         ->with($relations)
                         ->where('student_id', $student->id)
-                        ->where('scheduled_start_at', '<', now())
+                        ->where(function (Builder $query) use ($upcomingStatuses) {
+                                $query
+                                        ->where('scheduled_start_at', '<', now())
+                                        ->orWhereNotIn('status', $upcomingStatuses);
+                        })
                         ->orderByDesc('scheduled_start_at')
                         ->get();
 

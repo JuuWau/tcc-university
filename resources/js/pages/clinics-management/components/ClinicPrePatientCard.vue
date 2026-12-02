@@ -31,10 +31,19 @@ const enrolledTimeLabel = computed(() => {
 	const enrolled = new Date(props.prePatient.enrolled_at);
 	const today = new Date();
 
-	const diff = today.getTime() - enrolled.getTime();
-
-	const days = Math.floor(
-		diff / (1000 * 60 * 60 * 24),
+	const enrolledDay = Date.UTC(
+		enrolled.getFullYear(),
+		enrolled.getMonth(),
+		enrolled.getDate(),
+	);
+	const todayDay = Date.UTC(
+		today.getFullYear(),
+		today.getMonth(),
+		today.getDate(),
+	);
+	const days = Math.max(
+		0,
+		Math.floor((todayDay - enrolledDay) / 86_400_000),
 	);
 
 	return `${days} ${days === 1 ? 'dia' : 'dias'}`;

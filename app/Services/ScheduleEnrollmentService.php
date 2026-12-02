@@ -7,112 +7,97 @@ use App\Models\Appointment;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ScheduleEnrollmentService
 {
         public function attachStudents(array $slotIds, array $studentIds, int $universityId): void
         {
-                $slots = ScheduleSlot::query()
-                        ->with([
-                                'clinic',
-                                'period',
-                        ])
-                        ->where('university_id', $universityId)
-                        ->whereIn('id', $slotIds)
-                        ->get();
+                DB::transaction(function () use ($slotIds, $studentIds, $universityId) {
+                        $slots = $this->lockSlots($slotIds, $universityId);
+                        $students = Student::query()->with('person')
+                                ->where('university_id', $universityId)
+                                ->whereKey($studentIds)
+                                ->get();
 
-                foreach ($slots as $slot) {
-                        foreach ($studentIds as $studentId) {
-
-                                $enrollment = ScheduleEnrollment::withTrashed()
-                                        ->where('schedule_slot_id', $slot->id)
-                                        ->where('student_id', $studentId)
-                                        ->first();
-
-                                $student = Student::with('person')->find($studentId);
-
-                                $clinicName = $slot->clinic?->name ?? "ID: {$slot->clinic_id}";
-                                $periodName = $slot->period
-                                        ? $slot->period->label
-                                        : "ID: {$slot->period_id}";
-
-                                $slotDescription = "{$clinicName} - {$periodName} ({$slot->date} {$slot->start_time} às {$slot->end_time})";
-
-                                if ($enrollment) {
-                                        if ($enrollment->trashed()) {
-                                                $enrollment->restore();
-
-                                                $enrollment->update([
-                                                        'status' => ScheduleEnrollment::STATUS_ACTIVE,
-                                                ]);
-
-                                                ActivityLogService::updated(
-                                                        ActivityModules::ENROLLMENTS,
-                                                        "Estudante {$student?->person?->name} matriculado na clínica {$clinicName}, período {$periodName}, no dia {$slot->date}.",
-                                                        $enrollment,
-                                                        [
-                                                                'status' => [
-                                                                        'old' => 'deleted',
-                                                                        'new' => ScheduleEnrollment::STATUS_ACTIVE,
-                                                                ],
-                                                                'slot' => $slotDescription,
-                                                        ],
-                                                );
-                                        }
-
-                                        continue;
+                        foreach ($slots as $slot) {
+                                foreach ($students as $student) {
+                                        $this->enrollStudent($slot, $student);
                                 }
-
-                                $enrollment = ScheduleEnrollment::create([
-                                        'schedule_slot_id' => $slot->id,
-                                        'student_id' => $studentId,
-                                        'status' => ScheduleEnrollment::STATUS_ACTIVE,
-                                ]);
-
-                                ActivityLogService::created(
-                                        ActivityModules::ENROLLMENTS,
-                                        "Matrícula do estudante {$student?->person?->name} adicionada na clínica {$clinicName}, período {$periodName}, no dia {$slot->date}.",
-                                        $enrollment,
-                                        [
-                                                'slot' => $slotDescription,
-                                        ],
-                                );
                         }
-                }
+                });
         }
 
-        public function getSlotStudents(int $slotId)
+        /** The caller must hold a lock on the slot within its transaction. */
+        public function enrollPeriodStudents(ScheduleSlot $slot, bool $restoreCanceled = false): void
         {
-                $slot = ScheduleSlot::with(['enrollments.student.person',])->findOrFail($slotId);
+                if (!$slot->allow_student_enrollment) {
+                        return;
+                }
 
-                return $slot->enrollments
-                        ->map(function ($enrollment) {
-                                return [
-                                        'value' => $enrollment->student->id,
-                                        'label' =>
-                                        $enrollment->student->registration .
-                                                ' - ' .
-                                                $enrollment->student->person?->name,
-                                ];
-                        });
+                $remainingSeats = $slot->remainingSeats();
+                if ($remainingSeats === 0) {
+                        return;
+                }
+
+                $studentIds = Student::query()
+                        ->where('university_id', $slot->university_id)
+                        ->whereHas('currentPeriod', fn ($query) => $query
+                                ->where('period_id', $slot->period_id)
+                                ->whereNull('ended_at'))
+                        ->whereDoesntHave('enrollments', fn ($query) => $query
+                                ->where('schedule_slot_id', $slot->id)
+                                ->when(
+                                        $restoreCanceled,
+                                        fn ($query) => $query->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED),
+                                        fn ($query) => $query->withTrashed(),
+                                ))
+                        ->orderBy('id')
+                        ->when($remainingSeats !== null, fn ($query) => $query->limit($remainingSeats))
+                        ->pluck('id');
+
+                $timestamp = now();
+                $enrollments = $studentIds->map(fn (int $studentId) => [
+                        'schedule_slot_id' => $slot->id,
+                        'student_id' => $studentId,
+                        'status' => ScheduleEnrollment::STATUS_ACTIVE,
+                        'deleted_at' => null,
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                ]);
+
+                ScheduleEnrollment::query()->upsert(
+                        $enrollments->all(),
+                        ['schedule_slot_id', 'student_id'],
+                        ['status', 'deleted_at', 'updated_at'],
+                );
+        }
+
+        public function getSlotStudents(ScheduleSlot $slot)
+        {
+                return $slot->occupiedEnrollments()
+                        ->with(['student' => fn ($query) => $query->withTrashed()->with('person')])
+                        ->get()
+                        ->map(fn (ScheduleEnrollment $enrollment) => [
+                                'value' => $enrollment->student_id,
+                                'label' => $enrollment->student->registration.' - '.$enrollment->student->person?->name,
+                        ]);
         }
 
         public function removeStudentFromSlot(int $slotId, int $studentId)
         {
                 DB::transaction(function () use ($slotId, $studentId) {
-                        $enrollment = ScheduleEnrollment::where('schedule_slot_id', $slotId)
+                        $slot = ScheduleSlot::with(['clinic', 'period'])->lockForUpdate()->findOrFail($slotId);
+
+                        $enrollment = $slot->enrollments()
                                 ->where('student_id', $studentId)
                                 ->first();
 
                         if (!$enrollment) {
                                 return;
                         }
-
-                        $slot = ScheduleSlot::with([
-                                'clinic',
-                                'period',
-                        ])->find($slotId);
 
                         $student = Student::with('person')->find($studentId);
 
@@ -173,12 +158,8 @@ class ScheduleEnrollmentService
         public function enrollMultipleSlots(array $slotIds, int $studentId, int $universityId): void
         {
                 DB::transaction(function () use ($slotIds, $studentId, $universityId) {
-                        $slots = ScheduleSlot::query()
-                                ->where('university_id', $universityId)
-                                ->whereIn('id', $slotIds)
-                                ->get();
-
-                        $student = Student::find($studentId);
+                        $slots = $this->lockSlots($slotIds, $universityId);
+                        $student = Student::with('person')->findOrFail($studentId);
                         $enrolledCount = 0;
                         $restoredCount = 0;
 
@@ -187,78 +168,19 @@ class ScheduleEnrollmentService
                                         continue;
                                 }
 
-                                $alreadyEnrolled = ScheduleEnrollment::withTrashed()
-                                        ->where('schedule_slot_id', $slot->id)
-                                        ->where('student_id', $studentId)
-                                        ->first();
+                                $enrollment = $this->enrollStudent($slot, $student);
 
-                                if ($alreadyEnrolled) {
-                                        if ($alreadyEnrolled->trashed()) {
-                                                $alreadyEnrolled->restore();
-                                                $restoredCount++;
-
-                                                $changes = ActivityLogService::getChanges($alreadyEnrolled);
-                                                $formattedDate = \Carbon\Carbon::parse($slot->date)->format('d/m/Y');
-
-                                                ActivityLogService::updated(
-                                                        ActivityModules::ENROLLMENTS,
-                                                        "Estudante {$student->name} restaurada na agenda do dia {$formattedDate}.",
-                                                        $alreadyEnrolled,
-                                                        $changes,
-                                                );
-                                        }
-                                        continue;
+                                if ($enrollment?->wasRecentlyCreated) {
+                                        $enrolledCount++;
+                                } elseif ($enrollment) {
+                                        $restoredCount++;
                                 }
-
-                                $enrollment = ScheduleEnrollment::create([
-                                        'schedule_slot_id' => $slot->id,
-                                        'student_id' => $studentId,
-                                        'status' => ScheduleEnrollment::STATUS_ACTIVE,
-                                ]);
-
-                                $enrolledCount++;
-
-                                $changes = ActivityLogService::getCreatedChanges($enrollment);
-                                $formattedDate = \Carbon\Carbon::parse($slot->date)->format('d/m/Y');
-
-                                ActivityLogService::trackBelongsToChange(
-                                        $changes,
-                                        'schedule_slot_id',
-                                        'slot',
-                                        ScheduleSlot::class,
-                                        null,
-                                        $slot->id,
-                                        fn(ScheduleSlot $slot) => "{$formattedDate} {$slot->start_time} - {$slot->end_time}",
-                                );
-
-                                ActivityLogService::trackBelongsToChange(
-                                        $changes,
-                                        'student_id',
-                                        'estudante',
-                                        Student::class,
-                                        null,
-                                        $studentId,
-                                        fn(Student $student) => $student->name ?? "ID: {$student->id}",
-                                );
-
-                                ActivityLogService::created(
-                                        ActivityModules::ENROLLMENTS,
-                                        "Estudante '{$student->name}' matriculado na agenda do dia {$formattedDate}.",
-                                        $enrollment,
-                                        $changes,
-                                );
                         }
 
                         if ($enrolledCount > 0 || $restoredCount > 0) {
-                                $description = "Operação em massa: {$enrolledCount} novas matrículas";
-                                if ($restoredCount > 0) {
-                                        $description .= ", {$restoredCount} matrículas restauradas";
-                                }
-                                $description .= " para o estudante '{$student->name}'.";
-
                                 ActivityLogService::created(
                                         ActivityModules::ENROLLMENTS,
-                                        $description,
+                                        "Operação em massa: {$enrolledCount} novas matrículas e {$restoredCount} restauradas para '{$student->person?->name}'.",
                                         null,
                                         [
                                                 'enrolled_count' => $enrolledCount,
@@ -274,64 +196,75 @@ class ScheduleEnrollmentService
         public function enrollSlot(int $slotId, int $studentId, int $universityId): void
         {
                 DB::transaction(function () use ($slotId, $studentId, $universityId) {
-                        $slot = ScheduleSlot::query()
-                                ->where('university_id', $universityId)
-                                ->where('id', $slotId)
-                                ->first();
+                        $slot = $this->lockSlots([$slotId], $universityId)->first();
 
-                        if (!$slot) {
-                                return;
+                        if ($slot?->allow_student_booking) {
+                                $this->enrollStudent($slot, Student::with('person')->findOrFail($studentId));
                         }
-
-                        if (!$slot->allow_student_booking) {
-                                return;
-                        }
-
-                        $alreadyEnrolled = ScheduleEnrollment::query()
-                                ->where('schedule_slot_id', $slot->id)
-                                ->where('student_id', $studentId)
-                                ->exists();
-
-                        if ($alreadyEnrolled) {
-                                return;
-                        }
-
-                        $student = Student::find($studentId);
-                        $enrollment = ScheduleEnrollment::create([
-                                'schedule_slot_id' => $slot->id,
-                                'student_id' => $studentId,
-                                'status' => ScheduleEnrollment::STATUS_ACTIVE,
-                        ]);
-
-                        $changes = ActivityLogService::getCreatedChanges($enrollment);
-                        $formattedDate = \Carbon\Carbon::parse($slot->date)->format('d/m/Y');
-
-                        ActivityLogService::trackBelongsToChange(
-                                $changes,
-                                'schedule_slot_id',
-                                'slot',
-                                ScheduleSlot::class,
-                                null,
-                                $slot->id,
-                                fn(ScheduleSlot $slot) => "{$formattedDate} {$slot->start_time} - {$slot->end_time}",
-                        );
-
-                        ActivityLogService::trackBelongsToChange(
-                                $changes,
-                                'student_id',
-                                'estudante',
-                                Student::class,
-                                null,
-                                $studentId,
-                                fn(Student $student) => $student->name ?? "ID: {$student->id}",
-                        );
-
-                        ActivityLogService::created(
-                                ActivityModules::ENROLLMENTS,
-                                "Estudante '{$student->registration} - {$student->person?->name}' matriculado na agenda do dia {$formattedDate}.",
-                                $enrollment,
-                                $changes,
-                        );
                 });
+        }
+
+        private function lockSlots(array $slotIds, int $universityId): Collection
+        {
+                return ScheduleSlot::query()
+                        ->with(['clinic', 'period'])
+                        ->where('university_id', $universityId)
+                        ->whereKey($slotIds)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
+        }
+
+        private function enrollStudent(ScheduleSlot $slot, Student $student): ?ScheduleEnrollment
+        {
+                $enrollment = $slot->enrollments()->withTrashed()->where('student_id', $student->id)->first();
+
+                if ($enrollment && !$enrollment->trashed() && $enrollment->status !== ScheduleEnrollment::STATUS_CANCELED) {
+                        return null;
+                }
+
+                $date = $slot->date->format('d/m/Y');
+                $start = substr($slot->start_time, 0, 5);
+                if ($slot->remainingSeats() === 0) {
+                        throw ValidationException::withMessages([
+                                'capacity' => "Não é possível cadastrar mais estudantes. O limite de cadeiras foi atingido em {$date} às {$start}.",
+                        ]);
+                }
+
+                $end = substr($slot->end_time, 0, 5);
+                $slotLabel = "{$slot->clinic?->name} - {$slot->period?->label} ({$date} {$start} às {$end})";
+                $studentLabel = "{$student->registration} - {$student->person?->name}";
+
+                if ($enrollment) {
+                        $oldStatus = $enrollment->status;
+                        $enrollment->status = ScheduleEnrollment::STATUS_ACTIVE;
+                        $enrollment->restore();
+
+                        ActivityLogService::updated(
+                                ActivityModules::ENROLLMENTS,
+                                "Restaurou a matrícula de '{$studentLabel}' em {$slotLabel}.",
+                                $enrollment,
+                                [
+                                        'status' => ['old' => $oldStatus, 'new' => $enrollment->status],
+                                        'slot' => $slotLabel,
+                                ],
+                        );
+
+                        return $enrollment;
+                }
+
+                $enrollment = $slot->enrollments()->create([
+                        'student_id' => $student->id,
+                        'status' => ScheduleEnrollment::STATUS_ACTIVE,
+                ]);
+
+                ActivityLogService::created(
+                        ActivityModules::ENROLLMENTS,
+                        "Matriculou '{$studentLabel}' em {$slotLabel}.",
+                        $enrollment,
+                        ['slot' => $slotLabel],
+                );
+
+                return $enrollment;
         }
 }

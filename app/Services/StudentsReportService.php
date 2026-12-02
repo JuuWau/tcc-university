@@ -139,7 +139,7 @@ class StudentsReportService
         }
 
         if ($filters->status === 'active') {
-            $query->whereNull('students.deleted_at');
+            $this->whereActiveStudent($query);
         }
 
         if ($filters->status === 'inactive') {
@@ -170,8 +170,7 @@ class StudentsReportService
                 ->distinct()
                 ->count('students.id'),
 
-            'active' => (clone $query)
-                ->whereNull('students.deleted_at')
+            'active' => $this->whereActiveStudent(clone $query)
                 ->distinct()
                 ->count('students.id'),
 
@@ -196,6 +195,19 @@ class StudentsReportService
         ];
     }
 
+    private function whereActiveStudent(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('students.deleted_at')
+            ->where(function (Builder $query) {
+                $query
+                    ->whereDoesntHave('user')
+                    ->orWhereDoesntHave('user.invite')
+                    ->orWhereHas('user.invite', function (Builder $inviteQuery) {
+                        $inviteQuery->whereNotNull('used_at');
+                    });
+            });
+    }
     private function applySummaryFilters(Builder $query, StudentsReportTableFiltersData $filters): void 
     {
         if ($filters->search) {

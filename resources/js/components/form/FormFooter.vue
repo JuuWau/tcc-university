@@ -8,6 +8,7 @@ import SaveButton from '@/components/buttons/SaveButton.vue';
 withDefaults(
 	defineProps<{
 		loading?: boolean;
+		saveDisabled?: boolean;
 		action?: 'save' | 'delete' | 'deactivate' | 'activate';
 		actionLabel?: string;
 	}>(),
@@ -62,6 +63,7 @@ const emit = defineEmits<{
 		<SaveButton
 			v-else
 			:loading="loading"
+			:disabled="saveDisabled"
 			@click.stop="emit('save')"
 		>
 			{{ actionLabel || 'Salvar' }}

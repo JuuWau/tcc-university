@@ -9,7 +9,10 @@ const status = props.params.value;
 
 const classes: Record<string, string> = {
     Ativo: 'bg-green-200 text-green-800',
+    Ativa: 'bg-green-200 text-green-800',
+    Aceito: 'bg-green-100 text-green-800',
     Inativo: 'bg-gray-300 text-gray-500',
+    Inativa: 'bg-gray-300 text-gray-500',
     Tratamento: 'bg-blue-100 text-blue-800',
     'Pausa no Tratamento': 'bg-amber-100 text-amber-800',
     Abandono: 'bg-red-100 text-red-800',

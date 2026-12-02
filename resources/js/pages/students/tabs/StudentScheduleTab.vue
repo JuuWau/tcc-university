@@ -40,6 +40,7 @@ provide(AppointmentCreateModalKey, createModal);
 provide(LoadingKey, loading);
 
 function openEditModal(appointment: any) {
+    if (ctx.isInactive.value) return;
     editModal.appointment.value = appointment;
     editModal.isOpen.value = true;
 }
@@ -49,6 +50,7 @@ function openCreateModal(data: {
     start_time: string;
     end_time: string;
 }) {
+    if (ctx.isInactive.value) return;
     createModal.initialData.value = data;
 
     createModal.isOpen.value = true;
@@ -78,6 +80,7 @@ function openCreateModal(data: {
 
             <StudentScheduleDayEvents
                 :key="schedule.calendarKey.value"
+                :read-only="ctx.isInactive.value"
                 @create="openCreateModal"
                 @edit="openEditModal"
             />

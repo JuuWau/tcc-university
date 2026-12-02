@@ -6,7 +6,7 @@ export interface OpenClinicScheduleRow {
     date: string;
     start_time: string;
     end_time: string;
-    available_slots: number;
+    available_slots: number | null;
     period_id: number;
     responsible_ids: number[];
     period_label: string;

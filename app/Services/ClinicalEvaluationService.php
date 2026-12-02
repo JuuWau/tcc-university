@@ -45,6 +45,8 @@ class ClinicalEvaluationService
     public function create(Patient $patient, array $data, User $user): ClinicalEvaluation
     {
         return DB::transaction(function () use ($patient, $data, $user) {
+            $patient = Patient::query()->lockForUpdate()->findOrFail($patient->id);
+
             $evaluation = $patient->evaluations()->create([
                 'university_id' => $patient->university_id,
                 'user_id' => $user->id,

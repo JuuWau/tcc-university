@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Student } from '@/types/student/student';
-import { BadgeMinus, Eye, Mail, UserCheck, UserX } from 'lucide-vue-next';
+import { BadgeMinus, Eye, Mail, CircleCheck, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -39,7 +39,7 @@ function status() {
                 @click="props.params.onResend?.(student)"
             />
 
-            <UserX
+            <Trash2
                 v-if="params.isAllowedToDelete"
                 class="cursor-pointer text-red-500 hover:text-red-700"
                 :size="18"
@@ -65,12 +65,20 @@ function status() {
             />
         </template>
 
-        <UserCheck
+        <CircleCheck
             v-else-if="params.isAllowedToActivate"
             class="cursor-pointer text-green-600 hover:text-green-800"
             :size="18"
             title="Ativar aluno"
             @click="props.params.onActivate?.(student)"
+        />
+
+        <Eye
+            v-if="status() === 'Inativo'"
+            class="cursor-pointer text-blue-600 hover:text-blue-800"
+            :size="18"
+            title="Visualizar aluno"
+            @click="props.params.onView?.(student)"
         />
 
     </div>

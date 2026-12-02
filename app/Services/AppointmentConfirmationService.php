@@ -2,18 +2,22 @@
 
 namespace App\Services;
 
-use App\Constants\ActivityModules;
 use App\Models\Appointment;
 use App\Models\Role;
-use App\Models\ScheduleEnrollment;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class AppointmentConfirmationService
 {
-        public function list(User $user, array $filters = [])
+        public function __construct(private AppointmentService $appointmentService) {}
+
+        public function list(
+                User $user,
+                array $filters = [],
+                int $perPage = 10,
+                int $page = 1,
+        ): LengthAwarePaginator
         {
                 $query = $this->getAppointmentsQuery($user)
                         ->with([
@@ -63,31 +67,13 @@ class AppointmentConfirmationService
 
                 return $query
                         ->orderBy('scheduled_start_at')
-                        ->get();
+                        ->orderBy('id')
+                        ->paginate($perPage, ['*'], 'page', $page);
         }
 
         public function updateStatus(Appointment $appointment, string $status): Appointment
         {
-
-                return DB::transaction(function () use ($appointment, $status) {
-
-                        $appointment->fill([
-                                'status' => $status,
-                        ]);
-
-                        $changes = ActivityLogService::getChanges($appointment);
-
-                        $appointment->save();
-
-                        ActivityLogService::updated(
-                                ActivityModules::APPOINTMENTS,
-                                "Atualizou o status do agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}'.",
-                                $appointment,
-                                $changes,
-                        );
-
-                        return $appointment->refresh();
-                });
+                return $this->appointmentService->updateStatus($appointment, $status);
         }
 
         public function getAvailableClinics(User $user, ?int $universityId)
@@ -156,7 +142,11 @@ class AppointmentConfirmationService
 
         private function getAppointmentsQuery(User $user): Builder
         {
-                $query = Appointment::query();
+                $query = Appointment::query()
+                        ->whereIn('status', [
+                                Appointment::STATUS_SCHEDULED,
+                                Appointment::STATUS_CONFIRMED,
+                        ]);
 
                 if ($user->hasRole(Role::STUDENT)) {
                         $query->whereHas(

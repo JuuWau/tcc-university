@@ -60,6 +60,8 @@ class MissingAuditLogTest extends TestCase
 
         app(PatientService::class)->destroy($patient->id, $university->id);
 
+        $this->assertSoftDeleted($patient);
+
         $this->assertDatabaseHas('activity_logs', [
             'module' => ActivityModules::PATIENTS,
             'action' => ActivityActions::DELETE,

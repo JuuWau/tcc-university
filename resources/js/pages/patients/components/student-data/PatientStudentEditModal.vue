@@ -228,6 +228,7 @@ async function submit() {
                         :append-to-body="true"
                         placeholder="Selecione o status"
                         :error="errors.status"
+                        required
                     />
                 </form>
             </div>

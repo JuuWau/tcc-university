@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { patientStatusStyle } from '@/constants/patientStatus';
 import type { PatientWithInvite } from '@/types/patient/patient';
-import { BadgeMinus, Eye, Trash2, UserCheck } from 'lucide-vue-next';
+import { BadgeMinus, Eye, Trash2, CircleCheck } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -94,7 +94,7 @@ const canDeactivatePatient = computed(
 					@click="emit('deactivate', patient)"
 				/>
 
-				<UserCheck
+				<CircleCheck
 					v-if="isInativo && canUpdate"
 					class="cursor-pointer text-green-600 hover:text-green-800"
 					:size="20"

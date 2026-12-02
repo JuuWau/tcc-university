@@ -23,12 +23,14 @@ class PrePatientConvertRequest extends FormRequest
      */
     public function rules(): array
     {
+        $archivedPatientId = $this->route('prePatient')->patients()->onlyTrashed()->latest('id')->value('id');
+
         return [
             'code' => [
                 'required',
                 'string',
                 'max:20',
-                UniversityRule::unique('patients', 'code'),
+                UniversityRule::unique('patients', 'code')->ignore($archivedPatientId),
             ],
         ];
     }

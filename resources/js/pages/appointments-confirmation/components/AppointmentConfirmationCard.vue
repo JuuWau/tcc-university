@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import StatusBadgeAppointment from '@/components/badges/StatusBadgeAppointment.vue';
 import { formatDateBr, formatTime } from '@/src/utils/formatters';
-import { CalendarPlus, Check, MessageCircle, X } from 'lucide-vue-next';
+import { Check, MessageCircle, X } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -140,19 +140,10 @@ function openWhatsapp() {
             <template v-else-if="appointment.status === 'confirmed'">
                 <button
                     type="button"
-                    class="inline-flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
-                    @click="emit('cancel', appointment)"
-                >
-                    <X class="h-4 w-4" /> Cancelar
-                </button>
-            </template>
-            <template v-else-if="appointment.status === 'canceled'">
-                <button
-                    type="button"
                     class="inline-flex items-center gap-2 rounded-lg bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 transition hover:bg-sky-100"
                     @click="emit('schedule', appointment)"
                 >
-                    <CalendarPlus class="h-4 w-4" /> Agendar
+                    <X class="h-4 w-4" /> Voltar para agendado
                 </button>
             </template>
         </div>

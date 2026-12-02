@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Data\Patients\PatientClinicsTableFiltersData;
 use App\Data\Patients\PatientTableFiltersData;
+use App\Exports\PatientsImportTemplateExport;
 use App\Http\Requests\AddPatientToWaitingListRequest;
 use App\Http\Requests\EnrollPatientClinicRequest;
 use App\Http\Requests\PatientClinicsTableRequest;
@@ -196,6 +197,14 @@ class PatientController extends Controller
         ]);
     }
 
+    public function importTemplate()
+    {
+        return Excel::download(
+            new PatientsImportTemplateExport(),
+            'modelo-importacao-pacientes.xlsx'
+        );
+    }
+
     public function importStatus(PatientImport $import)
     {
         return response()->json([
@@ -316,10 +325,15 @@ class PatientController extends Controller
         return ClinicResource::collection($clinics);
     }
 
-    public function getClinicPeriods(Clinic $clinic)
+    public function getScheduleClinicOptions(Request $request)
+    {
+        return ClinicResource::collection($this->patientService->getScheduleClinicOptions($request->user()));
+    }
+
+    public function getClinicPeriods(Request $request, Clinic $clinic)
     {
         return PeriodResource::collection(
-            $this->patientService->getClinicPeriods($clinic)
+            $this->patientService->getClinicPeriods($clinic, $request->user())
         );
     }
 

@@ -46,6 +46,7 @@ export type RefreshTableFn = () => void;
 
 export interface StudentTabContext {
     student: ComputedRef<Student>;
+    isInactive: ComputedRef<boolean>;
     editModalOpen: Ref<boolean>;
     academicDataEditModalOpen: Ref<boolean>;
 }

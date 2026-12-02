@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseCheckbox from '@/components/checkbox/BaseCheckbox.vue';
+import { formatChairLimit } from '@/src/utils/formatters';
 import type { OpenClinicScheduleRow } from '@/types/schedule/openClinicSchedules';
 import { Pencil, Trash2, UserPlus } from 'lucide-vue-next';
 
@@ -55,7 +56,7 @@ const emit = defineEmits<{
                         <span class="font-medium text-gray-700">
                             Vagas:
                         </span>
-                        {{ scheduleSlot.available_slots }}
+                        {{ formatChairLimit(scheduleSlot.available_slots) }}
                     </p>
                 </div>
             </div>

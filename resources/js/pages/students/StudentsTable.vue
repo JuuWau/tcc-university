@@ -122,7 +122,13 @@ function onGridReady(params: any) {
 }
 
 function onSelectionChanged(params: any) {
-    selectedStudents.value = params.api.getSelectedRows();
+    selectedStudents.value = params.api
+        .getSelectedRows()
+        .filter((student: Student) => !student.deleted_at);
+}
+
+function isRowSelectable(rowNode: any) {
+    return !rowNode.data?.deleted_at;
 }
 
 function closeChangePeriodModal() {
@@ -204,7 +210,7 @@ function goToPage(p: number) {
 const columnDefs = [
     {
         headerName: '',
-        checkboxSelection: true,
+        checkboxSelection: (params: any) => !params.data?.deleted_at,
         headerCheckboxSelection: true,
         width: 52,
         maxWidth: 52,
@@ -415,6 +421,9 @@ function onAction(payload: { action: string; student: Student }) {
                     :components="{ StudentTableActionsButtons }"
                     @grid-ready="onGridReady"
                     rowSelection="multiple"
+                    :rowMultiSelectWithClick="false"
+                    :suppressRowClickSelection="true"
+                    :isRowSelectable="isRowSelectable"
                     @selection-changed="onSelectionChanged"
                     :localeText="AG_GRID_LOCALE_BR"
                 />
@@ -425,6 +434,7 @@ function onAction(payload: { action: string; student: Student }) {
                         <input
                             type="checkbox"
                             class="mt-4 h-4 w-4 rounded border-gray-300 text-sky-600"
+                            :disabled="!!student.deleted_at"
                             :checked="selectedStudents.some((selected) => selected.id === student.id)"
                             @change="(event) => {
                                 const checked = (event.target as HTMLInputElement).checked;

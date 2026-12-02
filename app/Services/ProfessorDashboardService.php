@@ -7,12 +7,10 @@ use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ProfessorDashboardService
 {
-    private const UPCOMING_LIMIT = 5;
-
     public function professor(User $user): array
     {
         $todaySlots = $this->professorSlotsQuery($user)
@@ -22,15 +20,6 @@ class ProfessorDashboardService
                 'clinic.specialties',
                 'period:id,academic_year,semester,calendar_year',
                 'enrollments.student.person:id,name',
-                'enrollments.appointments' => function ($query) {
-                    $query
-                        ->where('status', '!=', Appointment::STATUS_CANCELED)
-                        ->with([
-                            'patient:id,name',
-                            'student.person:id,name',
-                        ])
-                        ->orderBy('scheduled_start_at');
-                },
             ])
             ->orderBy('start_time')
             ->orderBy('id')
@@ -40,20 +29,6 @@ class ProfessorDashboardService
             ->map(fn (ScheduleSlot $slot) => $this->mapTodaySession($slot, $user))
             ->values();
 
-        $upcoming = $this->professorSlotsQuery($user)
-            ->whereDate('date', '>', today())
-            ->with([
-                'clinic:id,name',
-                'period:id,academic_year,semester,calendar_year',
-            ])
-            ->orderBy('date')
-            ->orderBy('start_time')
-            ->orderBy('id')
-            ->limit(self::UPCOMING_LIMIT)
-            ->get()
-            ->map(fn (ScheduleSlot $slot) => $this->mapUpcomingSession($slot))
-            ->values();
-
         return [
             'summary' => [
                 'clinics_today' => $sessions->count(),
@@ -61,7 +36,6 @@ class ProfessorDashboardService
             ],
             'can_open_attendance' => $user->can('attendance.view'),
             'today_sessions' => $sessions,
-            'upcoming_sessions' => $upcoming,
         ];
     }
 
@@ -77,7 +51,7 @@ class ProfessorDashboardService
 
     private function mapTodaySession(ScheduleSlot $slot, User $user): array
     {
-        $appointments = $this->validAppointments($slot);
+        $appointmentsCount = $this->appointmentsForSlotQuery($slot)->count();
 
         $studentsCount = $slot->enrollments
             ->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED)
@@ -98,44 +72,56 @@ class ProfessorDashboardService
                 ->filter()
                 ->values()
                 ->all() ?? [],
-            'appointments_count' => $appointments->count(),
+            'appointments_count' => $appointmentsCount,
             'students_count' => $studentsCount,
             'can_open_attendance' => $user->can('attendance.view'),
-            'appointments' => $appointments
-                ->map(fn (Appointment $appointment) => [
-                    'id' => $appointment->id,
-                    'patient' => $appointment->patient?->name,
-                    'student' => $appointment->student?->person?->name,
-                    'scheduled_start_at' => $appointment->scheduled_start_at?->toIso8601String(),
-                    'scheduled_end_at' => $appointment->scheduled_end_at?->toIso8601String(),
-                    'status' => $appointment->status,
-                ])
-                ->values()
-                ->all(),
+
         ];
     }
 
-    private function mapUpcomingSession(ScheduleSlot $slot): array
+    public function upcomingSessions(User $user, int $perPage): LengthAwarePaginator
     {
-        return [
-            'id' => $slot->id,
-            'clinic_id' => $slot->clinic_id,
-            'period_id' => $slot->period_id,
-            'date' => $slot->date?->format('Y-m-d'),
-            'start_time' => $this->formatTime($slot->start_time),
-            'end_time' => $this->formatTime($slot->end_time),
-            'clinic' => $slot->clinic?->name,
-            'period' => $this->periodLabel($slot),
-        ];
+        return $this->professorSlotsQuery($user)
+            ->whereDate('date', '>', today())
+            ->with([
+                'clinic:id,name',
+                'period:id,academic_year,semester,calendar_year',
+            ])
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->paginate($perPage);
     }
 
-    private function validAppointments(ScheduleSlot $slot): Collection
+    public function appointmentsForSession(User $user, ScheduleSlot $slot, int $perPage): LengthAwarePaginator
     {
-        return $slot->enrollments
-            ->flatMap(fn (ScheduleEnrollment $enrollment) => $enrollment->appointments)
-            ->unique('id')
-            ->sortBy('scheduled_start_at')
-            ->values();
+        abort_unless(
+            $this->professorSlotsQuery($user)->whereKey($slot->id)->exists(),
+            404,
+        );
+
+        return $this->appointmentsForSlotQuery($slot)
+            ->with([
+                'patient:id,name',
+                'student.person:id,name',
+            ])
+            ->orderBy('scheduled_start_at')
+            ->paginate($perPage);
+    }
+
+    private function appointmentsForSlotQuery(ScheduleSlot $slot): Builder
+    {
+        return Appointment::query()
+            ->whereIn('status', [
+                Appointment::STATUS_SCHEDULED,
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_WAITING,
+            ])
+            ->whereHas('enrollment', function (Builder $query) use ($slot) {
+                $query
+                    ->where('schedule_slot_id', $slot->id)
+                    ->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED);
+            });
     }
 
     private function periodLabel(ScheduleSlot $slot): ?string
