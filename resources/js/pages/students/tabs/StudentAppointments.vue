@@ -4,7 +4,7 @@ import { useStudentAppointments } from '@/composables/students/useStudentAppoint
 import { StudentTabContextKey } from '@/keys/students/studentKeys';
 import PatientScheduleSection from '@/pages/patients/tabs/patient-schedule/components/PatientScheduleSection.vue';
 import StudentAppointmentCard from '@/pages/students/tabs/components/StudentAppointmentCard.vue';
-import { inject, onMounted, ref } from 'vue';
+import { inject, onMounted, reactive } from 'vue';
 
 const studentContext = inject(StudentTabContextKey);
 
@@ -12,18 +12,29 @@ if (!studentContext) {
     throw new Error('StudentTabContext não foi fornecido.');
 }
 
-const upcomingOpen = ref(true);
-const completedOpen = ref(true);
+const { pages, loadAppointments } = useStudentAppointments(
+    studentContext.student.value.id,
+);
+const sections = [
+    {
+        key: 'upcoming',
+        page: pages.upcoming,
+        title: 'Próximos atendimentos',
+        description: 'Horários futuros do estudante',
+        emptyMessage: 'Nenhum próximo atendimento.',
+    },
+    {
+        key: 'completed',
+        page: pages.completed,
+        title: 'Atendimentos realizados ou passados',
+        description: 'Histórico de atendimentos do estudante',
+        emptyMessage: 'Nenhum atendimento anterior.',
+    },
+] as const;
+const open = reactive({ upcoming: true, completed: true });
 
-const {
-    upcomingAppointments,
-    completedAppointments,
-    loading,
-    loadAppointments,
-} = useStudentAppointments(studentContext.student.value.id);
-
-onMounted(async () => {
-    await loadAppointments();
+onMounted(() => {
+    void loadAppointments();
 });
 </script>
 
@@ -37,51 +48,41 @@ onMounted(async () => {
 
             <div class="mt-6 space-y-4">
                 <PatientScheduleSection
-                    v-model:open="upcomingOpen"
-                    title="Próximos atendimentos"
-                    description="Horários futuros do estudante"
-                    :count="upcomingAppointments.length"
+                    v-for="section in sections"
+                    :key="section.key"
+                    v-model:open="open[section.key]"
+                    :title="section.title"
+                    :description="section.description"
+                    :pagination="section.page.pagination"
+                    :loading="section.page.loading"
+                    @change-page="loadAppointments(section.key, $event)"
                 >
-                    <div v-if="loading" class="py-4 text-sm text-gray-500">
+                    <div
+                        v-if="section.page.loading"
+                        class="py-4 text-sm text-gray-500"
+                        role="status"
+                    >
                         Carregando atendimentos...
                     </div>
 
                     <div
-                        v-else-if="upcomingAppointments.length === 0"
-                        class="py-4 text-sm text-gray-500"
+                        v-else-if="section.page.error"
+                        class="py-4 text-sm text-red-600"
+                        role="alert"
                     >
-                        Nenhum próximo atendimento.
-                    </div>
-
-                    <div v-else class="space-y-3">
-                        <StudentAppointmentCard
-                            v-for="appointment in upcomingAppointments"
-                            :key="appointment.id"
-                            :appointment="appointment"
-                        />
-                    </div>
-                </PatientScheduleSection>
-
-                <PatientScheduleSection
-                    v-model:open="completedOpen"
-                    title="Atendimentos realizados ou passados"
-                    description="Histórico de atendimentos do estudante"
-                    :count="completedAppointments.length"
-                >
-                    <div v-if="loading" class="py-4 text-sm text-gray-500">
-                        Carregando atendimentos...
+                        Não foi possível carregar os atendimentos.
                     </div>
 
                     <div
-                        v-else-if="completedAppointments.length === 0"
+                        v-else-if="section.page.appointments.length === 0"
                         class="py-4 text-sm text-gray-500"
                     >
-                        Nenhum atendimento anterior.
+                        {{ section.emptyMessage }}
                     </div>
 
                     <div v-else class="space-y-3">
                         <StudentAppointmentCard
-                            v-for="appointment in completedAppointments"
+                            v-for="appointment in section.page.appointments"
                             :key="appointment.id"
                             :appointment="appointment"
                         />

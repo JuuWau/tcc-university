@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import OpenClinicSchedulesEnrollmentActionsButtons from '@/components/buttons/OpenClinicSchedulesEnrollmentActionsButtons.vue';
+import { usePaginatedScheduleSelection } from '@/composables/schedules/usePaginatedScheduleSelection';
 import { RefreshTableKey } from '@/keys/schedule-enrollment/scheduleSlotEnrollmentKeys';
 import { Button } from '@/components/ui/button';
 import axios from 'axios';
@@ -10,9 +11,10 @@ import type {
     OpenClinicSchedulesEnrollmentFilters,
 } from '@/types/schedule-enrollment/openClinicSchedulesEnrollment';
 import { Link, usePage } from '@inertiajs/vue3';
+import type { ColDef, SortChangedEvent } from 'ag-grid-community';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, CheckCheck, X } from 'lucide-vue-next';
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue';
+import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import OpenClinicScheduleEnrollmentSlotCard from './components/OpenClinicScheduleEnrollmentSlotCard.vue';
 
@@ -30,21 +32,35 @@ type OpenClinicSchedulesPage = AppPageProps<{
 }>;
 
 const page = usePage<OpenClinicSchedulesPage>();
-const selectedRows = ref<OpenClinicScheduleEnrollmentRow[]>([]);
 
 const clinic = computed(() => page.props.clinic);
 const filters = computed(() => page.props.filters);
 const slots = ref<OpenClinicScheduleEnrollmentRow[]>([]);
+const {
+    selectedRows,
+    isSlotSelected,
+    canSelectSlot,
+    isGridRowSelectable,
+    getRowId,
+    onSelectionChanged,
+    restoreGridSelection,
+    toggleCardSelection,
+    clearSelection,
+} = usePaginatedScheduleSelection(slots, {
+    isEligible: (slot) => slot.allow_student_booking && !slot.is_enrolled && slot.remaining_seats !== 0,
+    gridLimitsSelectionToOnePerDate: false,
+});
 const loading = ref(false);
 const pageNumber = ref(1);
 const perPage = ref(10);
 const total = ref(0);
 const totalPages = ref(0);
-type SortField = 'date' | 'start_time' | 'end_time' | 'created_at';
+const sortableColumns = ['date', 'start_time', 'period_label', 'responsible_names', 'available_slots', 'is_enrolled'] as const;
+type SortField = (typeof sortableColumns)[number];
 type SortDir = 'asc' | 'desc';
 const sortField = ref<SortField>('date');
 const sortDir = ref<SortDir>('asc');
-const gridApi = ref<any>(null);
+let activeRequest: AbortController | undefined;
 
 const form = reactive({
     period_id: null as number | null,
@@ -56,21 +72,16 @@ watch(filters, (next) => {
     form.date = next?.date ?? '';
 }, { deep: true, immediate: true });
 
-function onGridReady(params: any) {
-    gridApi.value = params.api;
-}
-
-function onSelectionChanged() {
-    if (!gridApi.value) return;
-    selectedRows.value = gridApi.value.getSelectedRows();
-}
-
 function applyFilters() {
+    clearSelection();
     pageNumber.value = 1;
-    fetchSlots();
+    void fetchSlots();
 }
 
 async function fetchSlots() {
+    activeRequest?.abort();
+    const request = new AbortController();
+    activeRequest = request;
     loading.value = true;
 
     try {
@@ -83,6 +94,7 @@ async function fetchSlots() {
                 total: number;
             };
         }>(`/schedule-enrollment/open-clinic/${clinic.value.id}/table`, {
+            signal: request.signal,
             params: {
                 page: pageNumber.value,
                 period_id: form.period_id ?? undefined,
@@ -93,78 +105,51 @@ async function fetchSlots() {
             },
         });
 
+        if (request.signal.aborted) return;
+
         slots.value = data.slots.data;
         pageNumber.value = data.slots.current_page;
         perPage.value = data.slots.per_page;
         total.value = data.slots.total;
         totalPages.value = data.slots.last_page;
     } catch {
+        if (request.signal.aborted) return;
+
         slots.value = [];
         total.value = 0;
         totalPages.value = 0;
     } finally {
-        loading.value = false;
+        if (activeRequest === request) {
+            activeRequest = undefined;
+            loading.value = false;
+        }
     }
 }
 
-function isRowSelectable(rowNode: any) {
-    return (
-        rowNode.data?.allow_student_booking &&
-        !rowNode.data?.is_enrolled &&
-        rowNode.data?.remaining_seats !== 0
-    );
+watch([() => clinic.value.id, () => form.period_id, () => form.date], applyFilters);
+
+function onSortChanged({ api, source }: SortChangedEvent<OpenClinicScheduleEnrollmentRow>): void {
+    if (source !== 'uiColumnSorted' || api.isDestroyed()) return;
+
+    const column = api.getColumnState().find(({ sort }) => sort);
+    const field = sortableColumns.find((field) => field === column?.colId);
+
+    if (!field || !column?.sort) return;
+
+    sortField.value = field;
+    sortDir.value = column.sort;
+    pageNumber.value = 1;
+    void fetchSlots();
 }
-
-function isSlotSelected(slot: OpenClinicScheduleEnrollmentRow): boolean {
-    return selectedRows.value.some((selected) => selected.id === slot.id);
-}
-
-function canSelectSlot(slot: OpenClinicScheduleEnrollmentRow): boolean {
-    if (isSlotSelected(slot)) return true;
-
-    return (
-        slot.allow_student_booking &&
-        !slot.is_enrolled &&
-        slot.remaining_seats !== 0 &&
-        !selectedRows.value.some((selected) => selected.date === slot.date)
-    );
-}
-
-function toggleCardSelection(slot: OpenClinicScheduleEnrollmentRow): void {
-    const index = selectedRows.value.findIndex(
-        (selected) => selected.id === slot.id,
-    );
-
-    if (index !== -1) {
-        selectedRows.value.splice(index, 1);
-        return;
-    }
-
-    if (canSelectSlot(slot)) {
-        selectedRows.value.push(slot);
-    }
-}
-
-watch(slots, () => {
-    if (gridApi.value) {
-        gridApi.value.deselectAll();
-    }
-    selectedRows.value = [];
-});
-
-watch(() => form.date, applyFilters);
-
-watch([pageNumber, perPage, sortField, sortDir], () => {
-    if (!loading.value) fetchSlots();
-});
 
 function clearFilters() {
     form.date = '';
 }
 
 function goToPage(nextPage: number) {
-    if (nextPage >= 1 && nextPage <= totalPages.value) {
+    if (!loading.value && nextPage !== pageNumber.value && nextPage >= 1 && nextPage <= totalPages.value) {
         pageNumber.value = nextPage;
+        void fetchSlots();
     }
 }
 
@@ -176,23 +161,23 @@ const fromTo = computed(() => {
 });
 
 onMounted(() => {
-    fetchSlots();
+    void fetchSlots();
 
     if (refreshTableRef) {
-        refreshTableRef.value = fetchSlots;
+        refreshTableRef.value = () => {
+            clearSelection();
+            void fetchSlots();
+        };
     }
 });
 
-const columnDefs = [
+onUnmounted(() => activeRequest?.abort());
+
+const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerCheckboxSelection: true,
 
-        checkboxSelection: (params: any) => {
-            return (
-                params.data?.allow_student_booking &&
-                !params.data?.is_enrolled
-            );
-        },
+        checkboxSelection: true,
 
         showDisabledCheckboxes: false,
 
@@ -204,7 +189,8 @@ const columnDefs = [
         field: 'date',
         flex: 1,
         sortable: true,
-        filter: true,
+        initialSort: 'asc',
+        filter: false,
         valueFormatter: (params: { value: string }) =>
             formatDateBr(params.value),
     },
@@ -213,9 +199,9 @@ const columnDefs = [
         field: 'start_time',
         flex: 1,
         sortable: true,
-        filter: true,
-        valueFormatter: (params: { data: OpenClinicScheduleEnrollmentRow }) =>
-            formatTimeRange(params.data.start_time, params.data.end_time),
+        filter: false,
+        valueFormatter: ({ data }) =>
+            data ? formatTimeRange(data.start_time, data.end_time) : '',
     },
     {
         headerName: 'Período',
@@ -226,16 +212,12 @@ const columnDefs = [
     },
     {
         headerName: 'Responsável',
+        field: 'responsible_names',
         flex: 1.5,
         sortable: true,
         filter: false,
-        valueGetter: (params: any) => {
-            const names = params.data?.responsible_names;
-
-            return Array.isArray(names)
-                ? names.join(', ')
-                : names ?? '—';
-        },
+        valueFormatter: (params: { value?: string[] | null }) =>
+            params.value?.join(', ') || '—',
     },
     {
         headerName: 'Vagas',
@@ -250,6 +232,7 @@ const columnDefs = [
         headerName: 'Status',
         field: 'is_enrolled',
         flex: 1,
+        sortable: true,
         cellRenderer: (params: any) => {
 
             if (params.data.is_enrolled) {
@@ -283,9 +266,12 @@ const columnDefs = [
     },
 ];
 
-const defaultColDef = {
+const defaultColDef: ColDef<OpenClinicScheduleEnrollmentRow> = {
     flex: 1,
     resizable: true,
+    sortable: false,
+    sortingOrder: ['asc', 'desc'],
+    comparator: () => 0,
 };
 </script>
 
@@ -365,13 +351,17 @@ const defaultColDef = {
                     :rowData="slots"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
+                    :suppressMultiSort="true"
+                    :getRowId="getRowId"
                     :components="{ OpenClinicSchedulesEnrollmentActionsButtons }"
                     rowSelection="multiple"
                     :rowMultiSelectWithClick="false"
                     :suppressRowClickSelection="true"
-                    :isRowSelectable="isRowSelectable"
+                    :isRowSelectable="isGridRowSelectable"
                     @selection-changed="onSelectionChanged"
-                    @grid-ready="onGridReady"
+                    @sort-changed="onSortChanged"
+                    @grid-ready="restoreGridSelection"
+                    @row-data-updated="restoreGridSelection"
                 />
 
                 <div

@@ -19,6 +19,7 @@ class AppointmentConfirmationResource extends JsonResource
             'scheduled_start_at' => $this->scheduled_start_at,
             'scheduled_end_at' => $this->scheduled_end_at,
             'student' => [
+                'registration' => $this->student?->registration,
                 'id' => $this->student?->id,
                 'name' => $this->student?->person?->name,
             ],

@@ -31,6 +31,7 @@ class DashboardRequest extends FormRequest
                     'week',
                     'month',
                     'year',
+                    'all',
                     'custom',
                 ]),
             ],

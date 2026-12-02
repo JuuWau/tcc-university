@@ -67,10 +67,8 @@ class StudentDashboardService
         ];
     }
 
-    public function paginateAppointments(
-        User $user,
-        StudentDashboardAppointmentsFiltersData $filters,
-    ): LengthAwarePaginator {
+    public function paginateAppointments(User $user, StudentDashboardAppointmentsFiltersData $filters): LengthAwarePaginator 
+    {
         $student = $this->resolveStudent($user);
         [$start, $end] = $this->upcomingWindow();
 
@@ -98,27 +96,23 @@ class StudentDashboardService
         return $appointments;
     }
 
-    public function paginatePatients(
-        User $user,
-        StudentDashboardPatientsFiltersData $filters,
-    ): LengthAwarePaginator {
+    public function paginatePatients(User $user, StudentDashboardPatientsFiltersData $filters): LengthAwarePaginator 
+    {
         $student = $this->resolveStudent($user);
 
         $appointmentsCountSub = Appointment::query()
             ->selectRaw('count(*)')
             ->whereColumn('appointments.patient_id', 'patients.id')
             ->where('appointments.student_id', $student->id)
-            ->whereNull('appointments.deleted_at');
+            ->whereNull('appointments.deleted_at')
+            ->where('appointments.status', Appointment::STATUS_COMPLETED);
 
         $lastAppointmentSub = Appointment::query()
-            ->selectRaw('max(scheduled_start_at)')
+            ->selectRaw('MAX(appointments.finished_at)')
             ->whereColumn('appointments.patient_id', 'patients.id')
             ->where('appointments.student_id', $student->id)
-            ->where('appointments.scheduled_start_at', '<=', now())
-            ->whereNotIn('appointments.status', [
-                Appointment::STATUS_CANCELED,
-                Appointment::STATUS_RESCHEDULED,
-            ])
+            ->where('appointments.status', Appointment::STATUS_COMPLETED)
+            ->whereNotNull('appointments.finished_at')
             ->whereNull('appointments.deleted_at');
 
         $nextAppointmentSub = Appointment::query()
@@ -127,7 +121,12 @@ class StudentDashboardService
             ->where('appointments.student_id', $student->id)
             ->where('appointments.scheduled_start_at', '>=', now())
             ->whereIn('appointments.status', $this->upcomingStatuses())
-            ->whereNull('appointments.deleted_at');
+            ->whereNull('appointments.deleted_at')
+            ->where("status", [
+                Appointment::STATUS_SCHEDULED,
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_WAITING,
+            ]);
 
         $query = Patient::query()
             ->select('patients.*')
@@ -188,21 +187,16 @@ class StudentDashboardService
         ];
     }
 
-    private function upcomingAppointmentsQuery(
-        Student $student,
-        Carbon $start,
-        Carbon $end,
-    ): Builder {
+    private function upcomingAppointmentsQuery(Student $student, Carbon $start, Carbon $end,): Builder
+    {
         return Appointment::query()
             ->where('student_id', $student->id)
             ->whereBetween('scheduled_start_at', [$start, $end])
             ->whereIn('status', $this->upcomingStatuses());
     }
 
-    private function sortAppointments(
-        Builder $query,
-        StudentDashboardAppointmentsFiltersData $filters,
-    ): void {
+    private function sortAppointments(Builder $query, StudentDashboardAppointmentsFiltersData $filters): void 
+    {
         if ($filters->sortField === 'patient') {
             $query->join('patients', 'appointments.patient_id', '=', 'patients.id')
                 ->orderBy('patients.name', $filters->sortDir)
@@ -251,11 +245,8 @@ class StudentDashboardService
      * @param  Collection<int, int|string>  $linkedPatientIds
      * @return list<array<string, mixed>>
      */
-    private function groupSchedule(
-        Collection $appointments,
-        bool $canViewPatients,
-        Collection $linkedPatientIds,
-    ): array {
+    private function groupSchedule(Collection $appointments, bool $canViewPatients, Collection $linkedPatientIds): array 
+    {
         return $appointments
             ->groupBy(fn (Appointment $appointment) => $this->appointmentDate($appointment))
             ->sortKeys()
@@ -288,6 +279,7 @@ class StudentDashboardService
                     'appointments_count' => $dayAppointments->count(),
                     'clinics' => $clinics,
                     'appointments' => $dayAppointments
+                        ->where("status", Appointment::STATUS_COMPLETED)
                         ->map(fn (Appointment $appointment) => [
                             'id' => $appointment->id,
                             'patient' => $appointment->patient?->name,
@@ -354,12 +346,8 @@ class StudentDashboardService
     /**
      * @param  Collection<int, Appointment|Patient>  $records
      */
-    private function attachPatientViewFlags(
-        Collection $records,
-        User $user,
-        Student $student,
-        bool $allLinked = false,
-    ): void {
+    private function attachPatientViewFlags(Collection $records, User $user, Student $student, bool $allLinked = false): void 
+    {
         $canView = $user->can('patients.personal-page.view');
 
         if ($allLinked) {

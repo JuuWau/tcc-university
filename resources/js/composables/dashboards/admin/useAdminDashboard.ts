@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import axios from 'axios';
-import type { AdminDashboard,  DashboardPeriod,} from '@/types/dashboards/admin/dashboard';
+import type { AdminDashboard, DashboardPeriod } from '@/types/dashboards/admin/dashboard';
 
 export function useAdminDashboard() {
     const dashboard = ref<AdminDashboard | null>(null);
@@ -9,38 +9,54 @@ export function useAdminDashboard() {
 
     const startDate = ref<string | null>(null);
     const endDate = ref<string | null>(null);
+    const appliedFilters = ref({
+        period: period.value,
+        start_date: startDate.value,
+        end_date: endDate.value,
+    });
 
     const loading = ref(false);
+    let latestRequest = 0;
 
     const hasCustomPeriod = computed(() => {
         return period.value === 'custom';
     });
 
+    const canApplyCustomPeriod = computed(() => {
+        return Boolean(
+            startDate.value &&
+            endDate.value &&
+            startDate.value <= endDate.value,
+        );
+    });
+
     async function loadDashboard() {
-        if (
-            period.value === 'custom' &&
-            (!startDate.value || !endDate.value)
-        ) {
+        if (hasCustomPeriod.value && !canApplyCustomPeriod.value) {
             return;
         }
 
+        const request = ++latestRequest;
+        const params = {
+            period: period.value,
+            start_date: startDate.value,
+            end_date: endDate.value,
+        };
         loading.value = true;
 
         try {
-            const response = await axios.get(
+            const { data } = await axios.get<{ data: AdminDashboard }>(
                 '/dashboard/admin/data',
-                {
-                    params: {
-                        period: period.value,
-                        start_date: startDate.value,
-                        end_date: endDate.value,
-                    },
-                },
+                { params },
             );
 
-            dashboard.value = response.data.data;
+            if (request === latestRequest) {
+                dashboard.value = data.data;
+                appliedFilters.value = params;
+            }
         } finally {
-            loading.value = false;
+            if (request === latestRequest) {
+                loading.value = false;
+            }
         }
     }
 
@@ -83,8 +99,10 @@ export function useAdminDashboard() {
         period,
         startDate,
         endDate,
+        appliedFilters,
         loading,
         hasCustomPeriod,
+        canApplyCustomPeriod,
         loadDashboard,
         changePeriod,
         clearPeriod,

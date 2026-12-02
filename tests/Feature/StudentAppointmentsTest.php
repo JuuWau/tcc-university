@@ -109,6 +109,61 @@ class StudentAppointmentsTest extends TestCase
             ->assertJsonPath('completed.0.responsibles.0.name', 'Prof. Responsável');
     }
 
+    public function test_upcoming_and_completed_appointments_are_paginated_independently(): void
+    {
+        [$user, $student, $university] = $this->makeStudent();
+        $patient = $this->makePatient($university, 'Paciente Um', 'P001');
+        $clinic = $this->makeClinic($university, 'Clínica de Endodontia');
+        $future = now()->addDay();
+        $past = now()->subDay();
+
+        $firstUpcoming = $this->makeAppointment($university, $student, $patient, $clinic, $future, Appointment::STATUS_SCHEDULED);
+        $secondUpcoming = $this->makeAppointment($university, $student, $patient, $clinic, $future, Appointment::STATUS_CONFIRMED);
+        $olderCompleted = $this->makeAppointment($university, $student, $patient, $clinic, $past, Appointment::STATUS_COMPLETED);
+        $newerCompleted = $this->makeAppointment($university, $student, $patient, $clinic, $past, Appointment::STATUS_COMPLETED);
+
+        $params = ['student' => $student, 'per_page' => 1];
+
+        $this->actingAs($user)
+            ->getJson(route('students.appointments', $params))
+            ->assertOk()
+            ->assertJsonCount(1, 'upcoming')
+            ->assertJsonCount(1, 'completed')
+            ->assertJsonPath('upcoming.0.id', $firstUpcoming->id)
+            ->assertJsonPath('completed.0.id', $newerCompleted->id)
+            ->assertJsonPath('meta.upcoming', ['current_page' => 1, 'from' => 1, 'last_page' => 2, 'to' => 1, 'total' => 2])
+            ->assertJsonPath('meta.completed', ['current_page' => 1, 'from' => 1, 'last_page' => 2, 'to' => 1, 'total' => 2]);
+
+        $this->getJson(route('students.appointments', $params + ['section' => 'upcoming', 'page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(1, 'upcoming')
+            ->assertJsonPath('upcoming.0.id', $secondUpcoming->id)
+            ->assertJsonPath('meta.upcoming', ['current_page' => 2, 'from' => 2, 'last_page' => 2, 'to' => 2, 'total' => 2])
+            ->assertJsonMissingPath('completed');
+
+        $this->getJson(route('students.appointments', $params + ['section' => 'completed', 'page' => 2]))
+            ->assertOk()
+            ->assertJsonCount(1, 'completed')
+            ->assertJsonPath('completed.0.id', $olderCompleted->id)
+            ->assertJsonPath('meta.completed', ['current_page' => 2, 'from' => 2, 'last_page' => 2, 'to' => 2, 'total' => 2])
+            ->assertJsonMissingPath('upcoming');
+    }
+
+    public function test_student_appointments_reject_invalid_pagination_filters(): void
+    {
+        [$user, $student] = $this->makeStudent();
+
+        $this->actingAs($user)
+            ->getJson(route('students.appointments', [
+                'student' => $student,
+                'section' => 'unknown',
+                'page' => 0,
+                'per_page' => 51,
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['section', 'page', 'per_page']);
+    }
+
     public function test_student_cannot_view_another_students_appointments(): void
     {
         [$user, , $university] = $this->makeStudent();

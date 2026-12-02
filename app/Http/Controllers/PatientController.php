@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Data\Patients\PatientClinicsTableFiltersData;
+use App\Data\Patients\PatientSchedulesFiltersData;
 use App\Data\Patients\PatientTableFiltersData;
 use App\Exports\PatientsImportTemplateExport;
 use App\Http\Requests\AddPatientToWaitingListRequest;
 use App\Http\Requests\EnrollPatientClinicRequest;
 use App\Http\Requests\PatientClinicsTableRequest;
+use App\Http\Requests\PatientSchedulesRequest;
 use App\Http\Requests\PatientScheduleStudentsRequest;
 use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\TablePatientRequest;
@@ -18,7 +20,7 @@ use App\Http\Resources\PeriodResource;
 use App\Http\Resources\PatientCollection;
 use App\Http\Resources\PatientOptionResource;
 use App\Http\Resources\PatientResource;
-use App\Http\Resources\PatientScheduleResource;
+use App\Http\Resources\PatientSchedulesResource;
 use App\Http\Resources\StudentOptionResource;
 use App\Http\Resources\ClinicResource;
 use App\Models\PatientImport;
@@ -300,20 +302,13 @@ class PatientController extends Controller
         );
     }
 
-    public function schedules(Patient $patient)
+    public function schedules(PatientSchedulesRequest $request, Patient $patient): PatientSchedulesResource
     {
-        $this->authorize('view', $patient);
+        $schedules = $this->patientService->paginateSchedules(
+            PatientSchedulesFiltersData::fromRequest($request, $patient->id)
+        );
 
-        $schedules = $this->patientService->list($patient);
-
-        return response()->json([
-            'upcoming' => PatientScheduleResource::collection(
-                $schedules['upcoming']
-            ),
-            'completed' => PatientScheduleResource::collection(
-                $schedules['completed']
-            ),
-        ]);
+        return new PatientSchedulesResource($schedules);
     }
 
     public function getEnrolledClinics(Patient $patient)

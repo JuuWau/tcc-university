@@ -2,15 +2,8 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class DashboardStudentsTableRequest extends FormRequest
+class DashboardStudentsTableRequest extends DashboardRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     public function rules(): array
     {
         return [
@@ -35,21 +28,7 @@ class DashboardStudentsTableRequest extends FormRequest
                 'string',
                 'in:asc,desc',
             ],
-            'period' => [
-                'required',
-                'in:day,week,month,year,custom',
-            ],
-            'start_date' => [
-                'nullable',
-                'date',
-                'required_if:period,custom',
-            ],
-            'end_date' => [
-                'nullable',
-                'date',
-                'required_if:period,custom',
-                'after_or_equal:start_date',
-            ],
+            ...parent::rules(),
         ];
     }
 }

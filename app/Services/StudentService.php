@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Constants\ActivityLogPrefixes;
 use App\Constants\ActivityModules;
+use App\Data\Students\StudentAppointmentsFiltersData;
 use App\Data\Students\StudentTableFiltersData;
 use App\Mail\UserInviteMail;
 use App\Models\Address;
@@ -743,7 +744,8 @@ class StudentService
                         ->get();
         }
 
-        public function appointments(Student $student): array
+        /** @return array<string, LengthAwarePaginator> */
+        public function appointments(StudentAppointmentsFiltersData $filters): array
         {
                 $relations = [
                         'patient',
@@ -759,28 +761,32 @@ class StudentService
                         Appointment::STATUS_WAITING,
                 ];
 
-                $upcoming = Appointment::query()
+                $appointments = Appointment::query()
                         ->with($relations)
-                        ->where('student_id', $student->id)
-                        ->where('scheduled_start_at', '>=', now())
-                        ->whereIn('status', $upcomingStatuses)
-                        ->orderBy('scheduled_start_at')
-                        ->get();
+                        ->where('student_id', $filters->studentId);
+                $now = now();
+                $pages = [];
 
-                $completed = Appointment::query()
-                        ->with($relations)
-                        ->where('student_id', $student->id)
-                        ->where(function (Builder $query) use ($upcomingStatuses) {
-                                $query
-                                        ->where('scheduled_start_at', '<', now())
-                                        ->orWhereNotIn('status', $upcomingStatuses);
-                        })
-                        ->orderByDesc('scheduled_start_at')
-                        ->get();
+                if ($filters->section === null || $filters->section === 'upcoming') {
+                        $pages['upcoming'] = (clone $appointments)
+                                ->where('scheduled_start_at', '>=', $now)
+                                ->whereIn('status', $upcomingStatuses)
+                                ->orderBy('scheduled_start_at')
+                                ->orderBy('id')
+                                ->paginate($filters->perPage, ['*'], 'page', $filters->page);
+                }
 
-                return [
-                        'upcoming' => $upcoming,
-                        'completed' => $completed,
-                ];
+                if ($filters->section === null || $filters->section === 'completed') {
+                        $pages['completed'] = $appointments
+                                ->where(function (Builder $query) use ($upcomingStatuses, $now) {
+                                        $query->where('scheduled_start_at', '<', $now)
+                                                ->orWhereNotIn('status', $upcomingStatuses);
+                                })
+                                ->orderByDesc('scheduled_start_at')
+                                ->orderByDesc('id')
+                                ->paginate($filters->perPage, ['*'], 'page', $filters->page);
+                }
+
+                return $pages;
         }
 }

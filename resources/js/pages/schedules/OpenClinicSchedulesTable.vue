@@ -1,4 +1,3 @@
-```vue
 <script setup lang="ts">
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import CreateButton from '@/components/buttons/CreateButton.vue';
@@ -7,10 +6,12 @@ import OpenClinicSchedulesActionsButtons from '@/components/buttons/OpenClinicSc
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import LoadingSpinner from '@/components/ui/spinner/Spinner.vue';
 import { Button } from '@/components/ui/button';
+import { usePaginatedScheduleSelection } from '@/composables/schedules/usePaginatedScheduleSelection';
 import type { AppPageProps } from '@/types/index';
 import type { OpenClinicScheduleClinic, OpenClinicSchedulePeriodOption, OpenClinicScheduleResponsibleOption, OpenClinicScheduleRow, OpenClinicSchedulesFilters, } from '@/types/schedule/openClinicSchedules';
 import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import type { ColDef, GridState, SortChangedEvent } from 'ag-grid-community';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, Pencil, X } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
@@ -25,7 +26,8 @@ const emit = defineEmits<{
     (e: 'addStudents', slots: OpenClinicScheduleRow[]): void;
 }>();
 
-type SortField = 'created_at' | 'date' | 'start_time';
+const sortableColumns = ['date', 'start_time', 'responsible_names', 'available_slots'] as const;
+type SortField = (typeof sortableColumns)[number] | 'created_at' | 'end_time' | 'period_label' | 'is_enrolled';
 type SortDir = 'asc' | 'desc';
 
 interface PaginatedSlots {
@@ -43,7 +45,7 @@ type OpenClinicSchedulesPage = AppPageProps<{
     periods: OpenClinicSchedulePeriodOption[];
     slots: PaginatedSlots;
     responsible: OpenClinicScheduleResponsibleOption[];
-    filters: OpenClinicSchedulesFilters;
+    filters: OpenClinicSchedulesFilters & { sort_field: SortField; sort_dir: SortDir };
 }>;
 
 const page = usePage<OpenClinicSchedulesPage>();
@@ -54,9 +56,17 @@ const filters = computed(() => page.props.filters);
 
 const slots = ref<OpenClinicScheduleRow[]>([]);
 
-const selectedRows = ref<OpenClinicScheduleRow[]>([]);
-
-const gridApi = ref<any>(null);
+const {
+    selectedRows,
+    isSlotSelected,
+    canSelectSlot,
+    isGridRowSelectable,
+    getRowId,
+    onSelectionChanged,
+    restoreGridSelection,
+    toggleCardSelection,
+    clearSelection,
+} = usePaginatedScheduleSelection(slots);
 
 const isLoading = ref(false);
 const isUpdatingFromServer = ref(false);
@@ -66,8 +76,17 @@ const perPage = ref(10);
 const total = ref(0);
 const totalPages = ref(0);
 
-const sortField = ref<SortField>('created_at');
-const sortDir = ref<SortDir>('desc');
+const initialGridState = computed<GridState>(() => {
+    const { sort_field, sort_dir } = filters.value;
+
+    return {
+        sort: {
+            sortModel: sortableColumns.some((field) => field === sort_field)
+                ? [{ colId: sort_field, sort: sort_dir }]
+                : [],
+        },
+    };
+});
 
 const form = reactive({
     period_id: null as number | null,
@@ -77,8 +96,17 @@ const form = reactive({
 const hasPeriodSelected = computed(() => !!form.period_id);
 
 watch(
-    () => page.props.slots,
-    (value) => {
+    () => [page.props.slots, filters.value.sort_field, filters.value.sort_dir] as const,
+    ([value, sortField, sortDir], previous) => {
+        if (
+            previous &&
+            value.current_page === previous[0].current_page &&
+            sortField === previous[1] &&
+            sortDir === previous[2]
+        ) {
+            clearSelection();
+        }
+
         slots.value = [...value.data];
 
         pageNumber.value = value.current_page;
@@ -116,57 +144,9 @@ const periodOptions = computed(() =>
     })),
 );
 
-function isSlotSelected(slot: OpenClinicScheduleRow): boolean {
-    return selectedRows.value.some(
-        (selected) => selected.id === slot.id,
-    );
-}
+watch([() => clinic.value.id, () => form.period_id, () => form.date], clearSelection);
 
-function canSelectSlot(slot: OpenClinicScheduleRow): boolean {
-    if (isSlotSelected(slot)) {
-        return true;
-    }
-
-    return !selectedRows.value.some(
-        (selected) => selected.date === slot.date,
-    );
-}
-
-function isGridRowSelectable(rowNode: any): boolean {
-    const slot = rowNode.data as OpenClinicScheduleRow | undefined;
-
-    if (!slot) {
-        return false;
-    }
-
-    return canSelectSlot(slot);
-}
-
-function onSelectionChanged(): void {
-    if (!gridApi.value) {
-        return;
-    }
-
-    const selectedNodes = gridApi.value.getSelectedNodes();
-
-    selectedRows.value = selectedNodes
-        .map((node: any) => node.data)
-        .filter(Boolean);
-}
-
-function onGridReady(params: any): void {
-    gridApi.value = params.api;
-}
-
-watch(slots, () => {
-    selectedRows.value = [];
-
-    if (gridApi.value) {
-        gridApi.value.deselectAll();
-    }
-});
-
-function applyFilters(): void {
+function applyFilters(sortField = filters.value.sort_field, sortDir = filters.value.sort_dir): void {
     isLoading.value = true;
 
     router.get(
@@ -174,8 +154,8 @@ function applyFilters(): void {
         {
             page: pageNumber.value,
             per_page: perPage.value,
-            sort_field: sortField.value,
-            sort_dir: sortDir.value,
+            sort_field: sortField,
+            sort_dir: sortDir,
             period_id: form.period_id
                 ? Number(form.period_id)
                 : undefined,
@@ -183,12 +163,25 @@ function applyFilters(): void {
         },
         {
             preserveState: true,
+            preserveScroll: true,
             replace: true,
             onFinish: () => {
                 isLoading.value = false;
             },
         },
     );
+}
+
+function onSortChanged({ api, source }: SortChangedEvent<OpenClinicScheduleRow>): void {
+    if (source !== 'uiColumnSorted' || isLoading.value || api.isDestroyed()) return;
+
+    const column = api.getColumnState().find(({ sort }) => sort);
+    const sortField = sortableColumns.find((field) => field === column?.colId);
+
+    if (!sortField || !column?.sort) return;
+
+    pageNumber.value = 1;
+    applyFilters(sortField, column.sort);
 }
 
 watch(
@@ -207,12 +200,10 @@ watch(
 function clearFilters(): void {
     form.period_id = null;
     form.date = '';
-
-    applyFilters();
 }
 
 function goToPage(page: number): void {
-    if (page < 1 || page > totalPages.value) {
+    if (isLoading.value || page === pageNumber.value || page < 1 || page > totalPages.value) {
         return;
     }
 
@@ -231,7 +222,7 @@ const fromTo = computed(() => {
     return `${pagination.from}-${pagination.to} de ${pagination.total}`;
 });
 
-const columnDefs = [
+const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerCheckboxSelection: true,
         checkboxSelection: true,
@@ -244,7 +235,7 @@ const columnDefs = [
         headerName: 'Data',
         field: 'date',
         flex: 1,
-        sortable: false,
+        sortable: true,
         filter: false,
         valueFormatter: (params: { value: string }) =>
             formatDateBr(params.value),
@@ -254,21 +245,20 @@ const columnDefs = [
         headerName: 'Horário',
         field: 'start_time',
         flex: 1,
-        sortable: false,
+        sortable: true,
         filter: false,
         valueFormatter: (
             params: {
-                data: OpenClinicScheduleRow;
+                data?: OpenClinicScheduleRow;
             },
         ) =>
-            formatTimeRange(params.data.start_time, params.data.end_time),
+            params.data ? formatTimeRange(params.data.start_time, params.data.end_time) : '',
     },
 
     {
         headerName: 'Período',
         field: 'period_label',
         flex: 2,
-        sortable: false,
         filter: false,
     },
 
@@ -276,10 +266,10 @@ const columnDefs = [
         headerName: 'Responsável',
         field: 'responsible_names',
         flex: 1.5,
-        sortable: false,
+        sortable: true,
         filter: false,
-        valueFormatter: (params: any) =>
-            params.value?.join(', ') ?? '—',
+        valueFormatter: (params: { value?: string[] | null }) =>
+            params.value?.join(', ') || '—',
     },
 
     {
@@ -288,7 +278,7 @@ const columnDefs = [
         minWidth: 190,
         valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
         flex: 1,
-        sortable: false,
+        sortable: true,
         filter: false,
     },
 
@@ -313,9 +303,12 @@ const columnDefs = [
     },
 ];
 
-const defaultColDef = {
+const defaultColDef: ColDef<OpenClinicScheduleRow> = {
     flex: 1,
     resizable: true,
+    sortable: false,
+    sortingOrder: ['asc', 'desc'],
+    comparator: () => 0,
 };
 </script>
 
@@ -472,6 +465,9 @@ const defaultColDef = {
                     :rowData="slots"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
+                    :initialState="initialGridState"
+                    :suppressMultiSort="true"
+                    :getRowId="getRowId"
                     :isRowSelectable="isGridRowSelectable"
                     :components="{
                         OpenClinicSchedulesActionsButtons,
@@ -480,7 +476,9 @@ const defaultColDef = {
                     :rowMultiSelectWithClick="false"
                     :suppressRowClickSelection="true"
                     @selection-changed="onSelectionChanged"
-                    @grid-ready="onGridReady"
+                    @sort-changed="onSortChanged"
+                    @grid-ready="restoreGridSelection"
+                    @row-data-updated="restoreGridSelection"
                 />
             </div>
 

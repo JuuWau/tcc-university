@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue';
-import { PatientScheduleBookingContextKey } from '@/keys/patients/patientScheduleBookingKeys';
-import { PatientTabContextKey } from '@/keys/patients/patientKeys';
 import { usePatientScheduleBooking } from '@/composables/patient/usePatientScheduleBooking';
 import { usePatientSchedules } from '@/composables/patient/usePatientSchedules';
-import { inject, onMounted, provide, ref } from 'vue';
+import { PatientTabContextKey } from '@/keys/patients/patientKeys';
+import { PatientScheduleBookingContextKey } from '@/keys/patients/patientScheduleBookingKeys';
+import { inject, onMounted, provide, reactive, ref } from 'vue';
 
-import PatientScheduleSection from './components/PatientScheduleSection.vue';
-import PatientScheduleCard from './components/PatientScheduleCard.vue';
-import PatientScheduleBooking from './components/PatientScheduleBooking.vue';
-import { ArrowLeft } from 'lucide-vue-next';
 import Button from '@/components/ui/button/Button.vue';
 import { usePage } from '@inertiajs/vue3';
+import { ArrowLeft } from 'lucide-vue-next';
+import PatientScheduleBooking from './components/PatientScheduleBooking.vue';
+import PatientScheduleCard from './components/PatientScheduleCard.vue';
+import PatientScheduleSection from './components/PatientScheduleSection.vue';
 
 const page = usePage();
 
@@ -28,23 +28,34 @@ if (!patientContext) {
 const patientId = patientContext.patient.value.id;
 const patientName = patientContext.patient.value.name;
 
-const upcomingOpen = ref(true);
-const completedOpen = ref(true);
+const open = reactive({ upcoming: true, completed: true });
 const bookingOpen = ref(false);
 
-const {
-    upcomingAppointments,
-    completedAppointments,
-    loading,
-    loadSchedules,
-} = usePatientSchedules(patientId);
+const { pages, loadAppointments: loadSchedules } =
+    usePatientSchedules(patientId);
+const sections = [
+    {
+        key: 'upcoming',
+        page: pages.upcoming,
+        title: 'Próximos agendamentos',
+        description: 'Horários futuros do paciente',
+        emptyMessage: 'Nenhum próximo agendamento.',
+    },
+    {
+        key: 'completed',
+        page: pages.completed,
+        title: 'Agendamentos realizados ou passados',
+        description: 'Histórico de atendimentos do paciente',
+        emptyMessage: 'Nenhum agendamento anterior.',
+    },
+] as const;
 
 const booking = usePatientScheduleBooking(patientId, patientName);
 
 provide(PatientScheduleBookingContextKey, booking);
 
-onMounted(async () => {
-    await loadSchedules();
+onMounted(() => {
+    void loadSchedules();
 });
 
 function startBooking() {
@@ -53,6 +64,7 @@ function startBooking() {
 
 function cancelBooking() {
     bookingOpen.value = false;
+    void loadSchedules();
 }
 </script>
 
@@ -65,94 +77,70 @@ function cancelBooking() {
             >
                 <template #actions>
                     <Button
-                        v-if="!bookingOpen && can('patients.personal-page.manageAppointments')"
+                        v-if="
+                            !bookingOpen &&
+                            can('patients.personal-page.manageAppointments')
+                        "
                         class="cursor-pointer rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-sky-700"
                         @click="startBooking"
                     >
                         + Gerenciar Atendimentos
                     </Button>
 
-                    <Button 
-                        v-else-if="bookingOpen && can('patients.personal-page.manageAppointments')" 
+                    <Button
+                        v-else-if="
+                            bookingOpen &&
+                            can('patients.personal-page.manageAppointments')
+                        "
                         variant="outline"
-                        class="w-full sm:w-auto" 
-                        @click="cancelBooking">
-                            <ArrowLeft class="h-4 w-4" /> Voltar
+                        class="w-full sm:w-auto"
+                        @click="cancelBooking"
+                    >
+                        <ArrowLeft class="h-4 w-4" /> Voltar
                     </Button>
                 </template>
             </PageHeader>
 
             <div class="mt-6">
-                <PatientScheduleBooking
-                    v-if="bookingOpen"
-                />
+                <PatientScheduleBooking v-if="bookingOpen" />
 
-                <div
-                    v-else
-                    class="space-y-4"
-                >
+                <div v-else class="space-y-4">
                     <PatientScheduleSection
-                        v-model:open="upcomingOpen"
-                        title="Próximos agendamentos"
-                        description="Horários futuros do paciente"
-                        :count="upcomingAppointments.length"
+                        v-for="section in sections"
+                        :key="section.key"
+                        v-model:open="open[section.key]"
+                        :title="section.title"
+                        :description="section.description"
+                        :pagination="section.page.pagination"
+                        :loading="section.page.loading"
+                        @change-page="loadSchedules(section.key, $event)"
                     >
                         <div
-                            v-if="loading"
+                            v-if="section.page.loading"
                             class="py-4 text-sm text-gray-500"
+                            role="status"
                         >
                             Carregando agendamentos...
                         </div>
 
                         <div
-                            v-else-if="
-                                upcomingAppointments.length === 0
-                            "
-                            class="py-4 text-sm text-gray-500"
+                            v-else-if="section.page.error"
+                            class="py-4 text-sm text-red-600"
+                            role="alert"
                         >
-                            Nenhum próximo agendamento.
+                            Não foi possível carregar os agendamentos.
                         </div>
 
                         <div
-                            v-else
-                            class="space-y-3"
+                            v-else-if="section.page.appointments.length === 0"
+                            class="py-4 text-sm text-gray-500"
                         >
+                            {{ section.emptyMessage }}
+                        </div>
+
+                        <div v-else class="space-y-3">
                             <PatientScheduleCard
-                                v-for="appointment in upcomingAppointments"
-                                :key="appointment.id"
-                                :appointment="appointment"
-                            />
-                        </div>
-                    </PatientScheduleSection>
-
-                    <PatientScheduleSection
-                        v-model:open="completedOpen"
-                        title="Agendamentos realizados ou passados"
-                        description="Histórico de atendimentos do paciente"
-                        :count="completedAppointments.length"
-                    >
-                        <div
-                            v-if="loading"
-                            class="py-4 text-sm text-gray-500"
-                        >
-                            Carregando agendamentos...
-                        </div>
-
-                        <div
-                            v-else-if="
-                                completedAppointments.length === 0
-                            "
-                            class="py-4 text-sm text-gray-500"
-                        >
-                            Nenhum agendamento anterior.
-                        </div>
-
-                        <div
-                            v-else
-                            class="space-y-3"
-                        >
-                            <PatientScheduleCard
-                                v-for="appointment in completedAppointments"
+                                v-for="appointment in section.page.appointments"
                                 :key="appointment.id"
                                 :appointment="appointment"
                             />

@@ -3,6 +3,7 @@ export type DashboardPeriod =
     | 'week'
     | 'month'
     | 'year'
+    | 'all'
     | 'custom';
 
 export interface DashboardSummary {
@@ -36,7 +37,7 @@ export interface DashboardClinic {
 
 export interface AdminDashboard {
     summary: DashboardSummary;
-    comparison: DashboardComparison;
+    comparison: DashboardComparison | null;
     appointments_evolution: DashboardEvolution[];
     new_students_evolution: DashboardEvolution[];
     new_patients_evolution: DashboardEvolution[];

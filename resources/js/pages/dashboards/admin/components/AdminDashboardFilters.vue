@@ -9,9 +9,7 @@ if (!dashboard) {
     throw new Error('AdminDashboardKey não foi fornecido.');
 }
 
-function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
-    dashboard.changePeriod(period);
-}
+const { changePeriod } = dashboard;
 </script>
 
 <template>
@@ -34,7 +32,7 @@ function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
                             ? 'border-sky-500 bg-sky-50 text-sky-700'
                             : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     "
-                    @click="selectPeriod('day')"
+                    @click="changePeriod('day')"
                 >
                     Hoje
                 </button>
@@ -47,7 +45,7 @@ function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
                             ? 'border-sky-500 bg-sky-50 text-sky-700'
                             : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     "
-                    @click="selectPeriod('week')"
+                    @click="changePeriod('week')"
                 >
                     Esta semana
                 </button>
@@ -60,7 +58,7 @@ function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
                             ? 'border-sky-500 bg-sky-50 text-sky-700'
                             : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     "
-                    @click="selectPeriod('month')"
+                    @click="changePeriod('month')"
                 >
                     Este mês
                 </button>
@@ -73,9 +71,22 @@ function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
                             ? 'border-sky-500 bg-sky-50 text-sky-700'
                             : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     "
-                    @click="selectPeriod('year')"
+                    @click="changePeriod('year')"
                 >
                     Este ano
+                </button>
+
+                <button
+                    type="button"
+                    class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+                    :class="
+                        dashboard.period.value === 'all'
+                            ? 'border-sky-500 bg-sky-50 text-sky-700'
+                            : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                    "
+                    @click="changePeriod('all')"
+                >
+                    Todo o período
                 </button>
 
                 <button
@@ -86,7 +97,7 @@ function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
                             ? 'border-sky-500 bg-sky-50 text-sky-700'
                             : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     "
-                    @click="dashboard.changePeriod('custom')"
+                    @click="changePeriod('custom')"
                 >
                     Personalizado
                 </button>
@@ -133,10 +144,7 @@ function selectPeriod(period: 'day' | 'week' | 'month' | 'year') {
                     <button
                         type="button"
                         class="w-full rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
-                        :disabled="
-                            !dashboard.startDate.value ||
-                            !dashboard.endDate.value
-                        "
+                        :disabled="!dashboard.canApplyCustomPeriod.value"
                         @click="dashboard.loadDashboard()"
                     >
                         Aplicar período

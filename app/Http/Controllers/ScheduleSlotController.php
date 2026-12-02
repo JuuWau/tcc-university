@@ -93,6 +93,8 @@ class ScheduleSlotController extends Controller
                 'period_id' => $filters->periodId,
                 'student_id' => $filters->studentId,
                 'date' => $filters->date,
+                'sort_field' => $filters->sortField,
+                'sort_dir' => $filters->sortDir,
             ],
         ]);
     }
