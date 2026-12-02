@@ -54,7 +54,6 @@ const selectedTooth = ref<string | null>(null);
 const noTooth = ref(false);
 const procedureId = ref<number | null>(null);
 const itemNote = ref('');
-const snapshot = ref('');
 const concluding = ref(false);
 
 const locked = computed(() => !props.editing);
@@ -87,8 +86,6 @@ const targetLabel = computed(() => {
     return 'Nenhum dente selecionado';
 });
 
-const dirty = computed(() => snapshot.value !== currentSnapshot());
-
 watch(
     () => props.evaluation,
     (evaluation) => {
@@ -109,25 +106,9 @@ watch(
         noTooth.value = false;
         procedureId.value = null;
         itemNote.value = '';
-        snapshot.value = currentSnapshot();
     },
     { immediate: true },
 );
-
-function currentSnapshot() {
-    return JSON.stringify({
-        complaint: complaint.value,
-        history: history.value,
-        medications: medications.value,
-        allergies: allergies.value,
-        notes: notes.value,
-        items: items.value.map((item) => ({
-            procedureId: item.procedureId,
-            tooth: item.tooth,
-            note: item.note,
-        })),
-    });
-}
 
 function payload(complete: boolean): ClinicalEvaluationPayload {
     return {
