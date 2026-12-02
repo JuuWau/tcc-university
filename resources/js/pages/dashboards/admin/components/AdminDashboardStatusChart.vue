@@ -63,11 +63,11 @@ const chartOptions = {
     >
         <div class="mb-5">
             <h2 class="text-base font-semibold text-gray-900">
-                Atendimentos por status
+                Agendamentos por status
             </h2>
 
             <p class="text-sm text-gray-500">
-                Distribuição dos atendimentos no período.
+                Distribuição dos agendamentos no período.
             </p>
         </div>
 

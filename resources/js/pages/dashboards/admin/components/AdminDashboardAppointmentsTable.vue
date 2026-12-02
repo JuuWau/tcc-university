@@ -13,6 +13,8 @@ if (!dashboard) {
     throw new Error('AdminDashboardKey não foi fornecido.');
 }
 
+const { appliedFilters } = dashboard;
+
 interface Appointment {
     id: number;
     patient: string | null;
@@ -75,9 +77,7 @@ async function fetchAppointments() {
                 sort_dir: sortDir.value,
                 search: search.value,
 
-                period: dashboard.period.value,
-                start_date: dashboard.startDate.value,
-                end_date: dashboard.endDate.value,
+                ...appliedFilters.value,
             },
         });
 
@@ -174,31 +174,9 @@ const defaultColDef = {
     filter: false,
 };
 
-watch(
-    [
-        page,
-        perPage,
-        sortField,
-        sortDir,
-        () => dashboard.period.value,
-        () => dashboard.startDate.value,
-        () => dashboard.endDate.value,
-    ],
-    () => {
-        fetchAppointments();
-    },
-);
-
-watch(
-    [
-        () => dashboard.period.value,
-        () => dashboard.startDate.value,
-        () => dashboard.endDate.value,
-    ],
-    () => {
-        page.value = 1;
-    },
-);
+watch([page, perPage, sortField, sortDir], () => {
+    fetchAppointments();
+});
 
 onMounted(() => {
     fetchAppointments();
@@ -213,11 +191,11 @@ onMounted(() => {
             class="mb-6 border-b border-gray-200 pb-4"
         >
             <h2 class="text-lg font-semibold text-gray-900">
-                Agendamentos
+                Atendimentos
             </h2>
 
             <p class="text-sm text-gray-500">
-                Agendamentos realizados no período selecionado.
+                Atendimentos concluídos no período selecionado.
             </p>
         </div>
 

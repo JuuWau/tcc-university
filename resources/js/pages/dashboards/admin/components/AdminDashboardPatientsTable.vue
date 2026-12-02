@@ -12,6 +12,8 @@ if (!dashboard) {
     throw new Error('AdminDashboardKey não foi fornecido.');
 }
 
+const { appliedFilters } = dashboard;
+
 interface Patient {
     id: number;
     name: string;
@@ -69,9 +71,7 @@ async function fetchPatients() {
                 per_page: perPage.value,
                 sort_field: sortField.value,
                 sort_dir: sortDir.value,
-                period: dashboard.period.value,
-                start_date: dashboard.startDate.value,
-                end_date: dashboard.endDate.value,
+                ...appliedFilters.value,
             },
         });
 
@@ -149,19 +149,6 @@ const defaultColDef = {
 watch([page, perPage, sortField, sortDir], () => {
     fetchPatients();
 });
-
-watch(
-    [
-        () => dashboard.period.value,
-        () => dashboard.startDate.value,
-        () => dashboard.endDate.value,
-    ],
-    () => {
-        page.value = 1;
-
-        fetchPatients();
-    },
-);
 
 onMounted(() => {
     fetchPatients();

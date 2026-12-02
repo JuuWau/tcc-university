@@ -12,6 +12,7 @@ use App\Jobs\ProcessOpenScheduleJob;
 use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\User;
@@ -144,7 +145,7 @@ class ScheduleSlotService
             ])
             ->toArray();
 
-        $slots = $baseQuery
+        $query = $baseQuery
             ->when(
                 $filters->periodId,
                 fn($query) => $query->where('period_id', $filters->periodId)
@@ -168,8 +169,28 @@ class ScheduleSlotService
                                 )
                             );
                     },
-            ])
-            ->orderBy($filters->sortField, $filters->sortDir)
+            ]);
+
+        if ($filters->sortField === 'responsible_names') {
+            $responsibleName = Person::query()
+                ->selectRaw('MIN(people.name)')
+                ->join('schedule_slots_responsibles', 'schedule_slots_responsibles.user_id', '=', 'people.user_id')
+                ->whereColumn('schedule_slots_responsibles.schedule_slot_id', 'schedule_slots.id')
+                ->whereHas('user');
+
+            $query->orderBy($responsibleName, $filters->sortDir);
+        } elseif ($filters->sortField === 'period_label') {
+            $periods = Period::query()->select('id as sorted_period_id', 'academic_year', 'semester', 'calendar_year');
+
+            $query->leftJoinSub($periods, 'sorted_periods', 'sorted_periods.sorted_period_id', '=', 'schedule_slots.period_id')
+                ->orderBy('sorted_periods.academic_year', $filters->sortDir)
+                ->orderBy('sorted_periods.semester', $filters->sortDir)
+                ->orderBy('sorted_periods.calendar_year', $filters->sortDir);
+        } else {
+            $query->orderBy($filters->sortField, $filters->sortDir);
+        }
+
+        $slots = $query->orderBy('schedule_slots.id')
             ->paginate(
                 $filters->perPage,
                 ['*'],

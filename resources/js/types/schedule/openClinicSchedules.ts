@@ -10,7 +10,7 @@ export interface OpenClinicScheduleRow {
     period_id: number;
     responsible_ids: number[];
     period_label: string;
-    responsible_name: string;
+    responsible_names: string[];
     enrolled_students_count?: number;
     allow_student_booking: boolean;
     allow_student_enrollment: boolean;

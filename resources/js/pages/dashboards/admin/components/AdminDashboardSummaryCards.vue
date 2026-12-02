@@ -54,7 +54,7 @@ function getComparisonText(current: number, previous: number): string
 
 <template>
     <div
-        v-if="summary && comparison"
+        v-if="summary"
         class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
         <div
@@ -78,7 +78,7 @@ function getComparisonText(current: number, previous: number): string
                 Estudantes cadastrados no período
             </p>
 
-            <p class="mt-3 text-xs text-slate-500">
+            <p v-if="comparison" class="mt-3 text-xs text-slate-500">
                 {{ getComparisonText(
                     summary.new_students,
                     comparison.new_students,
@@ -107,7 +107,7 @@ function getComparisonText(current: number, previous: number): string
                 Pacientes cadastrados no período
             </p>
 
-            <p class="mt-3 text-xs text-slate-500">
+            <p v-if="comparison" class="mt-3 text-xs text-slate-500">
                 {{ getComparisonText(
                     summary.new_patients,
                     comparison.new_patients,
@@ -133,10 +133,10 @@ function getComparisonText(current: number, previous: number): string
             </h2>
 
             <p class="mt-1 text-sm text-slate-500">
-                Atendimentos no período
+                Atendimentos concluídos no período
             </p>
 
-            <p class="mt-3 text-xs text-slate-500">
+            <p v-if="comparison" class="mt-3 text-xs text-slate-500">
                 {{ getComparisonText(
                     summary.appointments,
                     comparison.appointments,
@@ -165,7 +165,7 @@ function getComparisonText(current: number, previous: number): string
                 Colaboradores cadastrados no período
             </p>
 
-            <p class="mt-3 text-xs text-slate-500">
+            <p v-if="comparison" class="mt-3 text-xs text-slate-500">
                 {{ getComparisonText(
                     summary.employees,
                     comparison.employees,

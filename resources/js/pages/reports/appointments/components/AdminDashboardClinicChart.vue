@@ -69,11 +69,11 @@ const chartOptions = {
     >
         <div class="mb-5">
             <h2 class="text-base font-semibold text-gray-900">
-                Atendimentos por clínica
+                Atendimentos concluídos por clínica
             </h2>
 
             <p class="text-sm text-gray-500">
-                Quantidade de atendimentos por clínica no período.
+                Quantidade de atendimentos concluídos por clínica no período.
             </p>
         </div>
 

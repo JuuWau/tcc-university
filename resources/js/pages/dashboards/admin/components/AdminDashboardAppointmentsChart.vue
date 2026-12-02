@@ -76,11 +76,11 @@ const chartOptions = {
     >
         <div class="mb-5">
             <h2 class="text-base font-semibold text-gray-900">
-                Evolução dos atendimentos
+                Evolução dos atendimentos concluídos
             </h2>
 
             <p class="text-sm text-gray-500">
-                Quantidade de atendimentos realizados no período.
+                Quantidade de atendimentos concluídos no período.
             </p>
         </div>
 

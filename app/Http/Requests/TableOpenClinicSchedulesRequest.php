@@ -27,7 +27,7 @@ class TableOpenClinicSchedulesRequest extends FormRequest
             'period_id' => ['nullable', 'integer', 'exists:periods,id'],
             'student_id' => ['nullable', 'integer', 'exists:students,id'],
             'date' => ['nullable', 'date'],
-            'sort_field' => ['sometimes', 'string', 'in:date,start_time,end_time,created_at'],
+            'sort_field' => ['sometimes', 'string', 'in:date,start_time,end_time,created_at,period_label,responsible_names,available_slots,is_enrolled'],
             'sort_dir' => ['sometimes', 'string', 'in:asc,desc'],
         ];
     }

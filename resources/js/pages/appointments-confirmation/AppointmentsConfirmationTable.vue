@@ -126,10 +126,12 @@ const columnDefs = [
         cellRenderer: (params: any) => `
             <div class="flex h-full flex-col justify-center leading-tight">
                 <div class="font-medium">
+                    (${params.data.patient?.code ?? '-'})
                     ${params.data.patient?.name ?? '-'}
                 </div>
 
                 <div class="text-xs text-gray-500">
+                    (${params.data.student?.registration ?? '-'})
                     ${params.data.student?.name ?? '-'}
                 </div>
             </div>

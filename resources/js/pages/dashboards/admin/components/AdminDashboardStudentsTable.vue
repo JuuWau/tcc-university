@@ -12,6 +12,8 @@ if (!dashboard) {
     throw new Error('AdminDashboardKey não foi fornecido.');
 }
 
+const { appliedFilters } = dashboard;
+
 interface Student {
     id: number;
     name: string;
@@ -64,9 +66,7 @@ async function fetchStudents() {
                 sort_field: sortField.value,
                 sort_dir: sortDir.value,
 
-                period: dashboard.period.value,
-                start_date: dashboard.startDate.value,
-                end_date: dashboard.endDate.value,
+                ...appliedFilters.value,
             },
         });
 
@@ -125,18 +125,6 @@ const defaultColDef = {
 watch([page, perPage, sortField, sortDir], () => {
     fetchStudents();
 });
-
-watch(
-    [
-        () => dashboard.period.value,
-        () => dashboard.startDate.value,
-        () => dashboard.endDate.value,
-    ],
-    () => {
-        page.value = 1;
-        fetchStudents();
-    },
-);
 
 onMounted(() => {
     fetchStudents();

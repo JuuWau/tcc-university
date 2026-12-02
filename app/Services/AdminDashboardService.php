@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class AdminDashboardService
@@ -24,87 +25,58 @@ class AdminDashboardService
             $filters->endDate,
         );
 
-        [$comparisonStartDate, $comparisonEndDate] = $this->resolveComparisonPeriod(
+        $universityId = $filters->universityId;
+        $students = Student::query()->where('university_id', $universityId);
+        $patients = Patient::query()->where('university_id', $universityId);
+        $appointments = Appointment::query()->whereHas(
+            'patient',
+            fn ($query) => $query->where('university_id', $universityId),
+        )
+        ->where('status', Appointment::STATUS_COMPLETED);
+        $employees = User::query()->where('university_id', $universityId)->whereDoesntHave('student');
+
+        $comparison = null;
+        if ($startDate !== null && $endDate !== null) {
+            [$previousStart, $previousEnd] = $this->resolveComparisonPeriod($startDate, $endDate);
+
+            $comparison = [
+                'new_students' => $this->filterDates(clone $students, 'created_at', $previousStart, $previousEnd)->count(),
+                'new_patients' => $this->filterDates(clone $patients, 'created_at', $previousStart, $previousEnd)->count(),
+                'appointments' => $this->filterDates(clone $appointments, 'scheduled_start_at', $previousStart, $previousEnd)->count(),
+                'employees' => $this->filterDates(clone $employees, 'created_at', $previousStart, $previousEnd)->count(),
+            ];
+        }
+
+        $this->filterDates($students, 'created_at', $startDate, $endDate);
+        $this->filterDates($patients, 'created_at', $startDate, $endDate);
+        $this->filterDates($appointments, 'scheduled_start_at', $startDate, $endDate);
+        $this->filterDates($employees, 'created_at', $startDate, $endDate);
+
+        $dateFormat = $this->evolutionDateFormat($filters->period, $startDate, $endDate);
+        $appointmentsByDate = $this->totalsByDate(clone $appointments, 'scheduled_start_at', $dateFormat);
+        $studentsByDate = $this->totalsByDate($students, 'created_at', $dateFormat);
+        $patientsByDate = $this->totalsByDate($patients, 'created_at', $dateFormat);
+        $labels = $this->evolutionLabels(
+            $filters->period,
+            $dateFormat,
             $startDate,
             $endDate,
+            array_keys($appointmentsByDate + $studentsByDate + $patientsByDate),
         );
 
         return [
             'summary' => [
-                'new_students' => $this->countStudents(
-                    $filters->universityId,
-                    $startDate,
-                    $endDate,
-                ),
-                'new_patients' => $this->countPatients(
-                    $filters->universityId,
-                    $startDate,
-                    $endDate,
-                ),
-                'appointments' => $this->countAppointments(
-                    $filters->universityId,
-                    $startDate,
-                    $endDate,
-                ),
-                'employees' => $this->countEmployees(
-                    $filters->universityId,
-                    $startDate,
-                    $endDate,
-                ),
+                'new_students' => array_sum($studentsByDate),
+                'new_patients' => array_sum($patientsByDate),
+                'appointments' => array_sum($appointmentsByDate),
+                'employees' => $employees->count(),
             ],
-
-            'comparison' => [
-                'new_students' => $this->countStudents(
-                    $filters->universityId,
-                    $comparisonStartDate,
-                    $comparisonEndDate,
-                ),
-                'new_patients' => $this->countPatients(
-                    $filters->universityId,
-                    $comparisonStartDate,
-                    $comparisonEndDate,
-                ),
-                'appointments' => $this->countAppointments(
-                    $filters->universityId,
-                    $comparisonStartDate,
-                    $comparisonEndDate,
-                ),
-                'employees' => $this->countEmployees(
-                    $filters->universityId,
-                    $comparisonStartDate,
-                    $comparisonEndDate,
-                ),
-            ],
-
-            'appointments_evolution' => $this->appointmentsEvolution(
-                $filters,
-                $startDate,
-                $endDate,
-            ),
-
-            'new_students_evolution' => $this->studentsEvolution(
-                $filters,
-                $startDate,
-                $endDate,
-            ),
-
-            'new_patients_evolution' => $this->patientsEvolution(
-                $filters,
-                $startDate,
-                $endDate,
-            ),
-
-            'appointments_by_status' => $this->appointmentsByStatus(
-                $filters->universityId,
-                $startDate,
-                $endDate,
-            ),
-
-            'appointments_by_clinic' => $this->appointmentsByClinic(
-                $filters->universityId,
-                $startDate,
-                $endDate,
-            ),
+            'comparison' => $comparison,
+            'appointments_evolution' => $this->evolution($labels, $appointmentsByDate),
+            'new_students_evolution' => $this->evolution($labels, $studentsByDate),
+            'new_patients_evolution' => $this->evolution($labels, $patientsByDate),
+            'appointments_by_status' => $this->appointmentsByStatus($appointments),
+            'appointments_by_clinic' => $this->appointmentsByClinic($universityId, $startDate, $endDate),
         ];
     }
 
@@ -117,6 +89,7 @@ class AdminDashboardService
         );
 
         $query = Appointment::query()
+            ->where('appointments.status', Appointment::STATUS_COMPLETED)
             ->with([
                 'patient',
                 'student.person:id,name',
@@ -131,11 +104,8 @@ class AdminDashboardService
                         $filters->universityId
                     )
                 )
-            )
-            ->whereBetween(
-                'scheduled_start_at',
-                [$startDate, $endDate],
             );
+        $this->filterDates($query, 'appointments.scheduled_start_at', $startDate, $endDate);
 
         $query->when($filters->search, function ($query) use ($filters) {
             $query->where(function ($q) use ($filters) {
@@ -267,11 +237,8 @@ class AdminDashboardService
                     'university_id',
                     $filters->universityId
                 )
-            )
-            ->whereBetween(
-                'students.created_at',
-                [$startDate, $endDate],
             );
+        $this->filterDates($query, 'students.created_at', $startDate, $endDate);
 
         if ($filters->sortField === 'name') {
             $query->join(
@@ -324,11 +291,8 @@ class AdminDashboardService
                     'university_id',
                     $filters->universityId
                 )
-            )
-            ->whereBetween(
-                'patients.created_at',
-                [$startDate, $endDate],
             );
+        $this->filterDates($query, 'patients.created_at', $startDate, $endDate);
 
         if ($filters->sortField === 'name') {
             $query->join(
@@ -368,6 +332,10 @@ class AdminDashboardService
 
     private function resolvePeriod(string $period, ?string $startDate = null, ?string $endDate = null): array
     {
+        if ($period === 'all') {
+            return [null, null];
+        }
+
         if ($period === 'custom') {
             return [
                 Carbon::parse($startDate)->startOfDay(),
@@ -400,68 +368,38 @@ class AdminDashboardService
         };
     }
 
-    private function resolveComparisonPeriod(
-        Carbon $startDate,
-        Carbon $endDate,
-    ): array {
+    private function resolveComparisonPeriod(Carbon $startDate,  Carbon $endDate): array 
+    {
+        $previousEnd = $endDate->copy()->subYear();
+
+        if ($previousEnd->greaterThanOrEqualTo($startDate)) {
+            $days = (int) $startDate->diffInDays($endDate->copy()->startOfDay()) + 1;
+
+            return [
+                $startDate->copy()->subDays($days),
+                $startDate->copy()->subDay()->endOfDay(),
+            ];
+        }
+
         return [
             $startDate->copy()->subYear(),
-            $endDate->copy()->subYear(),
+            $previousEnd,
         ];
     }
 
-    private function countStudents(
-        ?int $universityId,
-        Carbon $startDate,
-        Carbon $endDate,
-    ): int {
-        return Student::query()
-            ->where('university_id', $universityId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
+    private function filterDates(Builder $query, string $column, ?Carbon $startDate, ?Carbon $endDate): Builder
+    {
+        if ($startDate !== null && $endDate !== null) {
+            $query->where($column, '>=', $startDate)
+                ->where($column, '<', $endDate->copy()->addDay()->startOfDay());
+        }
+
+        return $query;
     }
 
-    private function countPatients(?int $universityId, Carbon $startDate, Carbon $endDate): int
+    private function appointmentsByStatus(Builder $query): array
     {
-        return Patient::query()
-            ->where('university_id', $universityId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
-    }
-
-    private function countAppointments(?int $universityId, Carbon $startDate, Carbon $endDate): int
-    {
-        return Appointment::query()
-            ->whereHas('patient', function ($query) use ($universityId) {
-                $query->where('university_id', $universityId);
-            })
-            ->whereBetween(
-                'scheduled_start_at',
-                [$startDate, $endDate],
-            )
-            ->count();
-    }
-
-    private function countEmployees(?int $universityId, Carbon $startDate, Carbon $endDate): int
-    {
-        return User::query()
-            ->where('university_id', $universityId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->whereDoesntHave('student')
-            ->count();
-    }
-
-    private function appointmentsByStatus(?int $universityId, Carbon $startDate, Carbon $endDate): array
-    {
-        $totals = Appointment::query()
-            ->whereHas('patient', function ($query) use ($universityId) {
-                $query->where('university_id', $universityId);
-            })
-            ->whereBetween(
-                'scheduled_start_at',
-                [$startDate, $endDate],
-            )
-            ->selectRaw('status, COUNT(*) as total')
+        $totals = $query->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
@@ -473,9 +411,9 @@ class AdminDashboardService
             ->all();
     }
 
-    private function appointmentsByClinic(?int $universityId, Carbon $startDate, Carbon $endDate): array
+    private function appointmentsByClinic(?int $universityId, ?Carbon $startDate, ?Carbon $endDate): array
     {
-        return Appointment::query()
+        $query = Appointment::query()
             ->join(
                 'schedule_enrollments',
                 'schedule_enrollments.id',
@@ -495,10 +433,9 @@ class AdminDashboardService
                 'schedule_slots.clinic_id',
             )
             ->where('schedule_slots.university_id', $universityId)
-            ->whereBetween(
-                'appointments.scheduled_start_at',
-                [$startDate, $endDate],
-            )
+            ->where('appointments.status', Appointment::STATUS_COMPLETED);
+
+        return $this->filterDates($query, 'appointments.scheduled_start_at', $startDate, $endDate)
             ->selectRaw('
                                 clinics.id,
                                 clinics.name as clinic,
@@ -515,116 +452,95 @@ class AdminDashboardService
             ->all();
     }
 
-    private function appointmentsEvolution(DashboardFiltersData $filters, Carbon $startDate, Carbon $endDate): array
+    private function evolutionDateFormat(string $period, ?Carbon $startDate, ?Carbon $endDate): string
     {
-        return $this->evolution(
-            $filters,
-            $startDate,
-            $endDate,
-            fn ($periodStart, $periodEnd) => $this->countAppointments(
-                $filters->universityId,
-                $periodStart,
-                $periodEnd,
-            ),
-        );
+        if ($period === 'custom' && $startDate !== null && $endDate !== null) {
+            $days = $startDate->diffInDays($endDate);
+
+            return match (true) {
+                $days > 730 => 'Y',
+                $days > 31 => 'Y-m',
+                default => 'Y-m-d',
+            };
+        }
+
+        return match ($period) {
+            'all' => 'Y',
+            'year' => 'Y-m',
+            default => 'Y-m-d',
+        };
     }
 
-    private function studentsEvolution(DashboardFiltersData $filters, Carbon $startDate, Carbon $endDate): array
+    private function totalsByDate(Builder $query, string $column, string $dateFormat): array
     {
-        return $this->evolution(
-            $filters,
-            $startDate,
-            $endDate,
-            fn ($periodStart, $periodEnd) => $this->countStudents(
-                $filters->universityId,
-                $periodStart,
-                $periodEnd,
-            ),
-        );
-    }
+        [$length, $postgresFormat] = match ($dateFormat) {
+            'Y' => [4, 'YYYY'],
+            'Y-m' => [7, 'YYYY-MM'],
+            default => [10, 'YYYY-MM-DD'],
+        };
 
-    private function patientsEvolution(DashboardFiltersData $filters, Carbon $startDate, Carbon $endDate): array
-    {
-        return $this->evolution(
-            $filters,
-            $startDate,
-            $endDate,
-            fn ($periodStart, $periodEnd) => $this->countPatients(
-                $filters->universityId,
-                $periodStart,
-                $periodEnd,
-            ),
-        );
-    }
+        $bucket = $query->getConnection()->getDriverName() === 'pgsql'
+            ? "TO_CHAR($column, '$postgresFormat')"
+            : "SUBSTR($column, 1, $length)";
 
-    private function evolution(DashboardFiltersData $filters, Carbon $startDate, Carbon $endDate, callable $callback): array
-    {
-        $periods = $this->splitPeriod(
-            $filters->period,
-            $startDate,
-            $endDate,
-        );
-
-        return collect($periods)
-            ->map(function (array $period) use ($callback) {
-                return [
-                    'label' => $period['label'],
-                    'total' => $callback(
-                        $period['start'],
-                        $period['end'],
-                    ),
-                ];
-            })
-            ->values()
+        return $query->selectRaw("$bucket AS bucket, COUNT(*) AS total")
+            ->groupBy('bucket')
+            ->toBase()
+            ->pluck('total', 'bucket')
             ->all();
     }
 
-    private function splitPeriod(string $period, Carbon $startDate, Carbon $endDate): array
-    {
-        if ($period === 'day') {
-            return [[
-                'label' => $startDate->format('d/m'),
-                'start' => $startDate,
-                'end' => $endDate,
-            ]];
+    private function evolutionLabels(
+        string $period,
+        string $dateFormat,
+        ?Carbon $startDate,
+        ?Carbon $endDate,
+        array $bucketKeys,
+    ): array {
+        if ($startDate === null || $endDate === null) {
+            $years = array_diff($bucketKeys, ['']);
+
+            if ($years === []) {
+                return [];
+            }
+
+            $startDate = Carbon::create((int) min($years), 1, 1);
+            $endDate = Carbon::create((int) max($years), 1, 1);
         }
 
-        if ($period === 'week') {
-            return collect(CarbonPeriod::create(
-                $startDate->copy()->startOfDay(),
-                $endDate->copy()->startOfDay(),
-            ))
-                ->map(fn (Carbon $date) => [
-                    'label' => $date->format('D'),
-                    'start' => $date->copy()->startOfDay(),
-                    'end' => $date->copy()->endOfDay(),
-                ])
-                ->all();
-        }
+        $unit = match ($dateFormat) {
+            'Y' => 'year',
+            'Y-m' => 'month',
+            default => 'day',
+        };
 
-        if ($period === 'year') {
-            return collect(CarbonPeriod::create(
-                $startDate->copy()->startOfMonth(),
-                '1 month',
-                $endDate->copy()->startOfMonth(),
-            ))
-                ->map(fn (Carbon $date) => [
-                    'label' => $date->format('M'),
-                    'start' => $date->copy()->startOfMonth(),
-                    'end' => $date->copy()->endOfMonth(),
-                ])
-                ->all();
-        }
+        $labelFormat = match ($period) {
+            'week' => 'D',
+            'year' => 'M',
+            default => match ($dateFormat) {
+                'Y' => 'Y',
+                'Y-m' => 'm/Y',
+                default => 'd/m',
+            },
+        };
 
         return collect(CarbonPeriod::create(
-            $startDate->copy()->startOfDay(),
-            $endDate->copy()->startOfDay(),
-        ))
-            ->map(fn (Carbon $date) => [
-                'label' => $date->format('d/m'),
-                'start' => $date->copy()->startOfDay(),
-                'end' => $date->copy()->endOfDay(),
+            $startDate->copy()->startOf($unit),
+            "1 $unit",
+            $endDate->copy()->startOf($unit),
+        ))->mapWithKeys(fn (Carbon $date) => [
+            $date->format($dateFormat) => $date->format($labelFormat),
+        ])->all();
+    }
+
+    private function evolution(array $labels, array $totals): array
+    {
+        return collect($labels)
+            ->map(fn (string $label, int|string $bucket) => [
+                'label' => $label,
+                'total' => (int) ($totals[$bucket] ?? 0),
             ])
+            ->values()
             ->all();
     }
 }

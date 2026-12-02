@@ -112,18 +112,24 @@ class PatientsSheetImport implements ToCollection, WithHeadingRow, WithChunkRead
                     continue;
                 }
 
-                $clinic = Str::of((string) $row->values()->first())
-                    ->trim()
-                    ->lower()
-                    ->toString();
+                $category = $row->get('tipo_de_paciente')
+                    ?? $row->get('tipo')
+                    ?? $row->get('clinica')
+                    ?? $row->first();
+                $patientType = $this->normalizePatientType($category)
+                    ?? $this->normalizePatientType($this->sheetName);
+
+                if ($patientType === null) {
+                    $this->logError($excelRowNumber, 'tipo de paciente inválido ou ausente', $name);
+
+                    continue;
+                }
 
                 app(PatientService::class)->create([
                     'code' => $code,
                     'name' => $name,
                     'phone' => (string) $row->get('telefone', ''),
-                    'patient_type' => $clinic === 'adult'
-                        ? 'adult'
-                        : 'pediatrics',
+                    'patient_type' => $patientType,
                     'status' => Patient::STATUS_ATIVO,
                     'biological_sex' => match ($biologicalSex) {
                         'male', 'masculino', 'm' => 'male',
@@ -170,6 +176,17 @@ class PatientsSheetImport implements ToCollection, WithHeadingRow, WithChunkRead
         $code = trim((string) $code);
 
         return strtoupper(str_replace(["–", "—", "−"], "-", $code));
+    }
+
+    private function normalizePatientType(mixed $category): ?string
+    {
+        $label = is_string($category) ? Str::ascii($category) : '';
+
+        return match (Str::lower(trim($label))) {
+            'adult', 'adulto', 'adulta' => 'adult',
+            'pediatric', 'pediatrics', 'pediatria', 'pediatrico', 'pediatrica', 'infantil' => 'pediatrics',
+            default => null,
+        };
     }
 
     public function chunkSize(): int

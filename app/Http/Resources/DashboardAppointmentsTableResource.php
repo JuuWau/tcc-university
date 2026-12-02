@@ -11,8 +11,8 @@ class DashboardAppointmentsTableResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'patient' => $this->patient?->name,
-            'student' => $this->student?->person?->name,
+            'patient' => $this->patient->name . ' (' . $this->patient?->code . ')',
+            'student' => $this->student->person->name . ' (' . $this->student->registration . ')',
             'clinic' => $this->slot?->clinic?->name,
             'scheduled_start_at' => $this->scheduled_start_at?->toIso8601String(),
             'status' => $this->status,
