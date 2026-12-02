@@ -25,7 +25,6 @@ export interface ProfessorDashboardTodaySession {
     appointments_count: number;
     students_count: number;
     can_open_attendance: boolean;
-    appointments: ProfessorDashboardAppointment[];
 }
 
 export interface ProfessorDashboardUpcomingSession {
@@ -43,5 +42,4 @@ export interface ProfessorDashboard {
     summary: ProfessorDashboardSummary;
     can_open_attendance: boolean;
     today_sessions: ProfessorDashboardTodaySession[];
-    upcoming_sessions: ProfessorDashboardUpcomingSession[];
 }

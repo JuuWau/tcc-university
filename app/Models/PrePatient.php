@@ -56,4 +56,9 @@ class PrePatient extends Model
     {
         return $this->hasMany(PrePatientClinic::class);
     }
+
+    public function patients(): HasMany
+    {
+        return $this->hasMany(Patient::class);
+    }
 }

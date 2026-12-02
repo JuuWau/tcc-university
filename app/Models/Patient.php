@@ -92,4 +92,9 @@ class Patient extends Model
     {
         return $this->hasMany(ClinicalEvaluation::class);
     }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
 }

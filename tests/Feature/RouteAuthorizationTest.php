@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Appointment;
 use App\Models\Clinic;
+use App\Models\ClinicWaitingList;
 use App\Models\Patient;
 use App\Models\Period;
 use App\Models\Permission;
 use App\Models\Person;
+use App\Models\PrePatient;
 use App\Models\Role;
 use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
@@ -16,6 +18,8 @@ use App\Models\University;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RouteAuthorizationTest extends TestCase
@@ -141,6 +145,36 @@ class RouteAuthorizationTest extends TestCase
             ->assertSuccessful();
     }
 
+    #[DataProvider('bookingCalendars')]
+    public function test_student_must_book_at_least_24_hours_in_advance(string $routeName): void
+    {
+        $student = $this->makeStudent();
+        $enrollment = $this->makeEnrollment($student);
+        $patient = $this->makePatient($student);
+        $payload = $this->bookingPayload($enrollment, $patient);
+        $calendar = route($routeName, $routeName === 'student-calendar.store' ? $student : $patient);
+        $deadline = Carbon::parse($payload['scheduled_start_at'])->subHours(24);
+
+        $this->travelTo($deadline->copy()->addSecond());
+        $this->actingAs($student->user)
+            ->postJson($calendar, $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Alunos devem realizar agendamentos com pelo menos 24 horas de antecedência.');
+        $this->assertDatabaseCount('appointments', 0);
+
+        $this->travelTo($deadline);
+        $this->postJson($calendar, $payload)->assertOk();
+        $this->assertDatabaseCount('appointments', 1);
+    }
+
+    public static function bookingCalendars(): array
+    {
+        return [
+            'agenda do aluno' => ['student-calendar.store'],
+            'agenda do paciente' => ['patient-calendar.store'],
+        ];
+    }
+
     public function test_admin_cannot_book_patient_of_another_university(): void
     {
         $student = $this->makeStudent();
@@ -213,6 +247,129 @@ class RouteAuthorizationTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    public function test_patient_deletion_preserves_clinical_records_even_when_archived(): void
+    {
+        $admin = $this->makeUser(Role::ADMIN);
+        $patient = $this->makePatient(null);
+        $student = $this->makeStudent();
+        $enrollment = $this->makeEnrollment($student);
+        $appointment = $patient->appointments()->create([
+            ...$this->bookingPayload($enrollment, $patient),
+            'student_id' => $student->id,
+        ]);
+        $appointment->delete();
+
+        $this->actingAs($admin)
+            ->deleteJson(route('patients.destroy', $patient))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('patient')
+            ->assertJsonPath('message', 'Não é possível excluir este paciente porque ele já possui vínculos. Para preservar o histórico, apenas deixe o cadastro inativo.');
+
+        $this->assertNotSoftDeleted($patient);
+        $this->assertSoftDeleted($appointment);
+
+        $anotherPatient = $this->makePatient(null);
+        $evaluation = $anotherPatient->evaluations()->create([
+            'user_id' => $admin->id,
+            'evaluated_at' => now(),
+        ]);
+        $evaluation->delete();
+
+        $this->deleteJson(route('patients.destroy', $anotherPatient))->assertUnprocessable();
+        $this->assertNotSoftDeleted($anotherPatient);
+        $this->assertSoftDeleted($evaluation);
+    }
+
+    public function test_patient_deletion_blocks_active_student_and_clinic_links(): void
+    {
+        $studentPatient = $this->makePatient($this->makeStudent());
+        $clinicPatient = $this->makePatient(null);
+        $prePatient = PrePatient::create([
+            'university_id' => $this->university->id,
+            'name' => $clinicPatient->name,
+            'biological_sex' => 'female',
+            'patient_type' => 'adult',
+        ]);
+        $clinicPatient->prePatient()->associate($prePatient)->save();
+        ClinicWaitingList::create([
+            'pre_patient_id' => $prePatient->id,
+            'clinic_id' => $this->makeSlot()->clinic_id,
+            'enrolled_at' => now(),
+        ]);
+
+        $this->actingAs($this->makeUser(Role::ADMIN))
+            ->deleteJson(route('patients.destroy', $studentPatient))
+            ->assertUnprocessable();
+        $this->deleteJson(route('patients.destroy', $clinicPatient))->assertUnprocessable();
+        $this->assertNotSoftDeleted($studentPatient);
+        $this->assertNotSoftDeleted($clinicPatient);
+    }
+
+    public function test_inactivation_requires_resolving_pending_appointments_and_prevents_new_bookings(): void
+    {
+        $student = $this->makeStudent();
+        $patient = $this->makePatient($student);
+        $enrollment = $this->makeEnrollment($student);
+        $payload = $this->bookingPayload($enrollment, $patient);
+        $appointment = $patient->appointments()->create([...$payload, 'student_id' => $student->id]);
+
+        $this->actingAs($this->makeUser(Role::ADMIN))
+            ->deleteJson(route('patients.deactivate', $patient))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+        $this->patchJson(route('patients.update.student-data', $patient), [
+            'code' => $patient->code,
+            'status' => Patient::STATUS_INATIVO,
+        ])->assertUnprocessable()->assertJsonValidationErrors('status');
+
+        $appointment->update(['status' => Appointment::STATUS_CANCELED]);
+        $this->deleteJson(route('patients.deactivate', $patient))->assertOk();
+        $this->assertSame(Patient::STATUS_INATIVO, $patient->fresh()->status);
+        $this->assertNotSoftDeleted($appointment);
+
+        $message = 'Não é possível agendar para um paciente inativo ou excluído.';
+        $this->postJson(route('patient-calendar.store', $patient), $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $message);
+        $this->actingAs($student->user)
+            ->postJson(route('student-calendar.store', $student), $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $message);
+        $this->actingAs($this->makeUser(Role::RECEPTIONIST))
+            ->patchJson(route('dashboard.receptionist.appointments.status', $appointment), [
+                'status' => Appointment::STATUS_SCHEDULED,
+            ])->assertUnprocessable()->assertJsonPath('message', $message);
+        $this->assertSame(Appointment::STATUS_CANCELED, $appointment->fresh()->status);
+        $this->assertDatabaseCount('appointments', 1);
+    }
+
+    public function test_reconverting_an_archived_patient_reuses_the_original_record(): void
+    {
+        $prePatient = PrePatient::create([
+            'university_id' => $this->university->id,
+            'name' => 'Paciente convertido',
+            'cpf' => '12345678900',
+            'biological_sex' => 'female',
+            'patient_type' => 'adult',
+        ]);
+
+        $this->actingAs($this->makeUser(Role::ADMIN));
+        $payload = ['code' => 'A-TESTE'];
+        $patientId = $this->postJson(route('pre-patients.convert', $prePatient), $payload)
+            ->assertOk()
+            ->json('data.id');
+
+        $this->deleteJson(route('patients.destroy', $patientId))->assertOk();
+        $this->assertSoftDeleted('patients', ['id' => $patientId]);
+        $this->postJson(route('pre-patients.undo-conversion', $prePatient))->assertOk();
+        $this->postJson(route('pre-patients.convert', $prePatient), $payload)
+            ->assertOk()
+            ->assertJsonPath('data.id', $patientId);
+
+        $this->assertNotSoftDeleted('patients', ['id' => $patientId]);
+        $this->assertDatabaseCount('patients', 1);
+    }
+
     private function bookingPayload(ScheduleEnrollment $enrollment, Patient $patient): array
     {
         $date = $enrollment->slot->date->toDateString();

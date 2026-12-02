@@ -7,7 +7,7 @@ import {
 } from '@/keys/patients/patientKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import axios from 'axios';
-import { Check, X } from 'lucide-vue-next';
+import { Check, Download, X } from 'lucide-vue-next';
 import { inject, ref } from 'vue';
 import { toast } from 'vue3-toastify';
 
@@ -152,6 +152,14 @@ async function submit() {
             />
             <div class="min-h-0 flex-1 overflow-y-auto px-6">
                 <div class="space-y-4 py-4">
+                    <a
+                        href="/patients/import/template"
+                        class="inline-flex items-center gap-2 text-sky-600 text-sm font-medium underline-offset-4 hover:underline hover:text-sky-700"
+                        download
+                    >
+                        <Download class="h-4 w-4" />
+                        Baixar modelo de Excel
+                    </a>
                     <div>
                         <label
                             class="mb-2 block text-sm font-medium text-gray-700"

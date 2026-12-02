@@ -2,17 +2,17 @@
 
 namespace App\Services;
 
-use App\Constants\ActivityModules;
 use App\Data\Dashboards\Receptionist\ReceptionistDashboardAppointmentsFiltersData;
 use App\Data\Dashboards\Receptionist\ReceptionistDashboardStudentsFiltersData;
 use App\Models\Appointment;
 use App\Models\ScheduleEnrollment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Validation\ValidationException;
 
 class ReceptionistDashboardService
 {
+    public function __construct(private AppointmentService $appointmentService) {}
+
     public function receptionist(): array
     {
         $startDate = now()->startOfDay();
@@ -216,26 +216,7 @@ class ReceptionistDashboardService
 
     public function updateAppointmentStatus(Appointment $appointment, string $status): Appointment
     {
-        if (! in_array($status, Appointment::statuses(), true)) {
-            throw ValidationException::withMessages(['status' => 'Esse status não é válido.']);
-        }
-
-        $appointment->loadMissing('patient');
-
-        $appointment->fill(['status' => $status]);
-
-        $changes = ActivityLogService::getChanges($appointment);
-
-        $appointment->save();
-
-        ActivityLogService::updated(
-            ActivityModules::APPOINTMENTS,
-            "Atualizou o status do agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}'.",
-            $appointment,
-            $changes,
-        );
-
-        return $appointment->refresh();
+        return $this->appointmentService->updateStatus($appointment, $status);
     }
 
     public function paginateReceptionistStudents(ReceptionistDashboardStudentsFiltersData $filters): LengthAwarePaginator
@@ -246,7 +227,13 @@ class ReceptionistDashboardService
                 'slot.clinic:id,name',
                 'slot.period:id,academic_year,semester',
             ])
-            ->withCount('appointments')
+            ->withCount([
+                'appointments' => fn (Builder $query) => $query->whereIn('status', [
+                    Appointment::STATUS_SCHEDULED,
+                    Appointment::STATUS_CONFIRMED,
+                    Appointment::STATUS_WAITING,
+                ]),
+            ])
             ->whereHas('slot', function (Builder $query) use ($filters) {
                 $query
                     ->where('university_id', $filters->universityId)

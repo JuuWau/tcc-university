@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Clinic;
 use App\Models\Permission;
+use App\Models\PrePatient;
 use App\Models\Specialty;
 use App\Models\University;
 use App\Models\User;
@@ -73,5 +74,38 @@ class ClinicUniversityScopeTest extends TestCase
         $this->getJson(route('clinics.getClinics'))
             ->assertOk()
             ->assertJsonCount(0, 'data');
+    }
+
+    public function test_clinic_tables_only_list_pre_patients_of_the_selected_clinic(): void
+    {
+        $this->user->givePermissionTo(Permission::findOrCreate('clinics-management.view', 'web'));
+        $this->actingAs($this->user);
+
+        $clinic = Clinic::create(['name' => 'Clínica selecionada', 'active' => true]);
+        $otherClinic = Clinic::create(['name' => 'Outra clínica da mesma universidade', 'active' => true]);
+
+        foreach (['waiting' => 'waitingList', 'enrolled' => 'prePatientClinics'] as $status => $relation) {
+            $prePatients = [];
+
+            foreach ([$clinic, $otherClinic] as $recordClinic) {
+                $prePatient = PrePatient::create([
+                    'name' => "Pré-paciente {$recordClinic->id} {$status}",
+                    'biological_sex' => 'female',
+                    'patient_type' => 'adult',
+                ]);
+                $recordClinic->{$relation}()->create([
+                    'pre_patient_id' => $prePatient->id,
+                    'enrolled_at' => now(),
+                ]);
+                $prePatients[$recordClinic->id] = $prePatient;
+            }
+
+            $this->getJson(route('clinics-management.table', ['clinic' => $clinic, 'status' => $status]))
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.pre_patient_id', $prePatients[$clinic->id]->id)
+                ->assertJsonPath('data.0.status', $status)
+                ->assertJsonPath('meta.total', 1);
+        }
     }
 }

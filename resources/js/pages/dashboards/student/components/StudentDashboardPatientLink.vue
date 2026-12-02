@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { Eye } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -17,7 +18,6 @@ const props = defineProps<{
 const record = props.params.data;
 
 const patientId = record.patient_id ?? record.id ?? null;
-const label = record.patient ?? record.name ?? '-';
 const canView = record.can_view ?? record.can_view_patient ?? false;
 
 function openPatient() {
@@ -33,12 +33,11 @@ function openPatient() {
     <button
         v-if="canView && patientId"
         type="button"
-        class="text-left font-medium text-sky-700 hover:underline"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-50"
         @click="openPatient"
     >
-        {{ label }}
+        <Eye :size="14" />
+        Ver paciente
     </button>
-    <span v-else>
-        {{ label }}
-    </span>
+    <span v-else class="text-gray-500">-</span>
 </template>

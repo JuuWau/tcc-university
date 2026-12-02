@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { usePaginatedScheduleSelection } from '@/composables/schedules/usePaginatedScheduleSelection';
 import type { AppPageProps } from '@/types/index';
 import type { OpenClinicScheduleClinic, OpenClinicSchedulePeriodOption, OpenClinicScheduleResponsibleOption, OpenClinicScheduleRow, OpenClinicSchedulesFilters, } from '@/types/schedule/openClinicSchedules';
-import { formatDateBr, formatTimeRange } from '@/src/utils/formatters';
+import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import type { ColDef, GridState, SortChangedEvent } from 'ag-grid-community';
 import { AgGridVue } from 'ag-grid-vue3';
@@ -275,6 +275,8 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
+        minWidth: 190,
+        valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
         flex: 1,
         sortable: true,
         filter: false,
@@ -332,7 +334,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
             >
                 <CreateButton
                     v-if="hasPeriodSelected"
-                    label="Cadastrar novo dia"
+                    label="Cadastrar Agenda"
                     icon="Plus"
                     :disabled="!form.period_id"
                     class="w-full sm:w-auto"

@@ -7,6 +7,7 @@ use App\Data\Periods\PeriodTableFiltersData;
 use App\Models\Clinic;
 use App\Models\Period;
 use App\Models\Role;
+use App\Models\StudentPeriod;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
@@ -175,9 +176,9 @@ class PeriodService
 
         public function getIdByUserId(int $userId): ?int
         {
-                return Period::query()
-                        ->whereHas('studentPeriods.student', fn($q) => $q->where('user_id', $userId))
-                        ->whereHas('studentPeriods', fn($q) => $q->where('is_current', true))
-                        ->value('id');
+                return StudentPeriod::query()
+                        ->where('is_current', true)
+                        ->whereHas('student', fn($query) => $query->where('user_id', $userId))
+                        ->value('period_id');
         }
 }

@@ -12,6 +12,7 @@ use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class AppointmentService
@@ -74,13 +75,6 @@ class AppointmentService
         {
                 $this->assertStudentCanBook($appointment->student_id, $appointment->patient_id);
 
-                $this->assertNoConflict(
-                        $appointment->enrollment,
-                        $scheduledStartAt,
-                        $scheduledEndAt,
-                        $appointment->id,
-                );
-
                 return DB::transaction(function () use ($appointment, $scheduledStartAt, $scheduledEndAt) {
 
                         $oldStartAt = $appointment->scheduled_start_at;
@@ -88,6 +82,14 @@ class AppointmentService
 
                         $appointment->scheduled_start_at = $scheduledStartAt;
                         $appointment->scheduled_end_at = $scheduledEndAt;
+
+                        $this->assertCanChangeBooking($appointment);
+                        $this->assertNoConflict(
+                                $appointment->enrollment,
+                                $scheduledStartAt,
+                                $scheduledEndAt,
+                                $appointment->id,
+                        );
 
                         $changes = ActivityLogService::getChanges($appointment);
 
@@ -169,6 +171,8 @@ class AppointmentService
                                 'notes' => $data['notes'] ?? null,
                         ]);
 
+                        $this->assertCanChangeBooking($appointment);
+
                         $changes = ActivityLogService::getChanges($appointment);
 
                         $appointment->save();
@@ -232,6 +236,8 @@ class AppointmentService
                 $this->assertStudentCanBook($studentId, (int) $data['patient_id']);
 
                 return DB::transaction(function () use ($studentId, $data) {
+                        $this->assertPatientCanSchedule((int) $data['patient_id']);
+
                         $scheduledStartAt = Carbon::parse($data['scheduled_start_at']);
                         $scheduledEndAt = Carbon::parse($data['scheduled_end_at']);
 
@@ -393,6 +399,7 @@ class AppointmentService
                         }
 
                         $this->assertStudentCanBook($enrollment->student_id, $patientId);
+                        $this->assertPatientCanSchedule($patientId);
 
                         $scheduledStartAt = Carbon::parse(
                                 $data['scheduled_start_at']
@@ -401,6 +408,8 @@ class AppointmentService
                         $scheduledEndAt = Carbon::parse(
                                 $data['scheduled_end_at']
                         );
+
+                        $this->validateStudentBookingDeadline($scheduledStartAt);
 
                         $this->assertNoConflict(
                                 $enrollment,
@@ -485,6 +494,8 @@ class AppointmentService
                                 'scheduled_end_at' => $scheduledEndAt,
                                 'notes' => $data['notes'] ?? null,
                         ]);
+
+                        $this->assertCanChangeBooking($appointment);
 
                         $changes = ActivityLogService::getChanges(
                                 $appointment
@@ -612,6 +623,52 @@ class AppointmentService
                         throw new \DomainException(
                                 'Já existe um agendamento neste horário.'
                         );
+                }
+        }
+
+        public function updateStatus(Appointment $appointment, string $status): Appointment
+        {
+                if (!in_array($status, Appointment::statuses(), true)) {
+                        throw ValidationException::withMessages(['status' => 'Esse status não é válido.']);
+                }
+
+                return DB::transaction(function () use ($appointment, $status) {
+                        $appointment->loadMissing('patient');
+                        $appointment->fill(['status' => $status]);
+                        $this->assertCanChangeBooking($appointment);
+
+                        $changes = ActivityLogService::getChanges($appointment);
+                        $appointment->save();
+
+                        ActivityLogService::updated(
+                                ActivityModules::APPOINTMENTS,
+                                "Atualizou o status do agendamento do paciente '{$appointment->patient?->code} - {$appointment->patient?->name}'.",
+                                $appointment,
+                                $changes,
+                        );
+
+                        return $appointment->refresh();
+                });
+        }
+
+        private function assertCanChangeBooking(Appointment $appointment): void
+        {
+                $changesPendingBooking = in_array($appointment->status, Appointment::pendingStatuses(), true)
+                        && $appointment->isDirty(['schedule_enrollment_id', 'scheduled_start_at', 'scheduled_end_at', 'status']);
+
+                if ($appointment->isDirty('patient_id') || $changesPendingBooking) {
+                        $this->assertPatientCanSchedule($appointment->patient_id);
+                }
+        }
+
+        private function assertPatientCanSchedule(int $patientId): void
+        {
+                $patient = Patient::withTrashed()->lockForUpdate()->findOrFail($patientId);
+
+                if ($patient->trashed() || $patient->status === Patient::STATUS_INATIVO) {
+                        throw ValidationException::withMessages([
+                                'patient' => 'Não é possível agendar para um paciente inativo ou excluído.',
+                        ]);
                 }
         }
 

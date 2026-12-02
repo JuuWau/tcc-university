@@ -32,4 +32,5 @@ export interface Appointment {
     scheduled_end_at: string;
     status: string;
     notes: string | null;
+    clearFilters: () => void;
 }

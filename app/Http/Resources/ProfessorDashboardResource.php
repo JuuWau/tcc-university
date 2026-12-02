@@ -16,7 +16,6 @@ class ProfessorDashboardResource extends JsonResource
             'summary' => $this->resource['summary'],
             'can_open_attendance' => $this->resource['can_open_attendance'],
             'today_sessions' => $this->resource['today_sessions'],
-            'upcoming_sessions' => $this->resource['upcoming_sessions'],
         ];
     }
 }

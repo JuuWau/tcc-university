@@ -64,7 +64,7 @@ async function submit() {
                 <strong>
                         {{ enrollModal.patient.value?.name }}
                 </strong>
-                na clínica222?
+                na clínica?
                 </p>
             </div>
 

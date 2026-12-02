@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, X, CalendarPlus } from 'lucide-vue-next';
+import { Check, X } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -53,18 +53,9 @@ function schedule() {
 
         <template v-else-if="props.params.data?.status === 'confirmed'">
             <X
-                class="cursor-pointer text-red-500 hover:text-red-700"
-                :size="18"
-                title="Cancelar agendamento"
-                @click="cancel"
-            />
-        </template>
-
-        <template v-else-if="props.params.data?.status === 'canceled'">
-            <CalendarPlus
                 class="cursor-pointer text-sky-600 hover:text-sky-800"
                 :size="18"
-                title="Agendar"
+                title="Voltar para agendado"
                 @click="schedule"
             />
         </template>

@@ -3,7 +3,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, type Component } from 'vue';
 import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_VALUES, type AppointmentStatus } from '@/constants/appointmentStatus';
 import type { ReceptionistDashboardAppointment } from '@/types/dashboards/receptionist/dashboard';
-import { Calendar, CalendarCheck, Check, CheckCircle2, Clock3, Ellipsis, UserX, XCircle } from 'lucide-vue-next';
+import { Calendar, CalendarCheck, Check, CheckCircle2, Clock3, Ellipsis, Trash2, XCircle } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -32,7 +32,7 @@ const statusIcons: Record<AppointmentStatus, Component> = {
     waiting: Clock3,
     completed: CheckCircle2,
     canceled: XCircle,
-    no_show: UserX,
+    no_show: Trash2,
     rescheduled: CalendarCheck,
 };
 

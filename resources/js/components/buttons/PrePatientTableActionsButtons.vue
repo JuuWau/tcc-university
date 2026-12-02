@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { Pencil, Trash2, UserPlus } from 'lucide-vue-next';
+import { Pencil, Trash2, UserPlus, Undo2 } from 'lucide-vue-next';
 
 const props = defineProps<{
 	params: {
@@ -11,6 +11,7 @@ const props = defineProps<{
 		onEdit?: (row: any) => void;
 		onDelete?: (row: any) => void;
 		onConvert?: (row: any) => void;
+		onUndoConversion?: (row: any) => void;
 	};
 }>();
 
@@ -32,6 +33,12 @@ function convert() {
 	props.params.onConvert?.(props.params.data);
 }
 
+function undoConversion() {
+	if (!props.params.data) return;
+
+	props.params.onUndoConversion?.(props.params.data);
+}
+
 </script>
 
 <template>
@@ -51,6 +58,14 @@ function convert() {
 			:size="18"
 			title="Converter em paciente"
 			@click="convert"
+		/>
+
+		<Undo2
+			v-if="props.params.data?.status === 'converted'"
+			class="cursor-pointer text-amber-600 hover:text-amber-800"
+			:size="18"
+			title="Desfazer conversão"
+			@click="undoConversion"
 		/>
 
 		<Trash2

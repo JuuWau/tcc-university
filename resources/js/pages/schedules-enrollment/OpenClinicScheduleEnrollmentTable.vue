@@ -15,7 +15,7 @@ import type { ColDef, SortChangedEvent } from 'ag-grid-community';
 import { AgGridVue } from 'ag-grid-vue3';
 import { ArrowLeft, CheckCheck, X } from 'lucide-vue-next';
 import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { formatDateBr, formatTimeRange } from '@/src/utils/formatters';
+import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import OpenClinicScheduleEnrollmentSlotCard from './components/OpenClinicScheduleEnrollmentSlotCard.vue';
 
 const emit = defineEmits<{
@@ -47,7 +47,7 @@ const {
     toggleCardSelection,
     clearSelection,
 } = usePaginatedScheduleSelection(slots, {
-    isEligible: (slot) => slot.allow_student_booking && !slot.is_enrolled,
+    isEligible: (slot) => slot.allow_student_booking && !slot.is_enrolled && slot.remaining_seats !== 0,
     gridLimitsSelectionToOnePerDate: false,
 });
 const loading = ref(false);
@@ -68,6 +68,7 @@ const form = reactive({
 });
 
 watch(filters, (next) => {
+    form.period_id = next?.period_id ?? null;
     form.date = next?.date ?? '';
 }, { deep: true, immediate: true });
 
@@ -96,6 +97,7 @@ async function fetchSlots() {
             signal: request.signal,
             params: {
                 page: pageNumber.value,
+                period_id: form.period_id ?? undefined,
                 per_page: perPage.value,
                 sort_field: sortField.value,
                 sort_dir: sortDir.value,
@@ -124,7 +126,7 @@ async function fetchSlots() {
     }
 }
 
-watch([() => clinic.value.id, () => form.date], applyFilters);
+watch([() => clinic.value.id, () => form.period_id, () => form.date], applyFilters);
 
 function onSortChanged({ api, source }: SortChangedEvent<OpenClinicScheduleEnrollmentRow>): void {
     if (source !== 'uiColumnSorted' || api.isDestroyed()) return;
@@ -141,7 +143,6 @@ function onSortChanged({ api, source }: SortChangedEvent<OpenClinicScheduleEnrol
 }
 
 function clearFilters() {
-    form.period_id = null;
     form.date = '';
 }
 
@@ -176,12 +177,7 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerCheckboxSelection: true,
 
-        checkboxSelection: (params: any) => {
-            return (
-                params.data?.allow_student_booking &&
-                !params.data?.is_enrolled
-            );
-        },
+        checkboxSelection: true,
 
         showDisabledCheckboxes: false,
 
@@ -226,6 +222,8 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
+        minWidth: 190,
+        valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
         flex: 1,
         sortable: true,
         filter: false,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PatientWithInvite } from '@/types/patient/patient';
-import { BadgeMinus, Eye, Trash2, UserCheck } from 'lucide-vue-next';
+import { BadgeMinus, Eye, Trash2, CircleCheck } from 'lucide-vue-next';
 
 const props = defineProps<{
     params: {
@@ -41,7 +41,7 @@ const canDeactivate = () => !patient.deleted_at && !isInativo();
             title="Inativar paciente"
             @click="params.onDeactivate?.(patient)"
         />
-        <UserCheck
+        <CircleCheck
             v-if="isInativo() && params.canUpdate"
             class="cursor-pointer text-green-600 hover:text-green-800"
             :size="18"

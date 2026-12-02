@@ -275,9 +275,9 @@ async function submit() {
                                 <p
                                     class="mt-1 text-xs leading-relaxed text-gray-500"
                                 >
-                                    Os alunos do período selecionado serão
-                                    inscritos automaticamente nos horários da
-                                    agenda.
+                                    Inscreve os alunos do período de cada
+                                    horário até o limite de vagas. As inscrições
+                                    existentes são mantidas.
                                 </p>
                             </div>
 

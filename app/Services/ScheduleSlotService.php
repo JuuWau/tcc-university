@@ -18,9 +18,12 @@ use App\Models\ScheduleSlot;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ScheduleSlotService
 {
+    public function __construct(private ScheduleEnrollmentService $enrollmentService) {}
+
     public function listOpenSchedulesForClinic(
         int $universityId,
         int $clinicId,
@@ -67,6 +70,7 @@ class ScheduleSlotService
                 'period:id,calendar_year,semester,academic_year',
                 'responsibles.person:id,user_id,name',
             ])
+            ->withCount('occupiedEnrollments as enrolled_students_count')
             ->withExists([
                 'enrollments as is_enrolled' => function ($query) use ($studentId) {
                     $query->where('status', 'active')
@@ -85,6 +89,7 @@ class ScheduleSlotService
                 'start_time' => $slot->start_time,
                 'end_time' => $slot->end_time,
                 'available_slots' => $slot->available_slots,
+                'remaining_seats' => $slot->remainingSeats($slot->enrolled_students_count),
                 'allow_student_booking' => (bool) $slot->allow_student_booking,
                 'allow_student_enrollment' => (bool) $slot->allow_student_enrollment,
                 'allow_procedure_booking' => (bool) $slot->allow_procedure_booking,
@@ -158,6 +163,7 @@ class ScheduleSlotService
                 'period:id,calendar_year,semester,academic_year',
                 'responsibles.person:id,user_id,name',
             ])
+            ->withCount('occupiedEnrollments as enrolled_students_count')
             ->withExists([
                     'enrollments as is_enrolled' => function ($query) use ($filters) {
                         $query->where('status', 'active')
@@ -205,6 +211,7 @@ class ScheduleSlotService
                 'start_time' => $slot->start_time,
                 'end_time' => $slot->end_time,
                 'available_slots' => $slot->available_slots,
+                'remaining_seats' => $slot->remainingSeats($slot->enrolled_students_count),
                 'allow_student_booking' => (bool) $slot->allow_student_booking,
                 'allow_student_enrollment' => (bool) $slot->allow_student_enrollment,
                 'allow_procedure_booking' => (bool) $slot->allow_procedure_booking,
@@ -339,7 +346,8 @@ class ScheduleSlotService
                             now()->toDateString()
                         )
                         ->whereHas('enrollments', function ($q) use ($studentId) {
-                            $q->where('student_id', $studentId);
+                            $q->where('student_id', $studentId)
+                                ->where('status', ScheduleEnrollment::STATUS_ACTIVE);
                         });
                 },
             ])
@@ -546,7 +554,7 @@ class ScheduleSlotService
      *   date: string,
      *   start_time: string,
      *   end_time: string,
-     *   available_slots: int
+     *   available_slots?: int|null
      * } $data
      */
     public function updateSlot(ScheduleSlot $slot, array $data, int $universityId, int|array|null $exceptIds = null): ScheduleSlot
@@ -585,6 +593,17 @@ class ScheduleSlotService
         }
 
         return DB::transaction(function () use ($slot, $data, $date, $startTime, $endTime) {
+            $slot = ScheduleSlot::query()->lockForUpdate()->findOrFail($slot->id);
+            $capacity = array_key_exists('available_slots', $data)
+                ? (int) ($data['available_slots'] ?? 0)
+                : $slot->available_slots;
+
+            if ($capacity > 0 && $capacity !== $slot->available_slots && $capacity < $slot->occupiedEnrollments()->count()) {
+                throw ValidationException::withMessages([
+                    'available_slots' => 'O limite de cadeiras não pode ser menor que a quantidade de estudantes inscritos.',
+                ]);
+            }
+
             $oldResponsibleIds = $slot->responsibles()->pluck('users.id')->toArray();
 
             $slot->update([
@@ -592,7 +611,7 @@ class ScheduleSlotService
                 'date' => $date,
                 'start_time' => $startTime,
                 'end_time' => $endTime,
-                'available_slots' => $data['available_slots'] ?? $slot->available_slots,
+                'available_slots' => $capacity,
                 'allow_student_booking' => $data['allow_student_booking'] ?? $slot->allow_student_booking,
                 'allow_student_enrollment' => $data['allow_student_enrollment'] ?? $slot->allow_student_enrollment,
                 'allow_procedure_booking' => $data['allow_procedure_booking'] ?? $slot->allow_procedure_booking,
@@ -665,6 +684,10 @@ class ScheduleSlotService
                 );
             }
 
+            if (!empty($data['allow_student_enrollment'])) {
+                $this->enrollmentService->enrollPeriodStudents($slot, restoreCanceled: true);
+            }
+
             return $slot->fresh([
                 'period',
                 'responsibles.person',
@@ -680,7 +703,7 @@ class ScheduleSlotService
                 ->map(fn($id) => (int) $id)
                 ->toArray();
 
-            $slots = ScheduleSlot::whereIn('id', $ids)->get();
+            $slots = ScheduleSlot::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
 
             foreach ($slots as $slot) {
                 $this->updateSlot(

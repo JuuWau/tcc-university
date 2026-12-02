@@ -99,7 +99,6 @@ const columnDefs = [
         flex: 1,
         sortable: false,
         filter: false,
-        cellRenderer: StudentDashboardPatientLink,
     },
     {
         headerName: 'Clínica',
@@ -132,6 +131,16 @@ const columnDefs = [
         filter: false,
         valueGetter: (params: { data: StudentDashboardPatient }) =>
             appointmentLabel(params.data),
+    },
+    {
+        headerName: 'Ações',
+        field: 'id',
+        flex: 0.8,
+        minWidth: 140,
+        sortable: false,
+        filter: false,
+        cellRenderer: StudentDashboardPatientLink,
+        cellStyle: { textAlign: 'center' },
     },
 ];
 
@@ -210,9 +219,7 @@ onMounted(() => {
                 <div class="space-y-2 text-sm">
                     <div class="flex items-center gap-1">
                         <span class="font-medium text-gray-500">Nome:</span>
-                        <StudentDashboardPatientLink
-                            :params="{ data: patient }"
-                        />
+                        <span class="text-gray-900">{{ patient.name }}</span>
                     </div>
 
                     <div>
@@ -247,6 +254,12 @@ onMounted(() => {
                         <span class="text-gray-900">
                             {{ appointmentLabel(patient) }}
                         </span>
+                    </div>
+
+                    <div class="flex justify-end border-t border-gray-100 pt-3">
+                        <StudentDashboardPatientLink
+                            :params="{ data: patient }"
+                        />
                     </div>
                 </div>
             </div>

@@ -29,6 +29,19 @@ class StudentDashboardService
             ->orderBy('id')
             ->get();
 
+        $scheduleAppointments = $this->upcomingAppointmentsQuery(
+            $student,
+            today()->startOfDay(),
+            $end,
+        )
+            ->with([
+                'patient:id,name',
+                'slot.clinic.specialties:id,name',
+            ])
+            ->orderBy('scheduled_start_at')
+            ->orderBy('id')
+            ->get();
+
         $linkedPatientIds = $student->patients()->pluck('patients.id');
         $canViewPatients = $user->can('patients.personal-page.view');
 
@@ -47,7 +60,7 @@ class StudentDashboardService
             ],
             'can_view_patients' => $canViewPatients,
             'schedule' => $this->groupSchedule(
-                $upcomingAppointments,
+                $scheduleAppointments,
                 $canViewPatients,
                 $linkedPatientIds,
             ),

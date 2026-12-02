@@ -31,7 +31,7 @@ class PatientsReportExport implements FromQuery, WithHeadings, WithMapping
                 : null,
 
             match ($patient->patient_type) {
-                'pediatrics' => 'Pediatria',
+                'pediatrics', 'pediatric' => 'Pediatria',
                 'adult' => 'Adulto',
                 default => $patient->patient_type,
             },

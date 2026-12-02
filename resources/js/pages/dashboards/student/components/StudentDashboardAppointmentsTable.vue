@@ -96,7 +96,6 @@ const columnDefs = [
         flex: 1,
         sortable: false,
         filter: false,
-        cellRenderer: StudentDashboardPatientLink,
     },
     {
         headerName: 'Clínica',
@@ -141,6 +140,16 @@ const columnDefs = [
 
             return element;
         },
+    },
+    {
+        headerName: 'Ações',
+        field: 'patient_id',
+        flex: 0.8,
+        minWidth: 140,
+        sortable: false,
+        filter: false,
+        cellRenderer: StudentDashboardPatientLink,
+        cellStyle: { textAlign: 'center' },
     },
 ];
 
@@ -231,10 +240,9 @@ onMounted(() => {
                         <span class="font-medium text-gray-500">
                             Paciente:
                         </span>
-
-                        <StudentDashboardPatientLink
-                            :params="{ data: appointment }"
-                        />
+                        <span class="text-gray-900">
+                            {{ appointment.patient ?? '-' }}
+                        </span>
                     </div>
 
                     <div>
@@ -273,6 +281,12 @@ onMounted(() => {
                         <span v-else>
                             {{ appointment.status }}
                         </span>
+                    </div>
+
+                    <div class="flex justify-end border-t border-gray-100 pt-3">
+                        <StudentDashboardPatientLink
+                            :params="{ data: appointment }"
+                        />
                     </div>
                 </div>
             </div>

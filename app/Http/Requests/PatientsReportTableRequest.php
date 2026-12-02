@@ -45,6 +45,7 @@ class PatientsReportTableRequest extends FormRequest
                 'string',
                 Rule::in([
                     'pediatrics',
+                    'pediatric',
                     'adult',
                 ]),
             ],

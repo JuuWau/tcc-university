@@ -3,7 +3,7 @@ import { formatDateTimeShortBr, formatLongDateBr } from '@/src/utils/formatters'
 import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus';
 import { computed, inject, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
-import { ChevronDown } from 'lucide-vue-next';
+import { ChevronDown, Eye } from 'lucide-vue-next';
 import { StudentDashboardKey } from '@/keys/dashboards/student/dashboard';
 
 const dashboard = inject(StudentDashboardKey);
@@ -73,7 +73,7 @@ function openPatient(patientId: number) {
         >
             <button
                 type="button"
-                class="flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition hover:bg-gray-50"
+                class="flex w-full cursor-pointer items-start justify-between gap-4 px-4 py-3 text-left transition hover:bg-gray-50"
                 :aria-expanded="Boolean(expandedDays[day.date])"
                 @click="toggleDay(day.date)"
             >
@@ -123,20 +123,7 @@ function openPatient(patientId: number) {
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <p class="font-medium text-gray-900">
-                                <button
-                                    v-if="
-                                        appointment.can_view_patient &&
-                                        appointment.patient_id
-                                    "
-                                    type="button"
-                                    class="text-sky-700 hover:underline"
-                                    @click="openPatient(appointment.patient_id)"
-                                >
-                                    {{ appointment.patient ?? '-' }}
-                                </button>
-                                <span v-else>
-                                    {{ appointment.patient ?? '-' }}
-                                </span>
+                                {{ appointment.patient ?? '-' }}
                             </p>
 
                             <p class="mt-1 text-xs text-gray-500">
@@ -144,15 +131,30 @@ function openPatient(patientId: number) {
                             </p>
                         </div>
 
-                        <span
-                            v-if="APPOINTMENT_STATUS[appointment.status]"
-                            :class="[
-                                'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
-                                APPOINTMENT_STATUS[appointment.status].classes,
-                            ]"
-                        >
-                            {{ APPOINTMENT_STATUS[appointment.status].label }}
-                        </span>
+                        <div class="flex shrink-0 flex-col items-end gap-2">
+                            <span
+                                v-if="APPOINTMENT_STATUS[appointment.status]"
+                                :class="[
+                                    'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
+                                    APPOINTMENT_STATUS[appointment.status].classes,
+                                ]"
+                            >
+                                {{ APPOINTMENT_STATUS[appointment.status].label }}
+                            </span>
+
+                            <button
+                                v-if="
+                                    appointment.can_view_patient &&
+                                    appointment.patient_id
+                                "
+                                type="button"
+                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-50"
+                                @click="openPatient(appointment.patient_id)"
+                            >
+                                <Eye :size="14" />
+                                Ver paciente
+                            </button>
+                        </div>
                     </div>
 
                     <p class="mt-2 text-xs text-gray-500">

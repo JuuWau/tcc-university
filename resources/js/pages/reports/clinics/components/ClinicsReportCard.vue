@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatDateBr } from '@/src/utils/formatters';
 import type { ClinicReport } from '@/types/clinics-report/clinicsReport';
+import StatusBadge from '@/components/badges/StatusBadge.vue';
 
 defineProps<{
     clinic: ClinicReport;
@@ -29,16 +30,9 @@ defineProps<{
                 </p>
             </div>
 
-            <span
-                class="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
-                :class="
-                    clinic.active
-                        ? 'bg-green-50 text-green-700'
-                        : 'bg-slate-100 text-slate-600'
-                "
-            >
-                {{ clinic.active ? 'Ativa' : 'Inativa' }}
-            </span>
+            <StatusBadge
+                :params="{ value: clinic.active ? 'Ativa' : 'Inativa' }"
+            />
         </div>
 
         <div

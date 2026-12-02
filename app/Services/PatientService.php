@@ -10,14 +10,17 @@ use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\ClinicWaitingList;
 use App\Models\Patient;
-use App\Models\PatientClinic;
 use App\Models\Period;
+use App\Models\PrePatient;
 use App\Models\PrePatientClinic;
 use App\Models\Role;
+use App\Models\ScheduleEnrollment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as Collec;
 use Carbon\Carbon;
@@ -181,11 +184,12 @@ class PatientService
 
         public function update(int $id, array $data, ?int $universityId = null): Patient
         {
-                $patient = Patient::withTrashed()
-                        ->when($universityId, fn($q) => $q->where('university_id', $universityId))
-                        ->findOrFail($id);
+                $patient = DB::transaction(function () use ($id, $data, $universityId) {
+                        $patient = Patient::withTrashed()
+                                ->when($universityId, fn($q) => $q->where('university_id', $universityId))
+                                ->lockForUpdate()
+                                ->findOrFail($id);
 
-                DB::transaction(function () use ($patient, $data) {
                         $patient->fill([
                                 'name' => $data['name'] ?? $patient->name,
                                 'email' => $data['email'] ?? $patient->email,
@@ -199,6 +203,8 @@ class PatientService
                                         : $patient->status,
                                 'biological_sex' => $data['biological_sex'],
                         ]);
+
+                        $this->assertCanChangeStatus($patient);
 
                         $changes = ActivityLogService::getChanges($patient);
 
@@ -228,7 +234,7 @@ class PatientService
                         );
 
                         if (empty($changes)) {
-                                return;
+                                return $patient;
                         }
 
                         $patient->save();
@@ -240,6 +246,8 @@ class PatientService
                                 $patient,
                                 $changes,
                         );
+
+                        return $patient;
                 });
 
                 return $patient->fresh([
@@ -250,13 +258,16 @@ class PatientService
 
         public function deactivate(int $id, ?int $universityId = null): void
         {
-                $patient = Patient::when($universityId, fn($q) => $q->where('university_id', $universityId))
-                        ->findOrFail($id);
+                DB::transaction(function () use ($id, $universityId) {
+                        $patient = Patient::when($universityId, fn($q) => $q->where('university_id', $universityId))
+                                ->lockForUpdate()
+                                ->findOrFail($id);
 
-                DB::transaction(function () use ($patient) {
                         $patient->fill([
                                 'status' => Patient::STATUS_INATIVO,
                         ]);
+
+                        $this->assertCanChangeStatus($patient);
 
                         $changes = ActivityLogService::getChanges($patient);
 
@@ -275,13 +286,30 @@ class PatientService
                 });
         }
 
+        private function assertCanChangeStatus(Patient $patient): void
+        {
+                if (!$patient->isDirty('status') || $patient->status !== Patient::STATUS_INATIVO) {
+                        return;
+                }
+
+                if ($patient->appointments()
+                        ->whereIn('status', Appointment::pendingStatuses())
+                        ->where('scheduled_end_at', '>', now())
+                        ->exists()) {
+                        throw ValidationException::withMessages([
+                                'status' => 'Não é possível inativar o paciente enquanto houver agendamentos pendentes. Resolva esses agendamentos antes de inativar.',
+                        ]);
+                }
+        }
+
         public function activate(int $id, ?int $universityId = null): void
         {
-                $patient = Patient::withTrashed()
-                        ->when($universityId, fn($q) => $q->where('university_id', $universityId))
-                        ->findOrFail($id);
+                DB::transaction(function () use ($id, $universityId) {
+                        $patient = Patient::withTrashed()
+                                ->when($universityId, fn($q) => $q->where('university_id', $universityId))
+                                ->lockForUpdate()
+                                ->findOrFail($id);
 
-                DB::transaction(function () use ($patient) {
                         $patient->fill([
                                 'status' => Patient::STATUS_ATIVO,
                         ]);
@@ -289,14 +317,23 @@ class PatientService
                         $changes = ActivityLogService::getChanges($patient);
 
                         if ($patient->trashed()) {
+                                $prePatient = $patient->prePatient;
+
+                                if ($prePatient && $prePatient->status !== PrePatient::STATUS_CONVERTED) {
+                                        throw ValidationException::withMessages([
+                                                'patient' => 'A conversão deste pré-paciente foi desfeita. Converta o pré-paciente novamente para recuperar o cadastro.',
+                                        ]);
+                                }
+
+                                $changes['deleted_at'] = ['old' => $patient->deleted_at, 'new' => null];
                                 $patient->restore();
+                        } elseif ($changes !== []) {
+                                $patient->save();
                         }
 
                         if (empty($changes)) {
                                 return;
                         }
-
-                        $patient->save();
 
                         ActivityLogService::updated(
                                 ActivityModules::PATIENTS,
@@ -313,23 +350,17 @@ class PatientService
                         throw new \InvalidArgumentException('Status inválido');
                 }
 
-                $patient = Patient::withTrashed()
-                        ->when(
-                                $universityId,
-                                fn($q) => $q->where('university_id', $universityId)
-                        )
-                        ->findOrFail($id);
+                $patient = DB::transaction(function () use ($id, $studentIds, $status, $code, $universityId) {
+                        $patient = Patient::when($universityId, fn($q) => $q->where('university_id', $universityId))
+                                ->lockForUpdate()
+                                ->findOrFail($id);
 
-                DB::transaction(function () use (
-                        $patient,
-                        $studentIds,
-                        $status,
-                        $code
-                ) {
                         $patient->fill([
                                 'status' => $status,
                                 'code' => $code,
                         ]);
+
+                        $this->assertCanChangeStatus($patient);
 
                         $changes = ActivityLogService::getChanges($patient);
 
@@ -349,7 +380,7 @@ class PatientService
                         );
 
                         if (empty($changes)) {
-                                return;
+                                return $patient;
                         }
 
                         $patient->save();
@@ -402,6 +433,8 @@ class PatientService
                                 $patient,
                                 $changes,
                         );
+
+                        return $patient;
                 });
 
                 return $patient->fresh([
@@ -412,18 +445,45 @@ class PatientService
 
         public function destroy(int $id, ?int $universityId = null): void
         {
-                $patient = Patient::withTrashed()
-                        ->when($universityId, fn($q) => $q->where('university_id', $universityId))
-                        ->findOrFail($id);
+                DB::transaction(function () use ($id, $universityId) {
+                        $patient = Patient::when($universityId, fn($q) => $q->where('university_id', $universityId))
+                                ->lockForUpdate()
+                                ->findOrFail($id);
 
-                ActivityLogService::deleted(
-                        ActivityModules::PATIENTS,
-                        "Excluiu o paciente '{$patient->code} - {$patient->name}'.",
-                        $patient,
-                        ActivityLogService::getCreatedChanges($patient),
-                );
+                        if ($patient->appointments()->withTrashed()->exists()
+                                || $patient->evaluations()->withTrashed()->exists()
+                                || $patient->patientStudents()->exists()
+                                || $this->hasActiveClinicLink($patient)) {
+                                throw ValidationException::withMessages([
+                                        'patient' => 'Não é possível excluir este paciente porque ele já possui vínculos. Para preservar o histórico, apenas deixe o cadastro inativo.',
+                                ]);
+                        }
 
-                $patient->forceDelete();
+                        ActivityLogService::deleted(
+                                ActivityModules::PATIENTS,
+                                "Excluiu o paciente '{$patient->code} - {$patient->name}'.",
+                                $patient,
+                                ActivityLogService::getCreatedChanges($patient),
+                        );
+
+                        $patient->delete();
+                });
+        }
+
+        private function hasActiveClinicLink(Patient $patient): bool
+        {
+                foreach ([ClinicWaitingList::query(), PrePatientClinic::query()] as $query) {
+                        if (Schema::hasColumn($query->getModel()->getTable(), 'patient_id')
+                                && (clone $query)->where('patient_id', $patient->id)->exists()) {
+                                return true;
+                        }
+
+                        if ($patient->pre_patient_id && $query->where('pre_patient_id', $patient->pre_patient_id)->exists()) {
+                                return true;
+                        }
+                }
+
+                return false;
         }
 
         public function paginateClinics(Patient $patient, PrePatientClinicsTableFiltersData $filters): LengthAwarePaginator
@@ -488,6 +548,8 @@ class PatientService
         public function enrollClinic(Clinic $clinic, int $patientId): PrePatientClinic
         {
                 return DB::transaction(function () use ($clinic, $patientId) {
+                        $patient = Patient::query()->lockForUpdate()->findOrFail($patientId);
+
                         if (
                                 PrePatientClinic::where('clinic_id', $clinic->id)
                                 ->where('patient_id', $patientId)
@@ -507,8 +569,6 @@ class PatientService
                         ClinicWaitingList::where('clinic_id', $clinic->id)
                                 ->where('patient_id', $patientId)
                                 ->delete();
-
-                        $patient = Patient::findOrFail($patientId);
 
                         $changes = ActivityLogService::getCreatedChanges($patientClinic);
 
@@ -533,6 +593,8 @@ class PatientService
         public function addToWaitingList(Clinic $clinic, array $data): ClinicWaitingList
         {
                 return DB::transaction(function () use ($clinic, $data) {
+                        $patient = Patient::query()->lockForUpdate()->findOrFail($data['patient_id']);
+
                         if (
                                 ClinicWaitingList::query()
                                 ->where('clinic_id', $clinic->id)
@@ -560,8 +622,6 @@ class PatientService
                                 'patient_id' => $data['patient_id'],
                                 'enrolled_at' => now(),
                         ]);
-
-                        $patient = Patient::findOrFail($data['patient_id']);
 
                         $changes = ActivityLogService::getCreatedChanges($waitingList);
 
@@ -623,17 +683,27 @@ class PatientService
                         'enrollment.slot.responsibles.person',
                 ];
 
+                $upcomingStatuses = [
+                        Appointment::STATUS_SCHEDULED,
+                        Appointment::STATUS_CONFIRMED,
+                ];
+
                 $upcoming = Appointment::query()
                         ->with($relations)
                         ->where('patient_id', $patient->id)
                         ->where('scheduled_start_at', '>=', now())
+                        ->whereIn('status', $upcomingStatuses)
                         ->orderBy('scheduled_start_at')
                         ->get();
 
                 $completed = Appointment::query()
                         ->with($relations)
                         ->where('patient_id', $patient->id)
-                        ->where('scheduled_start_at', '<', now())
+                        ->where(function ($query) use ($upcomingStatuses) {
+                                $query
+                                        ->where('scheduled_start_at', '<', now())
+                                        ->orWhereNotIn('status', $upcomingStatuses);
+                        })
                         ->orderByDesc('scheduled_start_at')
                         ->get();
 
@@ -653,10 +723,33 @@ class PatientService
                         ->get();
         }
 
-        public function getClinicPeriods(Clinic $clinic): Collection
+        public function getScheduleClinicOptions(User $user): Collection
+        {
+                return Clinic::query()
+                        ->where('active', true)
+                        ->when($user->hasRole(Role::STUDENT), function ($query) use ($user) {
+                                $student = $user->student;
+                                $periodId = $student?->currentPeriod()->value('period_id');
+
+                                $query->whereHas('scheduleSlots', function ($slots) use ($student, $periodId) {
+                                        $slots->where('period_id', $periodId)
+                                                ->whereHas('enrollments', function ($enrollments) use ($student) {
+                                                        $enrollments->where('student_id', $student?->id)
+                                                                ->where('status', ScheduleEnrollment::STATUS_ACTIVE);
+                                                });
+                                });
+                        })
+                        ->orderBy('name')
+                        ->get(['id', 'name']);
+        }
+
+        public function getClinicPeriods(Clinic $clinic, User $user): Collection
         {
                 return Period::query()
                         ->where('university_id', $clinic->university_id)
+                        ->when($user->hasRole(Role::STUDENT), function ($query) use ($user) {
+                                $query->where('id', $user->student?->currentPeriod()->value('period_id'));
+                        })
                         ->whereHas('scheduleSlots', function ($query) use ($clinic) {
                                 $query->where('clinic_id', $clinic->id);
                         })

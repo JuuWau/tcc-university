@@ -50,8 +50,12 @@ class ProfessorDashboardTest extends TestCase
             ->assertJsonPath('data.summary.clinics_today', 0)
             ->assertJsonPath('data.summary.appointments_today', 0)
             ->assertJsonPath('data.today_sessions', [])
-            ->assertJsonPath('data.upcoming_sessions', [])
             ->assertJsonPath('data.can_open_attendance', true);
+
+        $this->getJson(route('dashboard.professor.upcoming-sessions'))
+            ->assertOk()
+            ->assertJsonPath('data', [])
+            ->assertJsonPath('meta.total', 0);
     }
 
     public function test_professor_dashboard_counts_distinct_sessions_and_excludes_canceled_appointments(): void
@@ -94,18 +98,34 @@ class ProfessorDashboardTest extends TestCase
             ->assertJsonPath('data.today_sessions.0.start_time', '08:00')
             ->assertJsonPath('data.today_sessions.0.appointments_count', 1)
             ->assertJsonPath('data.today_sessions.0.students_count', 1)
-            ->assertJsonPath('data.today_sessions.0.appointments.0.patient', 'Paciente A')
-            ->assertJsonPath('data.today_sessions.0.appointments.0.student', 'Aluno A')
-            ->assertJsonPath('data.today_sessions.1.appointments_count', 1)
-            ->assertJsonPath('data.today_sessions.1.appointments.0.patient', 'Paciente C')
-            ->assertJsonCount(1, 'data.upcoming_sessions')
-            ->assertJsonPath('data.upcoming_sessions.0.id', $upcoming->id);
+            ->assertJsonPath('data.today_sessions.1.appointments_count', 1);
 
         $todaySessionIds = collect($response->json('data.today_sessions'))->pluck('id');
 
         $this->assertTrue($todaySessionIds->contains($morning->id));
         $this->assertTrue($todaySessionIds->contains($afternoon->id));
         $this->assertFalse($todaySessionIds->contains($otherProfessorSlot->id));
+
+        $this->getJson(route('dashboard.professor.session.appointments', ['slot' => $morning, 'per_page' => 1]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.patient', 'Paciente A')
+            ->assertJsonPath('data.0.student', 'Aluno A');
+
+        $this->getJson(route('dashboard.professor.session.appointments', ['slot' => $afternoon]))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.patient', 'Paciente C');
+
+        $this->getJson(route('dashboard.professor.session.appointments', ['slot' => $otherProfessorSlot]))
+            ->assertNotFound();
+
+        $this->getJson(route('dashboard.professor.upcoming-sessions'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $upcoming->id);
     }
 
     /**

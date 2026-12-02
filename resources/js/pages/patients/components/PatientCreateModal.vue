@@ -401,6 +401,7 @@ async function submit() {
                             :append-to-body="true"
                             placeholder="Selecione o sexo"
                             :error="errors.biological_sex"
+                            required
                         />
                     </div>
 
@@ -416,6 +417,7 @@ async function submit() {
                             :can-clear="false"
                             :append-to-body="true"
                             placeholder="Selecione o tipo"
+                            required
                             :error="errors.patient_type"
                         />
                     </div>

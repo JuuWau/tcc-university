@@ -5,6 +5,7 @@ import { AgGridVue } from 'ag-grid-vue3';
 import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale';
 import { StudentsReportKey } from '@/keys/students-report/studentsReportKeys';
 import StudentsReportCard from './components/StudentsReportCard.vue';
+import StatusBadge from '@/components/badges/StatusBadge.vue';
 
 const ctx = inject(StudentsReportKey);
 
@@ -52,26 +53,28 @@ const columnDefs = computed(() => [
         flex: 1,
         sortable: false,
         valueGetter: (params: any) => {
-            return params.data.deleted_at
-                ? 'Inativo'
-                : 'Ativo';
+            const student = params.data;
+            if (student?.deleted_at) return 'Inativo';
+
+            const invite = student?.user?.invite;
+            if (!invite || invite.used_at) return 'Ativo';
+
+            return 'Pendente';
         },
+        cellRenderer: StatusBadge,
     },
     {
         headerName: 'Convite',
         flex: 1.2,
         sortable: false,
         valueGetter: (params: any) => {
-            const invite = params.data.user?.invite;
+            const invite = params.data?.user?.invite;
 
-            if (!invite) {
-                return '—';
-            }
+            if (!invite) return '—';
 
-            return invite.used_at
-                ? 'Aceito'
-                : 'Pendente';
+            return invite.used_at ? 'Aceito' : 'Pendente';
         },
+        cellRenderer: StatusBadge,
     },
     {
         headerName: 'Cadastro',

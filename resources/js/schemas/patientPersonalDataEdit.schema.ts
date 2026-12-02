@@ -15,7 +15,10 @@ export const patientPersonalDataEditSchema = z.object({
             .max(255, 'Nome não pode ter mais de 255 caracteres'),
     ),
     patient_type: z.preprocess(
-        normalizeOptionalString,
+        (value) => {
+            const normalized = normalizeOptionalString(value);
+            return normalized === 'pediatric' ? 'pediatrics' : normalized;
+        },
         z.enum(['adult', 'pediatrics'], {
             required_error: 'Tipo do paciente é obrigatório',
             invalid_type_error: 'Tipo do paciente inválido',

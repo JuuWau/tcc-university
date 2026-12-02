@@ -10,7 +10,7 @@ const props = defineProps<{
 }>();
 
 function enroll() {
-    if (!props.params.data) return;
+    if (!props.params.data || props.params.data.remaining_seats === 0) return;
 
     props.params.onEnroll?.(props.params.data);
 }
@@ -33,6 +33,10 @@ function enroll() {
             :size="18"
             title="Inscrições desabilitadas"
         />
+
+        <span v-else-if="params.data.remaining_seats === 0" class="text-xs font-medium text-amber-800">
+            Sem vagas
+        </span>
 
         <Check
             v-else

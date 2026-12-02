@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Student } from '@/types/student/student';
 import { computed } from 'vue';
-import { BadgeMinus, Eye, Mail, UserCheck, UserX } from 'lucide-vue-next';
+import { BadgeMinus, Eye, Mail, CircleCheck, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps<{
     student: Student;
@@ -72,7 +72,7 @@ const statusClasses: Record<string, string> = {
                         @click="emit('resend', student)"
                     />
 
-                    <UserX
+                    <Trash2
                         v-if="isAllowedToDelete"
                         class="cursor-pointer text-red-500"
                         :size="20"
@@ -98,12 +98,20 @@ const statusClasses: Record<string, string> = {
                     />
                 </template>
 
-                <UserCheck
-                    v-else-if="isAllowedToActivate"
+                <CircleCheck
+                    v-else-if="status === 'Inativo' && isAllowedToActivate"
                     class="cursor-pointer text-green-600"
                     :size="20"
                     title="Ativar aluno"
                     @click="emit('activate', student)"
+                />
+
+                <Eye
+                    v-if="status === 'Inativo'"
+                    class="cursor-pointer text-blue-600"
+                    :size="20"
+                    title="Visualizar aluno"
+                    @click="emit('edit', student)"
                 />
             </div>
         </div>

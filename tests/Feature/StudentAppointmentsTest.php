@@ -144,6 +144,59 @@ class StudentAppointmentsTest extends TestCase
             ->assertUnauthorized();
     }
 
+    public function test_booking_clinics_are_limited_to_active_enrollments_in_the_students_current_period(): void
+    {
+        [$user, $student, $university] = $this->makeStudent();
+        $current = Period::query()->create(['university_id' => $university->id, 'academic_year' => 4, 'semester' => 1, 'calendar_year' => 2026]);
+        $previous = Period::query()->create(['university_id' => $university->id, 'academic_year' => 3, 'semester' => 2, 'calendar_year' => 2025]);
+        $student->periods()->attach($current->id, ['is_current' => true, 'started_at' => now()]);
+        $clinics = collect(['Atual', 'Cancelada', 'Anterior', 'Sem matrícula'])->map(fn ($name) => $this->makeClinic($university, $name));
+
+        foreach ([[$current, 'active'], [$current, 'canceled'], [$previous, 'active']] as $index => [$period, $status]) {
+            $slot = ScheduleSlot::query()->create([
+                'university_id' => $university->id, 'clinic_id' => $clinics[$index]->id, 'period_id' => $period->id,
+                'date' => now()->toDateString(), 'start_time' => '08:00:00', 'end_time' => '12:00:00', 'available_slots' => 4,
+            ]);
+            ScheduleEnrollment::query()->create(['schedule_slot_id' => $slot->id, 'student_id' => $student->id, 'status' => $status]);
+        }
+
+        $user->givePermissionTo('patients.personal-page.viewAppointments');
+        $this->actingAs($user)->getJson(route('patients.scheduleClinicOptions'))
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.value', $clinics[0]->id);
+
+        $student->periods()->updateExistingPivot($current->id, ['is_current' => false]);
+        $this->getJson(route('patients.scheduleClinicOptions'))->assertOk()->assertJsonCount(0, 'data');
+
+        $user->removeRole(Role::find(Role::STUDENT));
+        $this->getJson(route('patients.scheduleClinicOptions'))->assertOk()->assertJsonCount(4, 'data');
+    }
+
+    public function test_booking_periods_are_limited_to_the_students_current_period(): void
+    {
+        [$user, $student, $university] = $this->makeStudent();
+        $clinic = $this->makeClinic($university, 'Clínica');
+        $current = Period::query()->create(['university_id' => $university->id, 'academic_year' => 4, 'semester' => 1, 'calendar_year' => 2026]);
+        $previous = Period::query()->create(['university_id' => $university->id, 'academic_year' => 3, 'semester' => 2, 'calendar_year' => 2025]);
+        $student->periods()->attach($current->id, ['is_current' => true, 'started_at' => now()]);
+
+        foreach ([$current, $previous] as $period) {
+            ScheduleSlot::query()->create([
+                'university_id' => $university->id, 'clinic_id' => $clinic->id, 'period_id' => $period->id,
+                'date' => now()->toDateString(), 'start_time' => '08:00:00', 'end_time' => '12:00:00', 'available_slots' => 4,
+            ]);
+        }
+
+        $user->givePermissionTo('patients.personal-page.viewAppointments');
+        $this->actingAs($user)->getJson(route('patients.getClinicPeriods', $clinic))
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.value', $current->id);
+
+        $student->periods()->updateExistingPivot($current->id, ['is_current' => false]);
+        $this->getJson(route('patients.getClinicPeriods', $clinic))->assertOk()->assertJsonCount(0, 'data');
+
+        $user->removeRole(Role::find(Role::STUDENT));
+        $this->getJson(route('patients.getClinicPeriods', $clinic))->assertOk()->assertJsonCount(2, 'data');
+    }
+
     /**
      * @return array{0: User, 1: Student, 2: University}
      */
