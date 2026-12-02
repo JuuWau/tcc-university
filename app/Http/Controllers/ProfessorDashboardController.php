@@ -24,7 +24,7 @@ class ProfessorDashboardController extends Controller
         return new ProfessorDashboardResource($dashboard);
     }
 
-    public function appointments(ProfessorDashboardSessionAppointmentsRequest $request, ScheduleSlot $slot) 
+    public function appointments(ProfessorDashboardSessionAppointmentsRequest $request, ScheduleSlot $slot)
     {
         $appointments = $this->dashboardService->appointmentsForSession(
             $request->user(),

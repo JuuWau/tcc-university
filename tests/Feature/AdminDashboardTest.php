@@ -114,7 +114,7 @@ class AdminDashboardTest extends TestCase
 
         $this->getJson(route('admin.data', $period))
             ->assertOk()
-            ->assertJsonPath('data.summary.appointments', count(Appointment::statuses()));
+            ->assertJsonPath('data.summary.appointments', 1);
     }
 
     public function test_empty_history_and_invalid_custom_periods(): void

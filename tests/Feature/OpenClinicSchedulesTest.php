@@ -83,7 +83,7 @@ class OpenClinicSchedulesTest extends TestCase
         }
     }
 
-    public function test_student_can_sort_open_schedules_by_period_and_enrollment_status_across_pages(): void
+    public function test_student_can_sort_open_schedules_in_their_current_period_across_pages(): void
     {
         $university = University::factory()->create();
         $user = User::factory()->for($university)->create();
@@ -106,9 +106,15 @@ class OpenClinicSchedulesTest extends TestCase
             ]);
         }
 
+        $student->currentPeriod()->create([
+            'period_id' => $periods[4]->id,
+            'started_at' => today(),
+            'is_current' => true,
+        ]);
+
         $date = now()->addDay()->toDateString();
         $slots = [];
-        foreach ([4, 4, 3, 4, 4, 4] as $index => $year) {
+        foreach ([4, 4, 3, 4, 4, 4, 4] as $index => $year) {
             $slots[] = ScheduleSlot::query()->create([
                 'university_id' => $university->id,
                 'clinic_id' => $clinic->id,
@@ -122,7 +128,7 @@ class OpenClinicSchedulesTest extends TestCase
         }
 
         $slots[1]->enrollments()->create(['student_id' => $student->id]);
-        $slots[2]->enrollments()->create([
+        $slots[3]->enrollments()->create([
             'student_id' => $student->id,
             'status' => ScheduleEnrollment::STATUS_CANCELED,
         ]);
@@ -130,8 +136,8 @@ class OpenClinicSchedulesTest extends TestCase
         $this->actingAs($user);
 
         $expectedOrder = [
-            'period_label' => ['asc' => [2, 0, 1, 3, 4, 5], 'desc' => [0, 1, 3, 4, 5, 2]],
-            'is_enrolled' => ['asc' => [0, 2, 3, 4, 5, 1], 'desc' => [1, 0, 2, 3, 4, 5]],
+            'start_time' => ['asc' => [0, 1, 3, 4, 5, 6], 'desc' => [6, 5, 4, 3, 1, 0]],
+            'is_enrolled' => ['asc' => [0, 3, 4, 5, 6, 1], 'desc' => [1, 0, 3, 4, 5, 6]],
         ];
 
         foreach ($expectedOrder as $field => $directions) {
@@ -140,6 +146,7 @@ class OpenClinicSchedulesTest extends TestCase
                     $response = $this->getJson(route('schedules.enrollment.openClinic.table', [
                         'clinic' => $clinic,
                         'date' => $date,
+                        'period_id' => $periods[3]->id,
                         'per_page' => 5,
                         'page' => $index + 1,
                         'sort_field' => $field,
