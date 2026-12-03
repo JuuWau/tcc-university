@@ -1,9 +1,11 @@
 @import 'tailwindcss';
-
 @import 'tw-animate-css';
+@import './dark-theme.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
     --font-sans:
@@ -87,10 +89,6 @@
     }
 }
 
-html {
-    color-scheme: light;
-}
-
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -137,6 +135,7 @@ select:-webkit-autofill {
     --sidebar-border: hsl(0 0% 91%);
     --sidebar-ring: hsl(217.2 91.2% 59.8%);
     --sidebar: hsl(0 0% 98%);
+
       --ms-border-color: hsl(0 0% 90%);
 
   /* Focus / active (sky-500) */
@@ -151,6 +150,15 @@ select:-webkit-autofill {
   /* X de remover tag (sky-600-ish) */
   --ms-tag-remove: hsl(201 94% 37%);
   
+}
+
+:root:not(.dark) {
+    --ms-option-bg-pointed: color-mix(in srgb, var(--popover) 96%, var(--popover-foreground));
+    --ms-option-color-pointed: var(--popover-foreground);
+    --ms-option-bg-selected: #d1efff;
+    --ms-option-bg-selected-pointed: #e0f2fe;
+    --ms-option-color-selected: #12425e;
+    --ms-option-color-selected-pointed: var(--ms-option-color-selected);
 }
 
 .fc-event.appointment-scheduled {
@@ -196,27 +204,23 @@ select:-webkit-autofill {
 }
 
 .fc-bg-event.blocked-time {
-    background: #f2f2f2 !important;
+    background: var(--calendar-blocked-background, #f2f2f2) !important;
     opacity: 0.8;
 }
 
 .fc-timegrid-slot {
-    background-color: #e1e1e1;
+    background-color: var(--calendar-axis-background, #e1e1e1);
 }
 .fc-col-header-cell {
-    background-color:#ebebeb;
+    background-color: var(--calendar-header-background, #ebebeb);
 }
 
 .fc-timegrid-axis {
-    background-color: #e1e1e1;
+    background-color: var(--calendar-axis-background, #e1e1e1);
 }
 
 .fc-timegrid-slot-lane {
-    background-color: #f9fafb;
-}
-
-.fc-timegrid-col {
-  background-color: #eff6ff;
+    background-color: var(--calendar-background, #f9fafb);
 }
 
 .fc .fc-timegrid-slot {
@@ -229,22 +233,22 @@ select:-webkit-autofill {
 }
 
 .fc {
-  background-color: #f9fafb;
+    background-color: var(--calendar-background, #f9fafb);
 }
 
 .fc-theme-standard td,
 .fc-theme-standard th {
-  border-color: #e5e7eb;
+    border-color: var(--calendar-border, #e5e7eb);
 }
 
 .fc-timegrid-col {
-  background-color: #f3f4f6;
+    background-color: var(--calendar-column-background, #f3f4f6);
 }
 
 .multiselect {
     @apply w-full rounded border px-3;
     border-color: theme('colors.gray.300');
-    color: #111827;
+    color: var(--ms-text-color, #111827);
     box-shadow: none !important;
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChartTheme } from '@/composables/useChartTheme';
 import { computed, inject } from 'vue';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement,  LineElement, Title, Tooltip, Legend, BarElement } from 'chart.js';
 import { Bar } from 'vue-chartjs';
@@ -21,6 +22,8 @@ if (!dashboard) {
     );
 }
 
+const chartTheme = useChartTheme();
+
 const chartData = computed(() => {
     const clinics =
         dashboard.dashboard.value?.appointments_by_clinic ?? [];
@@ -40,7 +43,8 @@ const chartData = computed(() => {
     };
 });
 
-const chartOptions = {
+const chartOptions = computed(() => ({
+    color: chartTheme.value.color,
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
@@ -52,15 +56,8 @@ const chartOptions = {
             intersect: false,
         },
     },
-    scales: {
-        y: {
-            beginAtZero: true,
-            ticks: {
-                precision: 0,
-            },
-        },
-    },
-};
+    scales: chartTheme.value.scales,
+}));
 </script>
 
 <template>

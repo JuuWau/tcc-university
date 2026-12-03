@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ThemeToggle from '@/components/ThemeToggle.vue';
 import { initialPage, login } from '@/routes';
 import { Head, Link } from '@inertiajs/vue3';
 import {
@@ -19,17 +20,17 @@ import {
             class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur"
         >
             <div
-                class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8"
+                class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-4 sm:px-6 lg:px-8"
             >
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 sm:gap-3">
                     <img
                         src="/favicon.png"
                         alt="Acadent"
-                        class="h-10 w-10"
+                        class="size-8 shrink-0 sm:size-10"
                     />
 
                     <div>
-                        <h1 class="text-xl font-bold tracking-tight text-sky-600">
+                        <h1 class="text-lg font-bold tracking-tight text-sky-600 sm:text-xl">
                             Acadent
                         </h1>
 
@@ -39,11 +40,12 @@ import {
                     </div>
                 </div>
 
-                <nav>
+                <nav class="flex shrink-0 items-center gap-1 sm:gap-2">
+                    <ThemeToggle />
                     <Link
                         v-if="$page.props.auth.user"
                         :href="initialPage()"
-                        class="inline-flex items-center rounded-lg border border-sky-600 px-5 py-2.5 text-sm font-semibold text-sky-600 transition hover:bg-sky-50"
+                        class="inline-flex items-center rounded-lg border border-sky-600 px-3 py-2.5 text-sm font-semibold text-sky-600 transition hover:bg-sky-50 sm:px-5"
                     >
                         Acessar sistema
                     </Link>
@@ -51,7 +53,7 @@ import {
                     <Link
                         v-else
                         :href="login()"
-                        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 hover:shadow"
+                        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 hover:shadow sm:px-5"
                     >
                         <LogIn class="h-4 w-4" />
                         Entrar

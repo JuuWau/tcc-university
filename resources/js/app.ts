@@ -10,6 +10,7 @@ import 'vue3-toastify/dist/index.css'
 import '@vueform/multiselect/themes/default.css'
 import VueTheMask from 'vue-the-mask'
 import AppMultiselect from '@/components/AppMultiselect.vue'
+import { initializeTheme } from '@/composables/useTheme';
 import { i18n } from '@/i18n';
 import axios from 'axios';
 
@@ -41,6 +42,8 @@ router.on('navigate', (event) => {
 
 // Register all Community features
 ModuleRegistry.registerModules([AllCommunityModule]);
+
+initializeTheme();
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

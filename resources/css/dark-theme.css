@@ -1,0 +1,285 @@
+:root.dark {
+    color-scheme: dark;
+
+    --background: #0f172a;
+    --foreground: #f1f5f9;
+    --card: #1b2537;
+    --card-foreground: var(--foreground);
+    --popover: #202c40;
+    --popover-foreground: var(--foreground);
+    --primary: #334d6b;
+    --primary-foreground: #f8fafc;
+    --secondary: #2a374d;
+    --secondary-foreground: var(--foreground);
+    --muted: #202c40;
+    --muted-foreground: #a5b4cb;
+    --accent: #293f57;
+    --accent-foreground: #e0f2fe;
+    --destructive: #b91c1c;
+    --destructive-foreground: #fef2f2;
+    --border: #334155;
+    --input: #475569;
+    --ring: #7dd3fc;
+    --sidebar-background: #151e30;
+    --sidebar-foreground: #cbd5e1;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+    --sidebar: var(--sidebar-background);
+
+    /* Neutral utilities used directly by cards, filters and forms. */
+    --color-gray-50: var(--muted);
+    --color-gray-100: var(--secondary);
+    --color-gray-200: var(--border);
+    --color-gray-300: var(--input);
+    --color-gray-400: #94a3b8;
+    --color-gray-500: var(--muted-foreground);
+    --color-gray-600: #b8c5d8;
+    --color-gray-700: #cbd5e1;
+    --color-gray-800: #e2e8f0;
+    --color-gray-900: var(--foreground);
+    --color-slate-50: var(--background);
+    --color-slate-200: var(--border);
+    --color-slate-300: var(--input);
+    --color-slate-400: var(--color-gray-400);
+    --color-slate-500: var(--color-gray-500);
+    --color-slate-600: var(--color-gray-600);
+    --color-slate-700: var(--color-gray-700);
+    --color-slate-800: var(--color-gray-800);
+    --color-slate-900: var(--color-gray-900);
+    --color-neutral-200: var(--secondary);
+    --color-neutral-300: var(--muted-foreground);
+    --color-neutral-500: var(--color-gray-500);
+    --color-neutral-600: var(--color-gray-600);
+    --color-neutral-800: var(--color-gray-800);
+    --color-neutral-900: var(--color-gray-900);
+    --color-zinc-200: var(--border);
+    --color-zinc-400: var(--color-gray-400);
+    --color-zinc-500: var(--color-gray-500);
+    --color-zinc-800: var(--color-gray-800);
+
+    /* Tinted surfaces and borders for statuses, callouts and focus states. */
+    --color-sky-50: #162c41;
+    --color-sky-100: #1b3750;
+    --color-sky-200: #25465f;
+    --color-sky-300: #38607c;
+    --color-blue-50: #1b2b48;
+    --color-blue-100: #203558;
+    --color-blue-200: #294371;
+    --color-blue-300: #3b5986;
+    --color-red-50: #34232e;
+    --color-red-100: #412633;
+    --color-red-200: #522e3b;
+    --color-red-300: #654052;
+    --color-green-50: #173332;
+    --color-green-100: #193d38;
+    --color-green-200: #235047;
+    --color-green-300: #306357;
+    --color-amber-50: #352d25;
+    --color-amber-100: #3f3325;
+    --color-amber-200: #51402c;
+    --color-amber-300: #5f4a2e;
+    --color-yellow-100: var(--color-amber-100);
+    --color-yellow-200: var(--color-amber-200);
+    --color-orange-50: #372b2b;
+    --color-orange-100: #432f2c;
+    --color-orange-200: #534036;
+    --color-orange-300: #664b3d;
+    --color-teal-50: #173334;
+    --color-teal-100: #1a3b3c;
+    --color-teal-200: #214849;
+    --color-teal-300: #28595a;
+    --color-lime-50: #273425;
+    --color-lime-200: #384b2a;
+    --color-lime-300: #465936;
+    --color-emerald-100: #193e37;
+    --color-indigo-50: #262c4d;
+    --color-violet-100: #322b4f;
+    --color-purple-50: #2d2843;
+    --color-purple-200: #413350;
+    --color-purple-300: #554267;
+
+    --calendar-background: var(--card);
+    --calendar-column-background: var(--muted);
+    --calendar-header-background: var(--secondary);
+    --calendar-axis-background: var(--muted);
+    --calendar-blocked-background: var(--input);
+    --calendar-border: var(--border);
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--card);
+    --fc-neutral-bg-color: var(--muted);
+    --fc-today-bg-color: var(--accent);
+    --fc-highlight-color: var(--accent);
+
+    --ms-bg: var(--card);
+    --ms-bg-disabled: var(--muted);
+    --ms-text-color: var(--foreground);
+    --ms-border-color: var(--input);
+    --ms-dropdown-bg: var(--popover);
+    --ms-dropdown-border-color: var(--border);
+    --ms-option-bg-pointed: var(--accent);
+    --ms-option-color-pointed: var(--accent-foreground);
+    --ms-option-bg-selected: #0c4a6e;
+    --ms-option-bg-selected-pointed: #075985;
+    --ms-option-bg-disabled: var(--muted);
+    --ms-option-color-disabled: var(--muted-foreground);
+    --ms-empty-color: var(--muted-foreground);
+    --ms-tag-bg: #0c4a6e;
+    --ms-tag-color: #e0f2fe;
+}
+
+@layer utilities {
+    /* White text stays legible on filled buttons and dark overlays. */
+    :where(.dark) .bg-white {
+        @apply bg-card;
+    }
+
+    :where(.dark) .bg-white\/70 {
+        @apply bg-card/70;
+    }
+
+    :where(.dark) .bg-white\/80 {
+        @apply bg-card/80;
+    }
+
+    :where(.dark) .bg-white\/90 {
+        @apply bg-card/90;
+    }
+
+    :where(.dark) .from-white {
+        @apply from-card;
+    }
+
+    :where(.dark) .via-white\/80 {
+        @apply via-card/80;
+    }
+
+    :where(.dark) .text-black {
+        @apply text-foreground;
+    }
+
+    :where(.dark) .text-primary {
+        color: var(--ring);
+    }
+
+    :where(.dark) .ring-offset-1 {
+        --tw-ring-offset-color: var(--card);
+    }
+
+    /* Text accents use lighter shades over dark surfaces. */
+    :where(.dark) :is(
+        .text-sky-500, .text-sky-600, .text-sky-700, .text-sky-800, .text-sky-900,
+        .hover\:text-sky-700:hover, .hover\:text-sky-800:hover
+    ) {
+        color: #7dd3fc;
+    }
+
+    :where(.dark) .text-sky-100 {
+        color: #e0f2fe;
+    }
+
+    :where(.dark) :is(
+        .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800,
+        .hover\:text-blue-700:hover, .hover\:text-blue-800:hover
+    ) {
+        color: #93c5fd;
+    }
+
+    :where(.dark) :is(
+        .text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900,
+        .hover\:text-red-600:hover, .hover\:text-red-700:hover, .hover\:text-red-800:hover
+    ) {
+        color: #fca5a5;
+    }
+
+    :where(.dark) :is(
+        .text-green-500, .text-green-600, .text-green-700, .text-green-800, .text-green-900,
+        .text-emerald-700, .text-emerald-800, .hover\:text-green-700:hover, .hover\:text-green-800:hover
+    ) {
+        color: #86efac;
+    }
+
+    :where(.dark) :is(
+        .text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900,
+        .text-yellow-600, .text-yellow-700, .text-yellow-800,
+        .hover\:text-amber-700:hover, .hover\:text-amber-800:hover, .hover\:text-yellow-800:hover
+    ) {
+        color: #fcd34d;
+    }
+
+    :where(.dark) :is(.text-orange-600, .text-orange-700, .text-orange-900) {
+        color: #fdba74;
+    }
+
+    :where(.dark) :is(.text-teal-600, .text-teal-700, .text-teal-900) {
+        color: #5eead4;
+    }
+
+    :where(.dark) :is(.text-indigo-600, .text-indigo-700, .text-violet-800, .text-purple-900) {
+        color: #c4b5fd;
+    }
+
+    :where(.dark) :is(.text-lime-600, .text-lime-900) {
+        color: #bef264;
+    }
+
+    :where(.dark) .bg-sky-600 {
+        background-color: #0369a1;
+    }
+
+    :where(.dark) .bg-amber-500 {
+        background-color: #92400e;
+    }
+
+    :where(.dark) .hover\:bg-amber-600:hover {
+        background-color: #78350f;
+    }
+
+    :where(.dark) .bg-green-500,
+    :where(.dark) .hover\:bg-green-600:hover {
+        background-color: #15803d;
+    }
+}
+
+.dark .fc-event.appointment-scheduled {
+    @apply border-sky-300 bg-sky-200;
+    color: #7dd3fc;
+}
+
+.dark .fc-event.appointment-confirmed {
+    @apply border-lime-600 bg-lime-300;
+    color: #bef264;
+}
+
+.dark .fc-event.appointment-waiting {
+    @apply border-orange-300 bg-orange-200;
+    color: #fdba74;
+}
+
+.dark .fc-event.appointment-completed {
+    @apply border-teal-500 bg-teal-300;
+    color: #99f6e4;
+}
+
+.dark .fc-event.appointment-canceled {
+    @apply border-slate-500 bg-slate-300 text-slate-900;
+}
+
+.dark .fc-event.appointment-no_show {
+    @apply border-red-500 bg-red-300;
+    color: #fecaca;
+}
+
+.dark .fc-event.appointment-rescheduled {
+    @apply border-amber-500 bg-amber-300;
+    color: #fde68a;
+}
+
+/* Chromium applies its own background to autofilled fields. */
+html.dark :is(input, textarea, select):-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+}
