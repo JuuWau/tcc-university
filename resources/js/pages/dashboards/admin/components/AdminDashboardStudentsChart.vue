@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChartTheme } from '@/composables/useChartTheme';
 import { computed, inject } from 'vue';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement,  LineElement, Title, Tooltip, Legend } from 'chart.js';
 import { Line } from 'vue-chartjs';
@@ -22,6 +23,8 @@ if (!dashboard) {
     );
 }
 
+const chartTheme = useChartTheme();
+
 const chartData = computed(() => {
     const evolution =
         dashboard.dashboard.value?.new_students_evolution ?? [];
@@ -35,7 +38,7 @@ const chartData = computed(() => {
                 borderColor: '#8b5cf6',
                 backgroundColor: 'rgba(139, 92, 246, 0.12)',
                 pointBackgroundColor: '#8b5cf6',
-                pointBorderColor: '#ffffff',
+                pointBorderColor: chartTheme.value.surface,
                 pointBorderWidth: 2,
                 pointRadius: 4,
                 pointHoverRadius: 6,
@@ -47,7 +50,8 @@ const chartData = computed(() => {
     };
 });
 
-const chartOptions = {
+const chartOptions = computed(() => ({
+    color: chartTheme.value.color,
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
@@ -59,15 +63,8 @@ const chartOptions = {
             intersect: false,
         },
     },
-    scales: {
-        y: {
-            beginAtZero: true,
-            ticks: {
-                precision: 0,
-            },
-        },
-    },
-};
+    scales: chartTheme.value.scales,
+}));
 </script>
 
 <template>

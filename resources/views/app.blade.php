@@ -5,10 +5,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
+    @include('partials.theme')
+
     <style>
         html {
-            background-color: oklch(1 0 0);
+            background-color: var(--background, white);
             color-scheme: light;
+        }
+
+        html.dark {
+            background-color: var(--background, #0f172a);
+            color-scheme: dark;
         }
     </style>
 

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0284c7">
     <title>@yield('title') · Acadent</title>
+    @include('partials.theme')
     <style>
         :root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; background: #f8fafc; }
         * { box-sizing: border-box; }
@@ -19,6 +20,13 @@
         a, button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; border: 1px solid #cbd5e1; border-radius: 9px; color: #334155; background: #fff; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
         a.primary { border-color: #0284c7; color: #fff; background: #0284c7; }
         a:hover, button:hover { filter: brightness(.97); }
+        :root.dark { color-scheme: dark; color: #f1f5f9; background: #0f172a; }
+        .dark body { background: radial-gradient(ellipse at top, #1c344b 0, #0f172a 55%); }
+        .dark main { background: #1b2537; border-color: #334155; }
+        .dark .brand, .dark .code { color: #7dd3fc; }
+        .dark p { color: #a5b4cb; }
+        .dark a, .dark button { color: #f1f5f9; background: #1b2537; border-color: #475569; }
+        .dark a.primary { background: #0369a1; border-color: #0369a1; }
         @media (max-width: 480px) { main { padding: 36px 24px; } .brand { margin-bottom: 32px; } .actions { flex-direction: column; } .actions > * { width: 100%; } }
     </style>
 </head>

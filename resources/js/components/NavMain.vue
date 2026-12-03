@@ -103,7 +103,7 @@ watch(
                             isItemActive(child),
                         )
                     "
-                    class="data-[active=true]:bg-sky-100! data-[active=true]:text-sky-700!"
+                    class="data-[active=true]:bg-sky-100! data-[active=true]:text-sky-700! dark:data-[active=true]:text-sidebar-accent-foreground!"
                     @click="toggleGroup(item.title)"
                 >
                     <component
@@ -136,7 +136,7 @@ watch(
                             size="sm"
                             :tooltip="child.title"
                             :is-active="isItemActive(child)"
-                            class="data-[active=true]:bg-sky-100! data-[active=true]:text-sky-700!"
+                            class="data-[active=true]:bg-sky-100! data-[active=true]:text-sky-700! dark:data-[active=true]:text-sidebar-accent-foreground!"
                         >
                             <Link :href="child.href">
                                 <component

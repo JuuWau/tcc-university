@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useChartTheme } from '@/composables/useChartTheme';
 import { appointmentStatusStyle } from '@/constants/appointmentStatus';
 import { computed, inject } from 'vue';
 import {Chart as ChartJS, ArcElement, Tooltip, Legend} from 'chart.js';
@@ -19,6 +20,8 @@ if (!dashboard) {
     );
 }
 
+const chartTheme = useChartTheme();
+
 const chartData = computed(() => {
     const statuses =
         dashboard.dashboard.value?.appointments_by_status ?? [];
@@ -33,7 +36,7 @@ const chartData = computed(() => {
                 backgroundColor: statuses.map(
                     (item) => appointmentStatusStyle(item.status).color,
                 ),
-                borderColor: '#ffffff',
+                borderColor: chartTheme.value.surface,
                 borderWidth: 3,
                 hoverOffset: 6,
             },
@@ -41,7 +44,8 @@ const chartData = computed(() => {
     };
 });
 
-const chartOptions = {
+const chartOptions = computed(() => ({
+    color: chartTheme.value.color,
     responsive: true,
     maintainAspectRatio: false,
     cutout: '65%',
@@ -54,7 +58,7 @@ const chartOptions = {
             },
         },
     },
-};
+}));
 </script>
 
 <template>
