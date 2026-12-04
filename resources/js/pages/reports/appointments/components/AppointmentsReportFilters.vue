@@ -7,6 +7,7 @@ import AppMultiselect from '@/components/AppMultiselect.vue';
 import Button from '@/components/ui/button/Button.vue';
 
 import { AppointmentsKey } from '@/keys/appointments-report/appointmentsKeys';
+import ReportPeriodFilters from '../../components/ReportPeriodFilters.vue';
 
 const appointments = inject(AppointmentsKey);
 
@@ -40,7 +41,7 @@ if (!appointments) {
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
                 <label class="mb-2 block text-sm font-medium text-gray-700">
                     Clínica
@@ -77,23 +78,11 @@ if (!appointments) {
                 />
             </div>
 
-            <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700">
-                    Período
-                </label>
-
-                <AppMultiselect
-                    v-model="appointments.filters.value.period_id"
-                    :options="appointments.periods.value"
-                    label="name"
-                    value-prop="id"
-                    placeholder="Todos os períodos"
-                    :searchable="true"
-                    :can-clear="true"
-                    :append-to-body="true"
-                    @update:modelValue="appointments.search"
-                />
-            </div>
+            <ReportPeriodFilters
+                v-model="appointments.filters.value.period_id"
+                v-model:year="appointments.calendarYear.value"
+                @update:model-value="appointments.search()"
+            />
 
         </div>
 

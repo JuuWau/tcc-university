@@ -46,11 +46,26 @@ class PeriodService
         /**
          * Return all periods from a university
          */
-        public function all(int $universityId)
+        public function all(int $universityId, ?int $calendarYear = null)
         {
                 return Period::orderBy('calendar_year')
                         ->where('university_id', $universityId)
+                        ->when($calendarYear !== null, fn ($query) => $query
+                                ->where('calendar_year', $calendarYear)
+                                ->orderByDesc('semester')
+                                ->orderByDesc('academic_year'))
                         ->get();
+        }
+
+        public function calendarYears(?int $universityId): array
+        {
+                return Period::query()
+                        ->where('university_id', $universityId)
+                        ->distinct()
+                        ->orderByDesc('calendar_year')
+                        ->pluck('calendar_year')
+                        ->map(fn ($year) => (int) $year)
+                        ->all();
         }
 
         public function update(Period $period, array $data): Period

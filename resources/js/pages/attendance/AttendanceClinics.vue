@@ -34,7 +34,7 @@ provide(AttendanceManagementKey, {
 
 <template>
     <AppLayout>
-        <div class="mx-auto my-10 w-full max-w-6xl px-4">
+        <div class="space-y-6 p-6">
             <div class="rounded-lg bg-white p-6 shadow-sm">
                 <div class="pb-4">
                     <h1

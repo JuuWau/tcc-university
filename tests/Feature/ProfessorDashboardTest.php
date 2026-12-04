@@ -110,13 +110,13 @@ class ProfessorDashboardTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.patient', 'Paciente A')
-            ->assertJsonPath('data.0.student', 'Aluno A');
+            ->assertJsonPath('data.0.patient', "({$patientA->code}) Paciente A")
+            ->assertJsonPath('data.0.student', "({$studentA->registration}) Aluno A");
 
         $this->getJson(route('dashboard.professor.session.appointments', ['slot' => $afternoon]))
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.patient', 'Paciente C');
+            ->assertJsonPath('data.0.patient', "({$patientC->code}) Paciente C");
 
         $this->getJson(route('dashboard.professor.session.appointments', ['slot' => $otherProfessorSlot]))
             ->assertNotFound();

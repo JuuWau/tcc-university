@@ -4,33 +4,17 @@ namespace App\Services;
 
 use App\Data\ClinicsReport\ClinicsReportTableFiltersData;
 use App\Models\Clinic;
-use App\Models\Period;
 use App\Models\ScheduleEnrollment;
 use Illuminate\Database\Eloquent\Builder;
 
 class ClinicsReportService
 {
+        public function __construct(private PeriodService $periodService) {}
+
         public function filters(?int $universityId): array
         {
                 return [
-                        'periods' => Period::query()
-                                ->where('university_id', $universityId)
-                                ->orderByDesc('calendar_year')
-                                ->orderByDesc('semester')
-                                ->orderByDesc('academic_year')
-                                ->get([
-                                        'id',
-                                        'academic_year',
-                                        'semester',
-                                        'calendar_year',
-                                ])
-                                ->map(function ($period) {
-                                        return [
-                                                'id' => $period->id,
-                                                'name' => $period->label,
-                                        ];
-                                })
-                                ->all(),
+                        'calendar_years' => $this->periodService->calendarYears($universityId),
                 ];
         }
 

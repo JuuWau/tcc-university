@@ -279,7 +279,6 @@ class StudentDashboardService
                     'appointments_count' => $dayAppointments->count(),
                     'clinics' => $clinics,
                     'appointments' => $dayAppointments
-                        ->where("status", Appointment::STATUS_COMPLETED)
                         ->map(fn (Appointment $appointment) => [
                             'id' => $appointment->id,
                             'patient' => $appointment->patient?->name,

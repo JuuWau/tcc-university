@@ -22,11 +22,6 @@ export interface StudentPerformanceReportFilters {
     period_id: number | null;
 }
 
-export interface StudentPerformanceReportPeriod {
-    id: number;
-    name: string;
-}
-
 export interface StudentPerformanceReportClinics {
     id: number;
     name: string;

@@ -90,6 +90,7 @@ const mainNavItems: NavItem[] = [
                 title: 'Pré-Pacientes',
                 href: '/pre-patients',
                 icon: UserPlus,
+                permission: 'pre-patients.view',
             },
             {
                 title: 'Usuários',

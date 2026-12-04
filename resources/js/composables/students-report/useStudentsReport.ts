@@ -1,14 +1,11 @@
 import { computed, ref } from 'vue';
 import axios from 'axios';
-import type { StudentReport, StudentReportFilters, StudentReportPeriod, StudentReportSummary, } from '@/types/students-report/studentsReport';
-import { usePage } from '@inertiajs/vue3';
+import type { StudentReport, StudentReportFilters, StudentReportSummary, } from '@/types/students-report/studentsReport';
 
 export function useStudentsReport() {
-    const pageProps = usePage();
     const students = ref<StudentReport[]>([]);
-    const periods = ref<StudentReportPeriod[]>(
-        (pageProps.props.filters?.periods ?? []) as StudentReportPeriod[],
-    );
+    const calendarYear = ref<number | null>(null);
+    let latestRequestId = 0;
 
     const summary = ref<StudentReportSummary>({
         total: 0,
@@ -54,6 +51,7 @@ export function useStudentsReport() {
     });
 
     async function loadStudents() {
+        const requestId = ++latestRequestId;
         loading.value = true;
 
         try {
@@ -64,6 +62,8 @@ export function useStudentsReport() {
                     per_page: perPage.value,
                 },
             });
+            if (requestId !== latestRequestId) return;
+
             students.value = response.data.students.data;
 
             page.value = response.data.students.current_page;
@@ -72,7 +72,7 @@ export function useStudentsReport() {
 
             summary.value = response.data.summary;
         } finally {
-            loading.value = false;
+            if (requestId === latestRequestId) loading.value = false;
         }
     }
 
@@ -83,6 +83,7 @@ export function useStudentsReport() {
     }
 
     function clearFilters() {
+        calendarYear.value = null;
         filters.value = {
             search: '',
             period_id: null,
@@ -144,7 +145,7 @@ export function useStudentsReport() {
 
     return {
         students,
-        periods,
+        calendarYear,
         summary,
         filters,
 

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { onMounted, ref } from 'vue';
+import type { AppPageProps } from '@/types';
 import type { AppointmentsFilters } from '@/types/appointments-report/appointmentsFilters';
 import type { Appointment } from '@/types/appointments-report/appointment';
 import type { AppointmentsSummary } from '@/types/appointments-report/appointmentsSummary';
@@ -13,11 +14,17 @@ export function useAppointments() {
     const total = ref(0);
     const totalPages = ref(0);
     const loading = ref(false);
-    const pageData = usePage();
+    const pageData = usePage<AppPageProps<{
+        filters: {
+            clinics: { id: number; name: string }[];
+            responsibles: { id: number; name: string | null }[];
+        };
+    }>>();
     const clinics = ref(pageData.props.filters.clinics);
     const responsibles = ref(pageData.props.filters.responsibles);
-    const periods = ref(pageData.props.filters.periods);
+    const calendarYear = ref<number | null>(null);
     const currentMonth = getCurrentMonthDates();
+    let latestRequestId = 0;
 
     const filters = ref<AppointmentsFilters>({
         clinic_id: null,
@@ -48,6 +55,7 @@ export function useAppointments() {
             return;
         }
 
+        const requestId = ++latestRequestId;
         loading.value = true;
 
         if (resetPage) {
@@ -66,12 +74,14 @@ export function useAppointments() {
                 },
             );
 
+            if (requestId !== latestRequestId) return;
+
             appointments.value = data.appointments.data;
             total.value = data.appointments.total;
             totalPages.value = data.appointments.last_page;
             summary.value = data.summary;
         } finally {
-            loading.value = false;
+            if (requestId === latestRequestId) loading.value = false;
         }
     }
 
@@ -235,6 +245,7 @@ export function useAppointments() {
     function clearFilters() {
         const currentMonth = getCurrentMonthDates();
 
+        calendarYear.value = null;
         filters.value = {
             clinic_id: null,
             responsible_id: null,
@@ -266,7 +277,7 @@ export function useAppointments() {
         summary,
         clinics,
         responsibles,
-        periods,
+        calendarYear,
         search,
         clearFilters,
         exportPdf,

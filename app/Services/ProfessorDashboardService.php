@@ -102,7 +102,7 @@ class ProfessorDashboardService
 
         return $this->appointmentsForSlotQuery($slot)
             ->with([
-                'patient:id,name',
+                'patient:id,name,code',
                 'student.person:id,name',
             ])
             ->orderBy('scheduled_start_at')

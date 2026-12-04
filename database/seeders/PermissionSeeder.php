@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
+use Closure;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -13,6 +15,23 @@ class PermissionSeeder extends Seeder
      * Run the database seeds.
      */
     public function run(): void
+    {
+        $this->seedPermissions(fn (string $slug, iterable $permissions) =>
+            Role::where('slug', $slug)->firstOrFail()->syncPermissions($permissions)
+        );
+    }
+
+    /** @param array<string, list<User>> $usersByRole */
+    public function seedForUsers(array $usersByRole): void
+    {
+        $this->seedPermissions(function (string $slug, iterable $permissions) use ($usersByRole): void {
+            foreach ($usersByRole[$slug] ?? [] as $user) {
+                $user->syncPermissions($permissions);
+            }
+        });
+    }
+
+    private function seedPermissions(Closure $assignPermissions): void
     {
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
@@ -124,19 +143,15 @@ class PermissionSeeder extends Seeder
             ]);
         }
 
-        $admin = Role::where('slug', 'admin')->firstOrFail();
-
         $permissions = Permission::where(
             'name',
             '!=',
             'open-schedule-management-student.view'
         )->get();
 
-        $admin->syncPermissions($permissions);
+        $assignPermissions('admin', $permissions);
 
-        $student = Role::where('slug', 'student')->firstOrFail();
-
-        $student->syncPermissions([
+        $assignPermissions('student', [
             'patients.view', // Permissão para acessar página de cadastros de pacientes
             'students.personal-page.view', // Permissão para acessar pagina do estudante
             'students.personal-page.updatePersonalData', // Permissão para atualizar dados pessoais do estudante
@@ -156,9 +171,7 @@ class PermissionSeeder extends Seeder
             'patients.personal-page.manageEvaluations', // Permissão para criar e alterar os próprios rascunhos
         ]);
 
-        $receptionist = Role::where('slug', 'recepcionist')->firstOrFail();
-
-        $receptionist->syncPermissions([
+        $assignPermissions('recepcionist', [
             'specialties.view', // Permissão para acessar página de cadastros de especialidades
             'specialties.create', // Permissão para criar especialidade
             'specialties.update', // Permissão para editar especialidade
@@ -217,9 +230,7 @@ class PermissionSeeder extends Seeder
             'clinics-management.enrollClinic', // Adicionar paciente a clínica
         ]);
 
-        $professor = Role::where('slug', 'professor')->firstOrFail();
-
-        $professor->syncPermissions([
+        $assignPermissions('professor', [
             'students.view', // Permissão para acessar página de cadastros de estudantes
             'students.personal-page.view', // Permissão para acessar pagina do estudante
 

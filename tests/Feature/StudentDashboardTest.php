@@ -106,6 +106,43 @@ class StudentDashboardTest extends TestCase
         );
     }
 
+    public function test_clinical_schedule_shows_todays_scheduled_appointment_after_its_time(): void
+    {
+        [$user, $student, $university] = $this->makeStudent();
+        $patient = $this->makePatient($university, $student);
+        $clinic = $this->makeClinic($university);
+
+        $earlierToday = $this->makeAppointment(
+            $university, $student, $patient, $clinic,
+            today()->setTime(8, 0), Appointment::STATUS_SCHEDULED,
+        );
+        $laterToday = $this->makeAppointment(
+            $university, $student, $patient, $clinic,
+            today()->setTime(11, 0), Appointment::STATUS_SCHEDULED,
+        );
+        $this->makeAppointment(
+            $university, $student, $patient, $clinic,
+            today()->subDay()->setTime(8, 0), Appointment::STATUS_SCHEDULED,
+        );
+
+        $this->actingAs($user)
+            ->getJson(route('dashboard.student.data'))
+            ->assertOk()
+            ->assertJsonPath('data.summary.upcoming_appointments', 1)
+            ->assertJsonCount(1, 'data.schedule')
+            ->assertJsonPath('data.schedule.0.appointments_count', 2)
+            ->assertJsonCount(2, 'data.schedule.0.appointments')
+            ->assertJsonPath('data.schedule.0.appointments.0.id', $earlierToday->id)
+            ->assertJsonPath('data.schedule.0.appointments.0.patient', $patient->name)
+            ->assertJsonPath('data.schedule.0.appointments.0.status', Appointment::STATUS_SCHEDULED)
+            ->assertJsonPath('data.schedule.0.appointments.1.id', $laterToday->id);
+
+        $this->getJson(route('dashboard.student.appointments'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $laterToday->id);
+    }
+
     public function test_student_dashboard_respects_the_30_day_window_and_chronological_order(): void
     {
         [$user, $student, $university] = $this->makeStudent();
