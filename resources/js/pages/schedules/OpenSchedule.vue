@@ -535,7 +535,7 @@ async function submit() {
 
 <template>
     <AppLayout>
-        <div class="mx-auto my-8 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="space-y-6 p-6">
             <div class="rounded-xl bg-white shadow-sm">
                 <div class="border-b border-gray-200 px-6 py-5">
                     <h1

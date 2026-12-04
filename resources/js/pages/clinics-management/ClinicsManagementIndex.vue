@@ -51,7 +51,7 @@ provide(ClinicManagementKey, {
 
 <template>
     <AppLayout>
-        <div class="mx-auto my-10 w-full max-w-6xl px-4">
+        <div class="space-y-6 p-6">
             <div class="rounded-lg bg-white p-6 shadow-sm">
                 <div
                     class="mb-5 border-b border-gray-200 pb-4"

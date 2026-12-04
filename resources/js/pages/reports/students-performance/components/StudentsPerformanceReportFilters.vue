@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-vue-next';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import Button from '@/components/ui/button/Button.vue';
 import { StudentsPerformanceReportKey } from '@/keys/students-performance-report/studentsPerformanceReportKeys';
+import ReportPeriodFilters from '../../components/ReportPeriodFilters.vue';
 
 const students = inject(StudentsPerformanceReportKey);
 
@@ -16,7 +17,7 @@ if (!students) {
 
 <template>
     <div class="space-y-5 p-6">
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
                 <label class="mb-2 block text-sm font-medium text-gray-700">
                     Clínicas
@@ -34,23 +35,11 @@ if (!students) {
                     @update:modelValue="students.search()"
                 />
             </div>
-            <div>
-                <label class="mb-2 block text-sm font-medium text-gray-700">
-                    Período
-                </label>
-
-                <AppMultiselect
-                    v-model="students.filters.value.period_id"
-                    :options="students.periods.value"
-                    label="name"
-                    value-prop="id"
-                    placeholder="Todos os períodos"
-                    :searchable="true"
-                    :can-clear="true"
-                    :append-to-body="true"
-                    @update:modelValue="students.search()"
-                />
-            </div>
+            <ReportPeriodFilters
+                v-model="students.filters.value.period_id"
+                v-model:year="students.calendarYear.value"
+                @update:model-value="students.search()"
+            />
         </div>
         <div>
             <label class="mb-2 block text-sm font-medium text-gray-700">

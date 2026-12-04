@@ -1,16 +1,11 @@
 import { computed, ref } from 'vue';
 import axios from 'axios';
-import { usePage } from '@inertiajs/vue3';
-import type { ClinicReport, ClinicReportFilters, ClinicReportPeriod, ClinicReportSummary, } from '@/types/clinics-report/clinicsReport';
+import type { ClinicReport, ClinicReportFilters, ClinicReportSummary, } from '@/types/clinics-report/clinicsReport';
 
 export function useClinicsReport() {
-    const pageProps = usePage();
-
     const clinics = ref<ClinicReport[]>([]);
-
-    const periods = ref<ClinicReportPeriod[]>(
-        (pageProps.props.filters?.periods ?? []) as ClinicReportPeriod[],
-    );
+    const calendarYear = ref<number | null>(null);
+    let latestRequestId = 0;
 
     const summary = ref<ClinicReportSummary>({
         total: 0,
@@ -53,6 +48,7 @@ export function useClinicsReport() {
     });
 
     async function loadClinics() {
+        const requestId = ++latestRequestId;
         loading.value = true;
 
         try {
@@ -67,6 +63,8 @@ export function useClinicsReport() {
                 },
             );
 
+            if (requestId !== latestRequestId) return;
+
             clinics.value = response.data.clinics.data;
 
             page.value =
@@ -80,7 +78,7 @@ export function useClinicsReport() {
 
             summary.value = response.data.summary;
         } finally {
-            loading.value = false;
+            if (requestId === latestRequestId) loading.value = false;
         }
     }
 
@@ -91,6 +89,7 @@ export function useClinicsReport() {
     }
 
     function clearFilters() {
+        calendarYear.value = null;
         filters.value = {
             search: '',
             period_id: null,
@@ -158,7 +157,7 @@ export function useClinicsReport() {
 
     return {
         clinics,
-        periods,
+        calendarYear,
         summary,
         filters,
         loading,

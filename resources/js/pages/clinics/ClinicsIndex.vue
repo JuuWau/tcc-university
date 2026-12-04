@@ -1,7 +1,7 @@
 <template>
     <AppLayout>
-        <div class="mt-10 mb-10 flex justify-center">
-            <div class="w-full max-w-6xl">
+        <div class="space-y-6 p-6">
+            <div class="w-full">
                 <div class="overflow-hidden rounded-lg bg-white shadow-lg">
                     <div class="p-6 text-gray-900">
                         <ClinicEditModal />

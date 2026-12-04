@@ -22,8 +22,3 @@ export interface StudentReportFilters {
     status: string | null;
     invitation_status: string | null;
 }
-
-export interface StudentReportPeriod {
-    id: number;
-    name: string;
-}

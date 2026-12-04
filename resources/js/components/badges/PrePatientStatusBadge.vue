@@ -16,7 +16,7 @@ const statusLabels: Record<string, string> = {
 const classes: Record<string, string> = {
 	waiting: 'bg-yellow-100 text-yellow-800',
 	converted: 'bg-green-100 text-green-800',
-	cancelled: 'bg-red-100 text-red-800',
+	canceled: 'bg-red-100 text-red-800',
 };
 
 const label = (statusLabels[normalizedValue] ?? rawValue) || 'Desconhecido';

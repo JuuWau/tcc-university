@@ -8,11 +8,6 @@ export interface ClinicReport {
     created_at: string | null;
 }
 
-export interface ClinicReportPeriod {
-    id: number;
-    name: string;
-}
-
 export interface ClinicReportSummary {
     total: number;
     active: number;

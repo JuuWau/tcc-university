@@ -1,17 +1,17 @@
 import { computed, ref } from 'vue';
 import axios from 'axios';
-import type { StudentPerformanceReport, StudentPerformanceReportClinics, StudentPerformanceReportFilters, StudentPerformanceReportPeriod, StudentPerformanceReportSummary, } from '@/types/students-performance-report/studentsPerformanceReport';
+import type { AppPageProps } from '@/types';
+import type { StudentPerformanceReport, StudentPerformanceReportClinics, StudentPerformanceReportFilters, StudentPerformanceReportSummary, } from '@/types/students-performance-report/studentsPerformanceReport';
 import { usePage } from '@inertiajs/vue3';
 
 export function useStudentsPerformanceReport() {
-    const pageProps = usePage();
+    const pageProps = usePage<AppPageProps<{
+        filters: { clinics: StudentPerformanceReportClinics[] };
+    }>>();
     const students = ref<StudentPerformanceReport[]>([]);
-    const periods = ref<StudentPerformanceReportPeriod[]>(
-        (pageProps.props.filters?.periods ?? []) as StudentPerformanceReportPeriod[],
-    );
-    const clinics = ref<StudentPerformanceReportClinics[]>(
-        (pageProps.props.filters?.clinics ?? []) as StudentPerformanceReportClinics[],
-    );
+    const calendarYear = ref<number | null>(null);
+    const clinics = ref(pageProps.props.filters.clinics);
+    let latestRequestId = 0;
 
     const summary = ref<StudentPerformanceReportSummary>({
         total: 0,
@@ -54,6 +54,7 @@ export function useStudentsPerformanceReport() {
     });
 
     async function loadStudents() {
+        const requestId = ++latestRequestId;
         loading.value = true;
 
         try {
@@ -64,6 +65,8 @@ export function useStudentsPerformanceReport() {
                     per_page: perPage.value,
                 },
             });
+            if (requestId !== latestRequestId) return;
+
             students.value = response.data.students.data;
 
             page.value = response.data.students.current_page;
@@ -72,7 +75,7 @@ export function useStudentsPerformanceReport() {
 
             summary.value = response.data.summary;
         } finally {
-            loading.value = false;
+            if (requestId === latestRequestId) loading.value = false;
         }
     }
 
@@ -83,6 +86,7 @@ export function useStudentsPerformanceReport() {
     }
 
     function clearFilters() {
+        calendarYear.value = null;
         filters.value = {
             search: '',
             period_id: null,
@@ -143,7 +147,7 @@ export function useStudentsPerformanceReport() {
 
     return {
         students,
-        periods,
+        calendarYear,
         clinics,
         summary,
         filters,

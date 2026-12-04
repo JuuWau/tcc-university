@@ -15,7 +15,7 @@ class PrePatient extends Model
 
     public const STATUS_CONVERTED  = 'converted';
 
-    public const STATUS_CANCELLED  = 'cancelled';
+    public const STATUS_CANCELED  = 'canceled';
 
     protected $fillable = [
         'university_id',
@@ -38,7 +38,7 @@ class PrePatient extends Model
         return [
             self::STATUS_WAITING,
             self::STATUS_CONVERTED,
-            self::STATUS_CANCELLED,
+            self::STATUS_CANCELED,
         ];
     }
 

@@ -5,12 +5,13 @@ namespace App\Services;
 use App\Data\AppointmentReport\AppointmentsReportTableFiltersData;
 use App\Models\Appointment;
 use App\Models\Clinic;
-use App\Models\Period;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class AppointmentReportsService
 {
+        public function __construct(private PeriodService $periodService) {}
+
         public function paginate(AppointmentsReportTableFiltersData $filters): array
         {
                 return [
@@ -161,17 +162,7 @@ class AppointmentReportsService
                                         ];
                                 }),
 
-                        'periods' => Period::query()
-                                ->where('university_id', $universityId)
-                                ->orderByDesc('academic_year')
-                                ->orderByDesc('semester')
-                                ->get()
-                                ->map(function ($period) {
-                                        return [
-                                                'id' => $period->id,
-                                                'name' => $period->label
-                                        ];
-                                }),
+                        'calendar_years' => $this->periodService->calendarYears($universityId),
                 ];
         }
 

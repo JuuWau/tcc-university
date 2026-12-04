@@ -100,8 +100,8 @@ provide(
 </script>
 <template>
     <AppLayout>
-        <div class="mt-10 mb-10 flex justify-center">
-            <div class="w-full max-w-6xl">
+        <div class="space-y-6 p-6">
+            <div class="w-full">
                 <div class="overflow-hidden rounded-lg bg-white shadow-lg">
                     <div class="px-6">
                         <div class="border-b border-gray-200 pb-6">

@@ -25,7 +25,7 @@ import PrePatientCard from './components/PrePatientCard.vue';
 
 const emit = defineEmits(['create', 'edit', 'delete', 'convert']);
 
-type StatusFilter = 'all' | 'waiting' | 'converted' | 'cancelled';
+type StatusFilter = 'all' | 'waiting' | 'converted' | 'canceled';
 
 const refreshTableRef = inject<{ value: (() => void) | null }>(RefreshTableKey);
 
@@ -58,7 +58,7 @@ const statusLabel: Record<StatusFilter, string> = {
     all: 'Todos',
     waiting: 'Aguardando',
     converted: 'Convertido',
-    cancelled: 'Cancelado',
+    canceled: 'Cancelado',
 };
 
 const fromTo = computed(() => {
@@ -257,7 +257,7 @@ const defaultColDef = {
                             'all',
                             'waiting',
                             'converted',
-                            'cancelled',
+                            'canceled',
                         ] as StatusFilter[]"
                         :key="status"
                         type="button"

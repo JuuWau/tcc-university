@@ -145,15 +145,12 @@ class UserInviteService
 
                         $user->fill([
                                 'password' => Hash::make($data['password']),
-                                'email_verified_at' => now(),
                         ]);
 
                         $changes = ActivityLogService::getChanges(
                                 $user,
                                 ActivityLogPrefixes::USER,
                         );
-
-                        unset($changes['user.email_verified_at']);
 
                         $changes['user.password'] = [
                                 'old' => null,
@@ -223,7 +220,6 @@ class UserInviteService
 
                 $user->update([
                         'password' => bcrypt($password),
-                        'email_verified_at' => now(),
                 ]);
 
                 $invite->update([

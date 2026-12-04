@@ -1,4 +1,5 @@
+import type { useAppointments } from '@/composables/appointments-report/useAppointments';
 import type { InjectionKey } from 'vue';
-import type { Appointment } from '@/types/appointments-report/appointment';
 
-export const AppointmentsKey = Symbol() as InjectionKey<Appointment>;
+export const AppointmentsKey: InjectionKey<ReturnType<typeof useAppointments>> =
+    Symbol('AppointmentsReport');

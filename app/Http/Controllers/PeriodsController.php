@@ -103,11 +103,16 @@ class PeriodsController extends Controller
         }
     }
 
-    public function options()
+    public function options(Request $request)
     {
-        $universityId = request()->user()?->university_id;
+        $filters = $request->validate([
+            'calendar_year' => ['sometimes', 'integer', 'digits:4'],
+        ]);
 
-        $periods = $this->periodService->all($universityId);
+        $periods = $this->periodService->all(
+            $request->user()->university_id,
+            isset($filters['calendar_year']) ? (int) $filters['calendar_year'] : null,
+        );
 
         return PeriodResource::collection($periods);
     }

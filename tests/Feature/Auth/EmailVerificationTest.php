@@ -28,6 +28,11 @@ class EmailVerificationTest extends TestCase
 
         Event::fake();
 
+        $this->actingAs($user)->get(route('initialPage'))
+            ->assertRedirect(route('verification.notice'));
+
+        $this->getJson(route('initialPage'))->assertForbidden();
+
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(60),
@@ -38,7 +43,20 @@ class EmailVerificationTest extends TestCase
 
         Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('initialPage', absolute: false).'?verified=1');
+        $response->assertRedirect(route('initialPage'));
+
+        $this->get(route('initialPage'))->assertOk();
+    }
+
+    public function test_changing_a_verified_email_requires_new_verification(): void
+    {
+        $user = User::factory()->create();
+
+        $user->update(['email' => 'novo-endereco@example.test']);
+
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+        $this->actingAs($user->fresh())->get(route('initialPage'))
+            ->assertRedirect(route('verification.notice'));
     }
 
     public function test_email_is_not_verified_with_invalid_hash()
