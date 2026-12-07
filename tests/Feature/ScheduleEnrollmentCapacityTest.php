@@ -244,6 +244,50 @@ class ScheduleEnrollmentCapacityTest extends TestCase
         $this->assertSame(0, $zero->fresh()->available_slots);
     }
 
+    public function test_clinic_schedule_conflicts_are_limited_to_the_same_period(): void
+    {
+        $firstDate = $this->makeSlot(4, 1)->date->toDateString();
+        $secondDate = $this->makeSlot(4, 2)->date->toDateString();
+        $otherPeriod = Period::create([
+            'university_id' => $this->university->id,
+            'academic_year' => 4,
+            'semester' => 2,
+            'calendar_year' => $this->period->calendar_year,
+        ]);
+        $this->staff->givePermissionTo(Permission::findOrCreate('open-schedule.open', 'web'));
+        $this->actingAs($this->staff);
+
+        $schedule = [
+            'period_id' => $otherPeriod->id,
+            'responsible_ids' => [],
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'available_slots' => 4,
+            'allow_student_enrollment' => false,
+            'allow_student_booking' => false,
+            'allow_procedure_booking' => false,
+        ];
+        $batchPayload = $schedule + ['clinic_id' => $this->clinic->id, 'days' => [$firstDate]];
+        $singleDay = route('schedules.openClinics.storeDay', $this->clinic);
+
+        $slotId = $this->postJson(route('schedules.open.store'), $batchPayload)
+            ->assertOk()->assertJsonPath('slots.0.period_id', $otherPeriod->id)->json('slots.0.id');
+        $this->postJson($singleDay, $schedule + ['date' => $secondDate])
+            ->assertOk()->assertJsonPath('slots.0.period_id', $otherPeriod->id);
+
+        $this->postJson(route('schedules.open.store'), [...$batchPayload, 'start_time' => '09:00'])
+            ->assertUnprocessable()->assertJsonPath('conflict.period_id', $otherPeriod->id);
+
+        $update = route('schedules.slots.update', $slotId);
+        $this->patchJson($update, ['date' => $firstDate, 'start_time' => '09:00', 'end_time' => '12:00'])
+            ->assertOk()->assertJsonPath('slots.period_id', $otherPeriod->id);
+        $this->patchJson($update, ['date' => $secondDate, 'start_time' => '09:00', 'end_time' => '12:00'])
+            ->assertUnprocessable()->assertJsonPath('conflict.period_id', $otherPeriod->id);
+
+        $this->assertDatabaseCount('schedule_slots', 4);
+        $this->assertSame($firstDate, ScheduleSlot::findOrFail($slotId)->date->toDateString());
+    }
+
     public function test_editing_a_schedule_keeps_its_original_period(): void
     {
         $slot = $this->makeSlot(4, -1);

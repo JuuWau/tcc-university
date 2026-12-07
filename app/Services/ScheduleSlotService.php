@@ -448,6 +448,7 @@ class ScheduleSlotService
                 $conflict = $this->findConflict(
                     $universityId,
                     $data['clinic_id'],
+                    $data['period_id'],
                     $day,
                     $data['start_time'],
                     $data['end_time'],
@@ -458,7 +459,7 @@ class ScheduleSlotService
 
                 if ($conflict) {
                     throw new \DomainException(json_encode([
-                        'message' => "Conflito no dia {$formattedDay}, já possui agenda aberta nesse dia",
+                        'message' => "Já existe uma agenda desse período com horário sobreposto em {$formattedDay}.",
                         'conflict' => [
                             'requested_date' => $day,
                             'clinic_id' => $conflict->clinic_id,
@@ -564,6 +565,7 @@ class ScheduleSlotService
         $conflict = $this->findConflict(
             $universityId,
             $slot->clinic_id,
+            $slot->period_id,
             $date,
             $startTime,
             $endTime,
@@ -572,7 +574,7 @@ class ScheduleSlotService
 
         if ($conflict) {
             throw new \DomainException(json_encode([
-                'message' => 'Conflito de agenda na clínica neste horário.',
+                'message' => 'Já existe uma agenda desse período com horário sobreposto na clínica.',
                 'conflict' => [
                     'clinic_id' => $conflict->clinic_id,
                     'clinic_name' => $conflict->clinic?->name,
@@ -809,6 +811,7 @@ class ScheduleSlotService
     private function findConflict(
         int $universityId,
         int $clinicId,
+        int $periodId,
         string $date,
         string $startTime,
         string $endTime,
@@ -818,6 +821,7 @@ class ScheduleSlotService
             ->with('clinic:id,name')
             ->where('university_id', $universityId)
             ->where('clinic_id', $clinicId)
+            ->where('period_id', $periodId)
             ->whereDate('date', $date)
             ->where('start_time', '<', $endTime)
             ->where('end_time', '>', $startTime)

@@ -253,6 +253,7 @@ const clinicLabel = computed(
 const conflictPreview = computed(() => {
     if (
         !form.clinic_id ||
+        !form.period_id ||
         !form.start_time ||
         !form.end_time ||
         form.end_time <= form.start_time
@@ -260,14 +261,13 @@ const conflictPreview = computed(() => {
         return null;
     }
 
-    return (
-        findConflicts({
-            clinic_id: form.clinic_id,
-            days: form.days,
-            start_time: form.start_time,
-            end_time: form.end_time,
-        })[0] ?? null
-    );
+    return findConflict({
+        clinic_id: form.clinic_id,
+        period_id: form.period_id,
+        days: form.days,
+        start_time: form.start_time,
+        end_time: form.end_time,
+    }) ?? null;
 });
 
 const isFormReady = computed(
@@ -403,14 +403,15 @@ function hasTimeOverlap(
     return startA < endB && endA > startB;
 }
 
-function findConflicts(input: {
+function findConflict(input: {
     clinic_id: number;
+    period_id: number;
     days: string[];
     start_time: string;
     end_time: string;
 }) {
-    return existingSlots.value.filter((slot) => {
-        if (slot.clinic_id !== input.clinic_id) {
+    return existingSlots.value.find((slot) => {
+        if (slot.clinic_id !== input.clinic_id || slot.period_id !== input.period_id) {
             return false;
         }
 
@@ -456,18 +457,17 @@ async function submit() {
         return;
     }
 
-    const conflicts = findConflicts({
+    const conflict = findConflict({
         clinic_id: result.data.clinic_id,
+        period_id: result.data.period_id,
         days: result.data.days,
         start_time: result.data.start_time,
         end_time: result.data.end_time,
     });
 
-    if (conflicts.length) {
-        const conflict = conflicts[0];
-
+    if (conflict) {
         toast.error(
-            `Conflito: ${conflict.clinic_name} já tem agenda em ${conflict.date} (${conflict.start_time} às ${conflict.end_time}).`,
+            `${conflict.clinic_name ?? clinicLabel.value} já tem uma agenda para este período em ${conflict.date} (${conflict.start_time} às ${conflict.end_time}).`,
         );
 
         return;
@@ -890,8 +890,8 @@ async function submit() {
                             class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"
                         >
                             Conflito detectado: a clínica
-                            <strong>{{ conflictPreview.clinic_name }}</strong>
-                            já possui agenda aberta no dia
+                            <strong>{{ conflictPreview.clinic_name ?? clinicLabel }}</strong>
+                            já possui uma agenda para este período no dia
                             <strong>
                                 {{ formatDateBr(conflictPreview.date) }}
                             </strong>
