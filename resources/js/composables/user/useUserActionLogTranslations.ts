@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import { formatDateBr, formatDateTimeBr,} from '@/src/utils/formatters';
+import { formatDateBr, formatDateTimeBr } from '@/src/utils/formatters';
 
 const actionColors: Record<string, string> = {
     create: 'bg-green-100 text-green-600',
@@ -9,6 +9,7 @@ const actionColors: Record<string, string> = {
 
 const dateFields = [
     'date',
+    'birth_date',
     'enrolled_at',
     'created_at',
     'updated_at',
@@ -20,7 +21,14 @@ const dateTimeFields = [
     'end_at',
     'scheduled_start_at',
     'scheduled_end_at',
+    'evaluated_at',
+    'completed_at',
+    'reviewed_at',
+    'expires_at',
 ];
+
+const translatedValueFields = ['status', 'biological_sex', 'patient_type'];
+
 const sensitiveFields = new Set([
     'addressable_type',
     'password',
@@ -86,13 +94,13 @@ export function useUserActionLogTranslations() {
 
         const name = fieldName(field);
 
-        if (name === 'status' && typeof value === 'string') {
-            const key = `userActionLogs.status.${value}`;
-
-            return te(key) ? t(key) : value;
-        }
-
         if (typeof value === 'string') {
+            if (translatedValueFields.includes(name)) {
+                const key = `userActionLogs.${name}.${value}`;
+
+                return te(key) ? t(key) : value;
+            }
+
             if (dateFields.includes(name)) {
                 return formatDateBr(value);
             }

@@ -14,7 +14,8 @@ class StudentTableFiltersData
                 public readonly string $status,
                 public readonly ?string $search,
                 public readonly ?int $periodId,
-                public readonly int $universityId
+                public readonly int $universityId,
+                public readonly ?int $calendarYear = null,
         ) {}
 
         public static function fromRequest(TableStudentRequest $request): self
@@ -28,6 +29,7 @@ class StudentTableFiltersData
                         $request->input('search'),
                         $request->filled('period_id') ? $request->integer('period_id') : null,
                         $request->user()?->university_id,
+                        $request->filled('calendar_year') ? $request->integer('calendar_year') : null,
                 );
         }
 }

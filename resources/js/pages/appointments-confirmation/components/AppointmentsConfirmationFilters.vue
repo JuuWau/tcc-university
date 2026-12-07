@@ -69,6 +69,7 @@ function searchFromFirstPage() {
             <AppMultiselect
                 v-model="filters.period_id"
                 :options="periodOptions"
+                period-search
                 label="label"
                 value-prop="value"
                 placeholder="Todos os períodos"

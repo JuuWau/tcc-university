@@ -5,7 +5,6 @@ import FormHeader from '@/components/form/FormHeader.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { StudentTabContextKey } from '@/keys/students/studentKeys';
 import { studentAcademicDataEditSchema } from '@/schemas/studentAcademicDataEdit.shema';
-import { formatPeriodLabel } from '@/src/utils/formatters';
 import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
 import type { AppPageProps } from '@/types';
 import type { Period } from '@/types/period';
@@ -17,6 +16,7 @@ import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, inject, reactive, ref, watch } from 'vue';
 import { toast } from 'vue3-toastify';
+import StudentPeriodFields from './StudentPeriodFields.vue';
 
 const context = inject(StudentTabContextKey);
 
@@ -34,13 +34,6 @@ const page = usePage<
 const student = computed(() => context.student.value);
 
 const academicDataEditModalOpen = context.academicDataEditModalOpen;
-
-const periodsOptions = computed(() =>
-    page.props.periods.map((p) => ({
-        label: formatPeriodLabel(p),
-        value: p.id,
-    })),
-);
 
 const emit = defineEmits<{
     updated: [];
@@ -207,18 +200,10 @@ async function submit() {
                         :error="errors.registration"
                     />
 
-                    <AppMultiselect
+                    <StudentPeriodFields
                         ref="periodInput"
                         v-model="form.period"
-                        :options="periodsOptions"
-                        field-label="Período"
-                        label="label"
-                        value-prop="value"
-                        :searchable="true"
-                        :close-on-select="true"
-                        :can-clear="true"
-                        :append-to-body="true"
-                        placeholder="Selecione o período"
+                        :periods="page.props.periods"
                         required
                         :error="errors.period"
                     />

@@ -92,7 +92,7 @@ class AdminDashboardTest extends TestCase
         }
     }
 
-    public function test_appointments_table_paginates_only_completed_appointments(): void
+    public function test_appointments_status_chart_counts_all_statuses_in_the_selected_period(): void
     {
         $university = University::factory()->create();
         [$completedId] = $this->recordActivity($university, '2026-05-01 08:00:00');
@@ -101,6 +101,9 @@ class AdminDashboardTest extends TestCase
             $timestamp = Carbon::parse('2026-05-11 08:00:00')->addDays($index)->toDateTimeString();
             $this->recordActivity($university, $timestamp, $status);
         }
+
+        $this->recordActivity($university, '2026-06-01 08:00:00', Appointment::STATUS_CANCELED);
+        $this->recordActivity(University::factory()->create(), '2026-05-11 08:00:00', Appointment::STATUS_CONFIRMED);
 
         $this->signInAsAdmin($university);
         $period = ['period' => 'custom', 'start_date' => '2026-05-01', 'end_date' => '2026-05-31'];
@@ -114,7 +117,11 @@ class AdminDashboardTest extends TestCase
 
         $this->getJson(route('admin.data', $period))
             ->assertOk()
-            ->assertJsonPath('data.summary.appointments', 1);
+            ->assertJsonPath('data.summary.appointments', 1)
+            ->assertJsonPath('data.appointments_by_status', array_map(
+                fn (string $status) => ['status' => $status, 'total' => 1],
+                Appointment::statuses(),
+            ));
     }
 
     public function test_empty_history_and_invalid_custom_periods(): void

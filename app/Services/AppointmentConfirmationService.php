@@ -102,23 +102,16 @@ class AppointmentConfirmationService
         public function getAvailablePeriods(User $user, ?int $universityId)
         {
                 if ($user->hasRole(Role::STUDENT)) {
-                        return $user->student
-                                ?->periods()
-                                ->when(
-                                        $universityId,
-                                        fn(Builder $query) => $query->where(
-                                                'university_id',
-                                                $universityId
-                                        )
-                                )
-                                ->orderByDesc('calendar_year')
-                                ->orderByDesc('semester')
-                                ->get()
-                                ->map(fn($period) => [
-                                        'id' => $period->id,
-                                        'label' => $period->label,
-                                ])
-                                ?? collect();
+                        $period = $user->student?->currentPeriod?->period;
+
+                        if (!$period || ($universityId && $period->university_id !== $universityId)) {
+                                return collect();
+                        }
+
+                        return collect([[
+                                'id' => $period->id,
+                                'label' => $period->label,
+                        ]]);
                 }
 
                 return $this->getAppointmentsQuery($user)
@@ -149,13 +142,11 @@ class AppointmentConfirmationService
                         ]);
 
                 if ($user->hasRole(Role::STUDENT)) {
-                        $query->whereHas(
-                                'student',
-                                fn(Builder $query) => $query->where(
-                                        'user_id',
-                                        $user->id
-                                )
-                        );
+                        $student = $user->student;
+                        $period = $student?->currentPeriod?->period;
+
+                        $query->where('student_id', $student?->id)
+                                ->whereRelation('slot', 'period_id', $period?->id);
                 }
 
                 return $query;

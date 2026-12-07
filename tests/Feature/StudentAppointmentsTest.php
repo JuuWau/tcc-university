@@ -18,6 +18,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class StudentAppointmentsTest extends TestCase
@@ -199,6 +200,72 @@ class StudentAppointmentsTest extends TestCase
             ->assertUnauthorized();
     }
 
+    public function test_appointment_confirmation_only_lists_the_students_current_period(): void
+    {
+        [$user, $student, $university] = $this->makeStudent();
+        $patient = $this->makePatient($university, 'Paciente Um', 'P001');
+        $clinic = $this->makeClinic($university, 'Clínica Atual');
+        $previousClinic = $this->makeClinic($university, 'Clínica Anterior');
+        $current = Period::query()->create([
+            'university_id' => $university->id,
+            'academic_year' => 4,
+            'semester' => 1,
+            'calendar_year' => 2026,
+        ]);
+        $previous = Period::query()->create([
+            'university_id' => $university->id,
+            'academic_year' => 3,
+            'semester' => 2,
+            'calendar_year' => 2025,
+        ]);
+        $student->periods()->attach($current->id, ['is_current' => true, 'started_at' => now()->subWeek()]);
+        $student->periods()->attach($previous->id, [
+            'is_current' => false,
+            'started_at' => now()->subYear(),
+            'ended_at' => now()->subWeek(),
+        ]);
+        $currentAppointment = $this->makeAppointment(
+            $university, $student, $patient, $clinic, now(), Appointment::STATUS_SCHEDULED, period: $current,
+        );
+        $previousAppointment = $this->makeAppointment(
+            $university, $student, $patient, $previousClinic, now(), Appointment::STATUS_SCHEDULED, period: $previous,
+        );
+
+        $this->actingAs($user)->withoutVite();
+
+        $this->get('/appointments-confirmation')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('periods', [['id' => $current->id, 'label' => $current->label]])
+                ->where('clinics', [['id' => $clinic->id, 'label' => $clinic->name]])
+                ->has('appointments.data', 1)
+                ->where('appointments.data.0.id', $currentAppointment->id));
+
+        $this->getJson('/appointments-confirmation/list')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $currentAppointment->id);
+        $this->getJson("/appointments-confirmation/list?period_id={$current->id}")
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $currentAppointment->id);
+        $this->getJson("/appointments-confirmation/list?period_id={$previous->id}")
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        $student->periods()->updateExistingPivot($current->id, ['ended_at' => now()]);
+        $this->actingAs($user->fresh())
+            ->get('/appointments-confirmation')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('periods', [])->has('appointments.data', 0));
+        $this->getJson('/appointments-confirmation/list')
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        $receptionist = User::factory()->create(['university_id' => $university->id]);
+        $receptionist->assignRole(Role::find(Role::RECEPTIONIST));
+        $this->actingAs($receptionist)
+            ->get('/appointments-confirmation')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('periods', 2));
+        $this->getJson("/appointments-confirmation/list?period_id={$previous->id}")
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $previousAppointment->id);
+    }
+
     public function test_booking_clinics_are_limited_to_active_enrollments_in_the_students_current_period(): void
     {
         [$user, $student, $university] = $this->makeStudent();
@@ -327,8 +394,9 @@ class StudentAppointmentsTest extends TestCase
         Carbon $start,
         string $status,
         ?Procedure $procedure = null,
+        ?Period $period = null,
     ): Appointment {
-        $period = Period::query()->firstOrCreate([
+        $period ??= Period::query()->firstOrCreate([
             'university_id' => $university->id,
             'academic_year' => 4,
             'semester' => 1,

@@ -95,6 +95,7 @@ watch(
             :id="`${id}-period`"
             v-model="periodId"
             :options="periods"
+            period-search
             :placeholder="
                 calendarYear === null
                     ? 'Selecione o ano calendário primeiro'

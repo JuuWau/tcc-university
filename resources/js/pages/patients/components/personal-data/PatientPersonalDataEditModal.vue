@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PatientTabContextKey } from '@/keys/patients/patientKeys';
+import type { PatientPersonalDataEditForm as PatientPersonalDataEditPayload } from '@/schemas/patientPersonalDataEdit.schema';
 import type { PatientForTab } from '@/types/patient/patient';
 import axios from 'axios';
 import { computed, inject, ref } from 'vue';
@@ -33,22 +34,7 @@ function close() {
 	editPersonalDataModalOpen.value = false;
 }
 
-async function submit(data: {
-	name: string;
-	email: string;
-	phone: string;
-	cpf: string;
-	birth_date: string;
-	biological_sex: 'male' | 'female' | null;
-	patient_type: 'adult' | 'pediatrics' | null;
-	cep: string;
-	street: string;
-	neighborhood: string;
-	number: string;
-	complement: string | null;
-	city: string;
-	state: string;
-}) {
+async function submit(data: PatientPersonalDataEditPayload) {
 	if (loading.value || !patient.value) return;
 
 	try {
@@ -89,7 +75,7 @@ async function submit(data: {
 		>
 			<FormHeader
 				title="Editar dados do paciente"
-				subtitle="Atualize os dados pessoais e o endereço do paciente."
+				subtitle="Atualize os dados pessoais do paciente. O endereço é opcional."
 			/>
 
 			<div class="min-h-0 flex-1 overflow-y-auto ">

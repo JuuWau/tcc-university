@@ -10,15 +10,31 @@ withDefaults(
         fieldLabel?: string;
         showLabel?: boolean;
         required?: boolean;
+        periodSearch?: boolean;
         error?: string;
     }>(),
     {
         fieldLabel: undefined,
         showLabel: true,
         required: false,
+        periodSearch: false,
         error: '',
     },
 );
+
+function normalizePeriodSearch(text: string) {
+    return text
+        .replace(/[ºª°]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+function matchesPeriod(option: { label?: string }, query: string) {
+    return normalizePeriodSearch(option.label ?? '').includes(
+        normalizePeriodSearch(query),
+    );
+}
 </script>
 
 <template>
@@ -38,6 +54,7 @@ withDefaults(
         </label>
 
         <Multiselect
+            :search-filter="periodSearch ? matchesPeriod : undefined"
             v-bind="$attrs"
             :required="required"
             :no-options-text="'Nenhuma opção disponível'"

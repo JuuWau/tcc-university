@@ -69,8 +69,7 @@ class UserService
 
         if ($filters->status === 'pending') {
             $query->whereNull('users.deleted_at')
-                ->whereNull('users.email_verified_at')
-                ->whereHas('invite', fn($q) => $q->whereNull('used_at'));
+                ->whereNull('users.email_verified_at');
         } elseif ($filters->status === 'active') {
             $query->whereNull('users.deleted_at')
                 ->whereNotNull('users.email_verified_at');

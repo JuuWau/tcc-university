@@ -6,6 +6,7 @@ use App\Http\Controllers\AppointmentConfirmationController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AppointmentReportsController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceReopeningController;
 use App\Http\Controllers\ClinicalEvaluationController;
 use App\Http\Controllers\ClinicController;
 use App\Http\Controllers\ClinicManagementController;
@@ -268,6 +269,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/clinics/{clinic}/dates', [AttendanceController::class, 'getDates'])->name('attendance.dates')->middleware('permission:attendance.view');
         Route::get('/schedule-slots/{slot}/students', [AttendanceController::class, 'getStudents'])->name('attendance.students')->middleware('permission:attendance.view');
         Route::put('/schedule-slots/{slot}', [AttendanceController::class, 'updateAttendance'])->name('attendance.updateAttendance')->middleware('permission:attendance.update');
+        Route::post('/schedule-slots/{slot}/reopenings', [AttendanceReopeningController::class, 'store'])->name('attendance.reopenings.store')->middleware('permission:attendance.update');
+
+        Route::middleware(['role:admin', 'permission:attendance.update'])->group(function () {
+            Route::get('/reopenings', [AttendanceReopeningController::class, 'index'])->name('attendance.reopenings.index');
+            Route::patch('/reopenings/{reopening}', [AttendanceReopeningController::class, 'update'])->name('attendance.reopenings.update');
+        });
     });
 
     Route::prefix('appointments-confirmation')->name('appointments-confirmation.')->group(function () {

@@ -301,6 +301,54 @@ class RouteAuthorizationTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_admin_can_update_patient_details_with_all_address_fields_blank(): void
+    {
+        $patient = $this->makePatient(null);
+
+        $this->actingAs($this->makeUser(Role::ADMIN))
+            ->patchJson(route('patients.update', $patient), [
+                'name' => 'Nome atualizado',
+                'biological_sex' => 'female',
+                'cep' => null,
+                'street' => null,
+                'number' => null,
+                'neighborhood' => null,
+                'city' => null,
+                'state' => null,
+                'complement' => null,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Nome atualizado')
+            ->assertJsonPath('data.address', null);
+
+        $this->assertFalse($patient->address()->exists());
+    }
+
+    public function test_admin_can_save_and_update_a_partial_patient_address(): void
+    {
+        $patient = $this->makePatient(null);
+        $this->actingAs($this->makeUser(Role::ADMIN));
+
+        $this->patchJson(route('patients.update', $patient), [
+            'biological_sex' => 'female',
+            'street' => 'Rua das Flores',
+            'number' => '0',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.address.cep', null)
+            ->assertJsonPath('data.address.street', 'Rua das Flores')
+            ->assertJsonPath('data.address.number', '0');
+
+        $this->patchJson(route('patients.update', $patient), [
+            'name' => 'Nome atualizado',
+            'biological_sex' => 'female',
+            'number' => null,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.address.street', 'Rua das Flores')
+            ->assertJsonPath('data.address.number', null);
+    }
+
     /**
      * @return array<string, mixed>
      */

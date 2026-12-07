@@ -183,11 +183,14 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
 
         width: 50,
         pinned: 'left' as const,
+        resizable: false,
+        suppressSizeToFit: true,
     },
     {
         headerName: 'Data',
         field: 'date',
-        flex: 1,
+        width: 112,
+        minWidth: 90,
         sortable: true,
         initialSort: 'asc',
         filter: false,
@@ -197,7 +200,8 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerName: 'Horário',
         field: 'start_time',
-        flex: 1,
+        width: 130,
+        minWidth: 105,
         sortable: true,
         filter: false,
         valueFormatter: ({ data }) =>
@@ -206,14 +210,16 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerName: 'Período',
         field: 'period_label',
-        flex: 2,
+        width: 230,
+        minWidth: 155,
         sortable: true,
         filter: false,
     },
     {
         headerName: 'Responsável',
         field: 'responsible_names',
-        flex: 1.5,
+        width: 180,
+        minWidth: 105,
         sortable: true,
         filter: false,
         valueFormatter: (params: { value?: string[] | null }) =>
@@ -222,16 +228,17 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
-        minWidth: 190,
+        width: 180,
+        minWidth: 176,
         valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
-        flex: 1,
         sortable: true,
         filter: false,
     },
     {
         headerName: 'Status',
         field: 'is_enrolled',
-        flex: 1,
+        width: 112,
+        minWidth: 84,
         sortable: true,
         cellRenderer: (params: any) => {
 
@@ -253,7 +260,9 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
     {
         headerName: 'Ações',
         colId: 'actions',
-        flex: 1,
+        width: 84,
+        resizable: false,
+        suppressSizeToFit: true,
         sortable: false,
         filter: false,
         cellClass: 'cell-center',
@@ -267,7 +276,6 @@ const columnDefs: ColDef<OpenClinicScheduleEnrollmentRow>[] = [
 ];
 
 const defaultColDef: ColDef<OpenClinicScheduleEnrollmentRow> = {
-    flex: 1,
     resizable: true,
     sortable: false,
     sortingOrder: ['asc', 'desc'],
@@ -330,10 +338,7 @@ const defaultColDef: ColDef<OpenClinicScheduleEnrollmentRow> = {
         </div>
 
         <div class="overflow-x-auto">
-            <div
-                class="ag-theme-alpine relative hidden md:block"
-                style="height: 500px; width: 100%"
-            >
+            <div class="relative hidden w-full md:block">
                 <div
                     v-if="selectedRows.length"
                     class="mb-4 flex justify-end gap-2"
@@ -347,10 +352,12 @@ const defaultColDef: ColDef<OpenClinicScheduleEnrollmentRow> = {
                     </Button>
                 </div>
                 <AgGridVue
-                    class="ag-theme-alpine h-full"
+                    class="ag-theme-alpine h-[500px] w-full"
                     :rowData="slots"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
+                    :auto-size-strategy="{ type: 'fitGridWidth' }"
+                    col-resize-default="shift"
                     :suppressMultiSort="true"
                     :getRowId="getRowId"
                     :components="{ OpenClinicSchedulesEnrollmentActionsButtons }"
@@ -361,6 +368,7 @@ const defaultColDef: ColDef<OpenClinicScheduleEnrollmentRow> = {
                     @selection-changed="onSelectionChanged"
                     @sort-changed="onSortChanged"
                     @grid-ready="restoreGridSelection"
+                    @grid-size-changed="({ api, clientWidth }) => clientWidth > 0 && api.sizeColumnsToFit()"
                     @row-data-updated="restoreGridSelection"
                 />
 

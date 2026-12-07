@@ -7,6 +7,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import { PatientScheduleBookingContextKey, } from '@/keys/patients/patientScheduleBookingKeys';
 import { formatDateBr, formatDateTime, isPastDate,} from '@/src/utils/formatters';
 import { computed, inject } from 'vue';
+import { toast } from 'vue3-toastify';
 import type { PatientScheduleBookingAppointment, PatientScheduleCreateData, } from '@/types/patient/patientScheduleBooking';
 
 const booking = inject(PatientScheduleBookingContextKey);
@@ -59,12 +60,12 @@ const blockedEvents = computed(() => {
     }
 
     const startTime =
-        availableTimes.value[0]?.start_time;
+        availableTimes.value[0]?.start;
 
     const endTime =
         availableTimes.value[
             availableTimes.value.length - 1
-        ]?.end_time;
+        ]?.end;
 
     if (!startTime || !endTime) {
         return [];
@@ -181,28 +182,8 @@ function getAllowedTime(start: Date, end: Date) {
 
     return availableTimes.value.find((time) => {
         return (
-            selectedStart >= time.start_time &&
-            selectedEnd <= time.end_time
-        );
-    });
-}
-
-function isInsideAllowedRange(start: Date, end: Date) 
-{
-    if (availableTimes.value.length === 0) {
-        return false;
-    }
-
-    const selectedStart =
-        formatDateTime(start).slice(11, 16);
-
-    const selectedEnd =
-        formatDateTime(end).slice(11, 16);
-
-    return availableTimes.value.some((time) => {
-        return (
-            selectedStart >= time.start_time &&
-            selectedEnd <= time.end_time
+            selectedStart >= time.start &&
+            selectedEnd <= time.end
         );
     });
 }
@@ -230,9 +211,9 @@ async function saveEventTime(info: any) {
         return;
     }
 
-    if (!isInsideAllowedRange(event.start, event.end)) 
-    {
+    if (!getAllowedTime(event.start, event.end)) {
         info.revert();
+        toast.error('O novo horário deve ficar dentro do horário de atendimento.');
         return;
     }
 
@@ -273,10 +254,7 @@ const calendarOptions = computed(() => ({
             return false;
         }
 
-        return isInsideAllowedRange(
-            info.start,
-            info.end,
-        );
+        return Boolean(getAllowedTime(info.start, info.end));
     },
 
     slotDuration: '00:05:00',

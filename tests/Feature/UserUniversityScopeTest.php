@@ -37,7 +37,7 @@ class UserUniversityScopeTest extends TestCase
             }
         });
 
-        foreach (['users.personal-page.view', 'users.personal-page.updatePersonalData', 'users.deactivate', 'users.delete'] as $permission) {
+        foreach (['users.view', 'users.personal-page.view', 'users.personal-page.updatePersonalData', 'users.deactivate', 'users.delete'] as $permission) {
             Permission::findOrCreate($permission, 'web');
         }
 
@@ -46,6 +46,32 @@ class UserUniversityScopeTest extends TestCase
 
         $this->mine = University::factory()->create();
         $this->other = University::factory()->create();
+    }
+
+    public function test_users_table_status_and_filters_follow_email_verification_and_deactivation(): void
+    {
+        $admin = $this->makeUser($this->mine, Role::ADMIN);
+        $active = $this->makeUser($this->mine, Role::PROFESSOR);
+        $pending = $this->makeUser($this->mine, Role::RECEPTIONIST);
+        $pending->markEmailAsUnverified();
+        $inactive = $this->makeUser($this->mine, Role::RECEPTIONIST);
+        $inactive->delete();
+
+        $this->actingAs($admin);
+        $this->getJson(route('users.table', ['status' => 'active', 'sort_field' => 'email']))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $active->id, 'status' => 'active', 'invite' => null]);
+        $this->getJson(route('users.table', ['status' => 'pending']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $pending->id)
+            ->assertJsonPath('data.0.status', 'pending');
+        $this->getJson(route('users.table', ['status' => 'inactive']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $inactive->id)
+            ->assertJsonPath('data.0.status', 'inactive');
     }
 
     public function test_admin_can_deactivate_user_of_own_university(): void

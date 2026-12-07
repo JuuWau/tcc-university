@@ -11,6 +11,7 @@ use App\Models\Clinic;
 use App\Models\ClinicalEvaluation;
 use App\Models\Patient;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\PrePatient;
 use App\Models\Procedure;
 use App\Models\Role;
@@ -21,6 +22,7 @@ use App\Models\Student;
 use App\Models\University;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -59,6 +61,8 @@ class DemoScenarioSeeder extends Seeder
             }
 
             $this->seedAdditionalProfiles($university, $permissions, $today, $password);
+            $this->fillDemoPeopleDetails($university, $today);
+            $this->fillDemoPatientDetails($university);
             $this->seedEvaluations($university, $today);
 
             return $created;
@@ -66,7 +70,7 @@ class DemoScenarioSeeder extends Seeder
 
         $this->command?->info($created
             ? 'Cenário criado na universidade Acadent — Universidade de Demonstração.'
-            : 'Cenário de demonstração preenchido. Os registros existentes foram preservados.');
+            : 'Cenário de demonstração atualizado. Os dados já preenchidos foram preservados.');
         $this->command?->line('Admin: admin@demo.acadent.test (criado com e-mail verificado no cenário inicial)');
         $this->command?->line('Recepção: recepcao@demo.acadent.test, recepcao02@demo.acadent.test e recepcao03@demo.acadent.test');
         $this->command?->line('Professores: professor@demo.acadent.test, professor02@demo.acadent.test e professor03@demo.acadent.test');
@@ -201,6 +205,109 @@ class DemoScenarioSeeder extends Seeder
         return $user;
     }
 
+    private function fillDemoPeopleDetails(University $university, CarbonImmutable $today): void
+    {
+        $logins = [
+            'admin', 'professor', 'professor02', 'professor03', 'recepcao', 'recepcao02', 'recepcao03',
+            ...array_map(fn (int $number) => sprintf('aluno%02d', $number), range(1, 16)),
+        ];
+        $emails = array_map(fn (string $login) => "{$login}@demo.acadent.test", $logins);
+        $people = $university->people()->withTrashed()
+            ->whereHas('user', fn ($query) => $query->withTrashed()
+                ->whereIn('email', $emails)
+                ->whereNotNull('email_verified_at'))
+            ->with('address')
+            ->orderBy('id')
+            ->get();
+        $existingCpfs = DB::table('people');
+
+        foreach ($people as $person) {
+            $this->fillDemoContacts($person, $existingCpfs, cpfPrefix: 1);
+
+            if (blank($person->birth_date)) {
+                $person->birth_date = $today->subYears(24 + $person->id % 15)->toDateString();
+            }
+
+            if ($person->isDirty()) {
+                $person->save();
+            }
+
+            $address = $person->address ?? $person->address()->make();
+            $defaults = [
+                'cep' => '01001-000',
+                'street' => 'Praça da Sé',
+                'number' => (string) (100 + $person->id % 900),
+                'neighborhood' => 'Sé',
+                'city' => 'São Paulo',
+                'state' => 'SP',
+            ];
+
+            foreach ($defaults as $field => $value) {
+                if (blank($address->getAttribute($field))) {
+                    $address->setAttribute($field, $value);
+                }
+            }
+
+            if ($address->isDirty()) {
+                $address->save();
+            }
+        }
+    }
+
+    private function fillDemoPatientDetails(University $university): void
+    {
+        $emails = array_map(fn (int $number) => sprintf('paciente%04d@demo.acadent.test', $number), range(1, 20));
+        $patients = $university->patients()
+            ->whereIn('email', $emails)
+            ->orderBy('id')
+            ->get();
+        $existingCpfs = DB::table('patients')->where('university_id', $university->id);
+
+        foreach ($patients as $patient) {
+            $this->fillDemoContacts($patient, $existingCpfs, cpfPrefix: 2);
+
+            if ($patient->patient_type === 'pediatric') {
+                $patient->patient_type = 'pediatrics';
+            }
+
+            if ($patient->isDirty()) {
+                $patient->save();
+            }
+        }
+    }
+
+    private function fillDemoContacts(Person|Patient $profile, Builder $existingCpfs, int $cpfPrefix): void
+    {
+        if (blank($profile->cpf)) {
+            $profile->cpf = $this->availableDemoCpf($existingCpfs, $cpfPrefix, $profile->id);
+        }
+
+        if (blank($profile->phone)) {
+            $profile->phone = sprintf('(11) 00000-%04d', $profile->id % 10_000);
+        }
+    }
+
+    private function availableDemoCpf(Builder $existingCpfs, int $prefix, int $sequence): string
+    {
+        do {
+            $digits = sprintf('%03d%06d', $prefix, $sequence++ % 1_000_000);
+
+            for ($length = 9; $length <= 10; $length++) {
+                $sum = 0;
+
+                for ($index = 0; $index < $length; $index++) {
+                    $sum += (int) $digits[$index] * ($length + 1 - $index);
+                }
+
+                $digits .= (10 * $sum % 11) % 10;
+            }
+
+            $cpf = sprintf('%s.%s.%s-%s', substr($digits, 0, 3), substr($digits, 3, 3), substr($digits, 6, 3), substr($digits, 9));
+        } while ((clone $existingCpfs)->whereIn('cpf', [$digits, $cpf])->exists());
+
+        return $cpf;
+    }
+
     /** @return list<Student> */
     private function seedStudents(University $university, CarbonImmutable $currentSemester, CarbonImmutable $today, string $password): array
     {
@@ -333,7 +440,7 @@ class DemoScenarioSeeder extends Seeder
                 'email' => "paciente{$number}@demo.acadent.test",
                 'birth_date' => $today->subYears($pediatric ? 9 : 35)->toDateString(),
                 'biological_sex' => $index % 2 === 0 ? 'female' : 'male',
-                'patient_type' => $pediatric ? 'pediatric' : 'adult',
+                'patient_type' => $pediatric ? 'pediatrics' : 'adult',
                 'status' => $otherStatuses[$index - 12] ?? ($index % 2 === 0 ? Patient::STATUS_TRATAMENTO : Patient::STATUS_ATIVO),
             ]);
             $patient->students()->attach($students[$index % 12]);

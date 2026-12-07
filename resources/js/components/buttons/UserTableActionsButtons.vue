@@ -14,19 +14,11 @@ const props = defineProps<{
 }>();
 
 const user = props.params.data;
-
-function status() {
-    const invite = user.invite;
-
-    if (user.deleted_at) return 'Inativo';
-    if (invite && !invite.used_at) return 'Pendente';
-    return 'Ativo';
-}
 </script>
 
 <template>
     <div class="flex h-full items-center justify-center gap-2">
-        <template v-if="status() === 'Pendente'">
+        <template v-if="user.status === 'pending' && user.invite && !user.invite.used_at">
             <Mail
                 class="cursor-pointer text-blue-500 hover:text-blue-700"
                 :size="18"
@@ -41,7 +33,7 @@ function status() {
             />
         </template>
 
-        <template v-else-if="status() === 'Ativo'">
+        <template v-else-if="user.status !== 'inactive'">
             <Eye
                 class="cursor-pointer text-blue-600 hover:text-blue-800"
                 :size="18"
@@ -56,7 +48,7 @@ function status() {
             />
         </template>
 
-        <template v-else-if="status() === 'Inativo'">
+        <template v-else>
             <Eye
                 class="cursor-pointer text-blue-600 hover:text-blue-800"
                 :size="18"
@@ -69,10 +61,6 @@ function status() {
                 title="Ativar colaborador"
                 @click="params.onActivate?.(user)"
             />
-        </template>
-
-        <template v-else>
-            <span class="text-sm text-gray-400">—</span>
         </template>
     </div>
 </template>

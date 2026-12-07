@@ -80,6 +80,7 @@ const initialGridState = computed<GridState>(() => {
     const { sort_field, sort_dir } = filters.value;
 
     return {
+        partialColumnState: true,
         sort: {
             sortModel: sortableColumns.some((field) => field === sort_field)
                 ? [{ colId: sort_field, sort: sort_dir }]
@@ -228,13 +229,16 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
         checkboxSelection: true,
         width: 50,
         pinned: 'left',
+        resizable: false,
+        suppressSizeToFit: true,
         headerCheckboxSelectionFilteredOnly: true,
     },
 
     {
         headerName: 'Data',
         field: 'date',
-        flex: 1,
+        width: 112,
+        minWidth: 90,
         sortable: true,
         filter: false,
         valueFormatter: (params: { value: string }) =>
@@ -244,7 +248,8 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Horário',
         field: 'start_time',
-        flex: 1,
+        width: 130,
+        minWidth: 105,
         sortable: true,
         filter: false,
         valueFormatter: (
@@ -258,14 +263,16 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Período',
         field: 'period_label',
-        flex: 2,
+        width: 230,
+        minWidth: 155,
         filter: false,
     },
 
     {
         headerName: 'Responsável',
         field: 'responsible_names',
-        flex: 1.5,
+        width: 180,
+        minWidth: 105,
         sortable: true,
         filter: false,
         valueFormatter: (params: { value?: string[] | null }) =>
@@ -275,9 +282,9 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
-        minWidth: 190,
+        width: 180,
+        minWidth: 176,
         valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
-        flex: 1,
         sortable: true,
         filter: false,
     },
@@ -285,7 +292,9 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Ações',
         colId: 'actions',
-        flex: 1,
+        width: 110,
+        resizable: false,
+        suppressSizeToFit: true,
         sortable: false,
         filter: false,
         cellClass: 'cell-center',
@@ -304,7 +313,6 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
 ];
 
 const defaultColDef: ColDef<OpenClinicScheduleRow> = {
-    flex: 1,
     resizable: true,
     sortable: false,
     sortingOrder: ['asc', 'desc'],
@@ -375,6 +383,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                     id="period_id"
                     v-model="form.period_id"
                     :options="periodOptions"
+                    period-search
                     field-label="Período"
                     label="label"
                     value-prop="value"
@@ -425,10 +434,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
             v-else-if="!isLoading"
             class="overflow-x-auto"
         >
-            <div
-                class="ag-theme-alpine relative hidden md:block"
-                style="height: 500px; width: 100%"
-            >
+            <div class="relative hidden w-full md:block">
                 <div
                     v-if="selectedRows.length"
                     class="mb-4 flex justify-end gap-2"
@@ -461,10 +467,12 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                 </div>
 
                 <AgGridVue
-                    class="ag-theme-alpine h-full"
+                    class="ag-theme-alpine h-[500px] w-full"
                     :rowData="slots"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
+                    :auto-size-strategy="{ type: 'fitGridWidth' }"
+                    col-resize-default="shift"
                     :initialState="initialGridState"
                     :suppressMultiSort="true"
                     :getRowId="getRowId"
@@ -478,6 +486,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                     @selection-changed="onSelectionChanged"
                     @sort-changed="onSortChanged"
                     @grid-ready="restoreGridSelection"
+                    @grid-size-changed="({ api, clientWidth }) => clientWidth > 0 && api.sizeColumnsToFit()"
                     @row-data-updated="restoreGridSelection"
                 />
             </div>

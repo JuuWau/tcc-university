@@ -831,6 +831,7 @@ async function submit() {
                                 ref="periodInput"
                                 v-model="form.period_id"
                                 :options="periodOptions"
+                                period-search
                                 field-label="Período"
                                 label="label"
                                 value-prop="value"

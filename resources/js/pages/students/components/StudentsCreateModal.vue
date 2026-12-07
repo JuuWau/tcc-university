@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import { StudentCreateKey, RefreshTableKey } from '@/keys/students/studentKeys';
 import { LoadingKey } from '@/keys/ui/loadingKey';
 import { studentSchema } from '@/schemas/student.schema';
-import { formatPeriodLabel } from '@/src/utils/formatters';
+import type { AppPageProps } from '@/types';
+import type { Period } from '@/types/period';
 import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { inject, onMounted, reactive, ref } from 'vue';
+import { inject, reactive, ref } from 'vue';
 import { toast } from 'vue3-toastify';
+import StudentPeriodFields from './StudentPeriodFields.vue';
 
 const createModal = inject<any>(StudentCreateKey);
 
@@ -18,23 +19,7 @@ const refreshTableRef = inject<{ value: (() => void) | null }>(RefreshTableKey);
 
 const loading = inject(LoadingKey);
 
-const periodsOptions = ref<{ label: string; value: number }[]>([]);
-
-const page = usePage();
-
-onMounted(() => {
-    const periods = page.props.periods as Array<{
-        id: number;
-        academic_year: string;
-        semester: string;
-        calendar_year: string;
-    }>;
-
-    periodsOptions.value = periods.map((s) => ({
-        label: formatPeriodLabel(s),
-        value: s.id,
-    }));
-});
+const page = usePage<AppPageProps<{ periods: Period[] }>>();
 
 if (!createModal) {
     throw new Error('StudentCreateModal precisa estar dentro do provider');
@@ -144,7 +129,7 @@ async function submit() {
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
         <div
-            class="flex w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow"
+            class="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-lg bg-white shadow"
         >
             <FormHeader
                 title="Novo aluno"
@@ -186,17 +171,10 @@ async function submit() {
                         :error="errors.email"
                     />
 
-                    <AppMultiselect
+                    <StudentPeriodFields
                         ref="periodInput"
                         v-model="form.period"
-                        :options="periodsOptions"
-                        field-label="Período"
-                        label="label"
-                        value-prop="value"
-                        :searchable="true"
-                        :close-on-select="true"
-                        :can-clear="true"
-                        :append-to-body="true"
+                        :periods="page.props.periods"
                         placeholder="Selecione o período do aluno"
                         required
                         :error="errors.period"
