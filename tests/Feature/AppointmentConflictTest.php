@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Appointments\MarkPastScheduledAppointmentsAsNoShowAction;
 use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\Patient;
@@ -131,6 +132,34 @@ class AppointmentConflictTest extends TestCase
         $this->assertNoConflict($enrollment, $appointment->id);
 
         $this->addToAssertionCount(1);
+    }
+
+    public function test_only_past_pending_appointments_are_marked_as_no_show(): void
+    {
+        $enrollment = $this->makeEnrollment('Clínica A');
+        $expired = [
+            $this->makeAppointment($enrollment, Appointment::STATUS_SCHEDULED),
+            $this->makeAppointment($enrollment, Appointment::STATUS_CONFIRMED),
+            $this->makeAppointment($enrollment, Appointment::STATUS_WAITING),
+        ];
+        $completed = $this->makeAppointment($enrollment, Appointment::STATUS_COMPLETED);
+        $canceled = $this->makeAppointment($enrollment, Appointment::STATUS_CANCELED);
+
+        $this->travelTo($completed->scheduled_end_at->copy()->addSecond());
+        $endingNow = $this->makeAppointment($enrollment, Appointment::STATUS_CONFIRMED);
+        $endingNow->update(['scheduled_end_at' => now()]);
+
+        $action = app(MarkPastScheduledAppointmentsAsNoShowAction::class);
+        $this->assertSame(3, $action->execute());
+
+        foreach ($expired as $appointment) {
+            $this->assertSame(Appointment::STATUS_NO_SHOW, $appointment->refresh()->status);
+        }
+
+        $this->assertSame(Appointment::STATUS_COMPLETED, $completed->refresh()->status);
+        $this->assertSame(Appointment::STATUS_CANCELED, $canceled->refresh()->status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $endingNow->refresh()->status);
+        $this->assertSame(0, $action->execute());
     }
 
     private function assertNoConflict(ScheduleEnrollment $enrollment, ?int $ignoreAppointmentId = null): void
