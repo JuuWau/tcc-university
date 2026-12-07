@@ -32,7 +32,10 @@ export interface OpenClinicSchedulePeriodOption {
     label: string;
 }
 
+export type ClinicScheduleStatus = 'open' | 'closed';
+
 export interface OpenClinicSchedulesFilters {
     period_id: number | null;
     date: string | null;
+    schedule_status: ClinicScheduleStatus;
 }

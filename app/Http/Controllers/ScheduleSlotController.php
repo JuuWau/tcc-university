@@ -13,6 +13,7 @@ use App\Http\Requests\UpdateScheduleSlotRequest;
 use App\Http\Resources\ClinicResource;
 use App\Models\Clinic;
 use App\Models\Period;
+use App\Models\Role;
 use App\Models\ScheduleSlot;
 use App\Models\User;
 use App\Services\ClinicService;
@@ -74,9 +75,14 @@ class ScheduleSlotController extends Controller
             abort(404);
         }
 
+        $canViewClosedSchedules = $request->user()->hasRole(Role::ADMIN);
+        $scheduleStatus = $request->validated('schedule_status', 'open');
+        abort_if($scheduleStatus === 'closed' && ! $canViewClosedSchedules, 403);
+
         $filters = OpenClinicSchedulesTableFiltersData::fromRequest(
             $request,
-            $clinic->id
+            $clinic->id,
+            scheduleStatus: $scheduleStatus,
         );
         
         $payload = $this->scheduleSlotService->paginate($filters);
@@ -89,10 +95,12 @@ class ScheduleSlotController extends Controller
             'periods' => $payload['periods'] ?? [],
             'slots' => $payload['slots'] ?? [],
             'responsible' => $this->userService->getResponsible($universityId),
+            'canViewClosedSchedules' => $canViewClosedSchedules,
             'filters' => [
                 'period_id' => $filters->periodId,
                 'student_id' => $filters->studentId,
                 'date' => $filters->date,
+                'schedule_status' => $filters->scheduleStatus,
                 'sort_field' => $filters->sortField,
                 'sort_dir' => $filters->sortDir,
             ],

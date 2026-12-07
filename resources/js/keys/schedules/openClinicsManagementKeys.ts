@@ -1,3 +1,4 @@
+import type { ClinicScheduleStatus } from '@/types/schedule/openClinicSchedules';
 import type { InjectionKey, Ref } from 'vue';
 
 export type OpenClinicRow = {
@@ -12,7 +13,7 @@ export type OpenClinicRow = {
 
 export interface OpenClinicsManagementContext {
     clinics: Ref<OpenClinicRow[]>;
-    goManageClinic: (clinicId: number) => void;
+    goManageClinic: (clinicId: number, status: ClinicScheduleStatus) => void;
 }
 
 export const OpenClinicsManagementKey: InjectionKey<OpenClinicsManagementContext> =

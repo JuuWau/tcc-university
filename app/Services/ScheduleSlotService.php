@@ -130,20 +130,14 @@ class ScheduleSlotService
         $baseQuery = ScheduleSlot::query()
             ->where('university_id', $filters->universityId)
             ->where('clinic_id', $filters->clinicId)
-            ->whereDate('date', '>=', now()->toDateString());
+            ->whereDate('date', $filters->scheduleStatus === 'closed' ? '<' : '>=', today());
 
-        $periodOptions = (clone $baseQuery)
-            ->with('period:id,calendar_year,semester,academic_year')
-            ->get()
-            ->map(fn(ScheduleSlot $slot) => $slot->period)
-            ->filter()
-            ->unique('id')
-            ->sortBy([
-                ['calendar_year', 'desc'],
-                ['academic_year', 'asc'],
-                ['semester', 'asc'],
-            ])
-            ->values()
+        $periodOptions = Period::query()
+            ->whereIn('id', (clone $baseQuery)->select('period_id'))
+            ->orderByDesc('calendar_year')
+            ->orderBy('academic_year')
+            ->orderBy('semester')
+            ->get(['id', 'calendar_year', 'semester', 'academic_year'])
             ->map(fn($period) => [
                 'id' => $period->id,
                 'label' => $period->label,
@@ -247,9 +241,8 @@ class ScheduleSlotService
         $query = Clinic::query()
             ->where('university_id', $filters->universityId)
             ->where('active', true)
-            ->whereHas('scheduleSlots', function ($query) use ($today) {
-                $query->whereDate('date', '>=', $today);
-            })
+            ->whereHas('scheduleSlots', fn ($query) => $query
+                ->when(! $filters->includeClosed, fn ($slots) => $slots->whereDate('date', '>=', $today)))
             ->when($filters->search, function ($query) use ($filters) {
                 $query->where(
                     'name',
