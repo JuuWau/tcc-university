@@ -51,11 +51,14 @@ class AttendanceService
 
         public function getAvailableDates(Clinic $clinic, int $periodId, User $user): Collection
         {
+                $isAdmin = $user->hasRole(Role::ADMIN);
+
                 return ScheduleSlot::query()
                         ->where('clinic_id', $clinic->id)
                         ->where('period_id', $periodId)
+                        ->when(! $isAdmin, fn ($query) => $query->where('date', '<=', today()))
                         ->when(
-                                $user->hasRole(Role::PROFESSOR),
+                                ! $isAdmin && $user->hasRole(Role::PROFESSOR),
                                 fn($query) => $query->whereHas(
                                         'responsibles',
                                         fn($query) => $query->where('users.id', $user->id)
@@ -63,7 +66,6 @@ class AttendanceService
                                         'attendanceReopenings as has_active_reopening' => fn ($query) => $query->activeFor($user),
                                 ])
                         )
-                        ->where('date', '<=', today())
                         ->orderBy('date')
                         ->orderBy('start_time')
                         ->get();

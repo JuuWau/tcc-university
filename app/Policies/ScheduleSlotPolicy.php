@@ -19,7 +19,7 @@ class ScheduleSlotPolicy
         }
 
         if ($user->hasRole(Role::PROFESSOR)) {
-            return $this->isResponsible($user, $slot);
+            return $slot->date->lte(today()) && $this->isResponsible($user, $slot);
         }
 
         return false;
