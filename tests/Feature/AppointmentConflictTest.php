@@ -149,8 +149,9 @@ class AppointmentConflictTest extends TestCase
         $endingNow = $this->makeAppointment($enrollment, Appointment::STATUS_CONFIRMED);
         $endingNow->update(['scheduled_end_at' => now()]);
 
-        $action = app(MarkPastScheduledAppointmentsAsNoShowAction::class);
-        $this->assertSame(3, $action->execute());
+        $this->artisan('appointments:mark-no-shows')
+            ->expectsOutput('A rotina registrou 3 falta(s).')
+            ->assertSuccessful();
 
         foreach ($expired as $appointment) {
             $this->assertSame(Appointment::STATUS_NO_SHOW, $appointment->refresh()->status);
@@ -159,7 +160,7 @@ class AppointmentConflictTest extends TestCase
         $this->assertSame(Appointment::STATUS_COMPLETED, $completed->refresh()->status);
         $this->assertSame(Appointment::STATUS_CANCELED, $canceled->refresh()->status);
         $this->assertSame(Appointment::STATUS_CONFIRMED, $endingNow->refresh()->status);
-        $this->assertSame(0, $action->execute());
+        $this->assertSame(0, app(MarkPastScheduledAppointmentsAsNoShowAction::class)->execute());
     }
 
     private function assertNoConflict(ScheduleEnrollment $enrollment, ?int $ignoreAppointmentId = null): void
