@@ -37,7 +37,7 @@ class AppointmentController extends Controller
         $result = $this->appointmentService->listByStudent(
             $student,
             $request->integer('clinic_id'),
-            $request->date('date'),
+            $request->validated('date'),
         );
 
         return response()->json([
