@@ -80,13 +80,13 @@ class StudentsPerformanceReportService
                                 '=',
                                 'students.person_id'
                         )
-                        ->leftJoin(
+                        ->join(
                                 'schedule_enrollments',
                                 'schedule_enrollments.student_id',
                                 '=',
                                 'students.id'
                         )
-                        ->leftJoin(
+                        ->join(
                                 'schedule_slots',
                                 'schedule_slots.id',
                                 '=',
@@ -128,6 +128,8 @@ class StudentsPerformanceReportService
                                 'person',
                                 'user.invite',
                         ])
+                        ->whereNull('schedule_enrollments.deleted_at')
+                        ->whereNull('schedule_slots.deleted_at')
                         ->where(
                                 'students.university_id',
                                 $filters->universityId
