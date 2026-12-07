@@ -13,6 +13,6 @@ class MarkPastScheduledAppointmentsAsNoShowAction
             ->where('scheduled_end_at', '<', now())
             ->update([
                 'status' => Appointment::STATUS_NO_SHOW,
-            ]);
+            ]); 
     }
 }

@@ -9,6 +9,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::call(function () {
-    app(MarkPastScheduledAppointmentsAsNoShowAction::class)->execute();
-})->dailyAt('00:00');
+Artisan::command('appointments:mark-no-shows', function (MarkPastScheduledAppointmentsAsNoShowAction $action) {
+    $total = $action->execute();
+
+    $this->info("A rotina registrou {$total} falta(s).");
+})->purpose('Registra faltas em agendamentos pendentes que já passaram');
+
+Schedule::command('appointments:mark-no-shows')->dailyAt('00:00');
