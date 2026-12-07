@@ -43,7 +43,7 @@ const activeFiltersCount = computed(() => {
             >
                 <PageHeader
                     title="Relatório de Desempenho dos Estudantes nas Clínicas"
-                    description="Consulte, filtre e exporte os estudantes cadastrados."
+                    description="Consulte, filtre e exporte os estudantes inscritos em agendas de clínicas."
                 >
                     <template #actions>
                         <ExportExcelButton
