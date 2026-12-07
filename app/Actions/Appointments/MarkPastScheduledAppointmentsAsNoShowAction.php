@@ -6,16 +6,13 @@ use App\Models\Appointment;
 
 class MarkPastScheduledAppointmentsAsNoShowAction
 {
-    /**
-     * Create a new class instance.
-     */
     public function execute(): int
     {
         return Appointment::query()
-            ->where('status', 'scheduled')
+            ->whereIn('status', Appointment::pendingStatuses())
             ->where('scheduled_end_at', '<', now())
             ->update([
-                'status' => 'no_show',
+                'status' => Appointment::STATUS_NO_SHOW,
             ]);
     }
 }
