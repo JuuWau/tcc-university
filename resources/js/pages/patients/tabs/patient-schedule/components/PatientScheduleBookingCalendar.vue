@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, provide, ref } from 'vue';
+import { inject, provide, ref } from 'vue';
 import { PatientScheduleBookingContextKey, PatientScheduleCreateModalKey, PatientScheduleViewModalKey } from '@/keys/patients/patientScheduleBookingKeys';
 import PatientScheduleBookingDayEvents from './PatientScheduleBookingDayEvents.vue';
-import { PatientScheduleBookingAppointment, PatientScheduleCreateData } from '@/types/patient/patientScheduleBooking.js';
+import type { PatientScheduleBookingAppointment, PatientScheduleCreateData } from '@/types/patient/patientScheduleBooking';
 import PatientScheduleBookingAppointmentViewModal from './PatientScheduleBookingAppointmentViewModal.vue';
 import PatientScheduleBookingAppointmentCreateModal from './PatientScheduleBookingAppointmentCreateModal.vue';
 
@@ -17,13 +17,6 @@ if (!booking) {
 const viewModal = {
     isOpen: ref(false),
     appointment: ref<PatientScheduleBookingAppointment | null>(null),
-    initialData: ref({
-        date: '',
-        start_time: '',
-        end_time: '',
-    }),
-    patientOptions: booking.patientOptions,
-    procedureOptions: booking.procedureOptions,
 };
 
 const createModal = {

@@ -60,12 +60,12 @@ const blockedEvents = computed(() => {
     }
 
     const startTime =
-        availableTimes.value[0]?.start;
+        availableTimes.value[0]?.start_time;
 
     const endTime =
         availableTimes.value[
             availableTimes.value.length - 1
-        ]?.end;
+        ]?.end_time;
 
     if (!startTime || !endTime) {
         return [];
@@ -182,8 +182,8 @@ function getAllowedTime(start: Date, end: Date) {
 
     return availableTimes.value.find((time) => {
         return (
-            selectedStart >= time.start &&
-            selectedEnd <= time.end
+            selectedStart >= time.start_time &&
+            selectedEnd <= time.end_time
         );
     });
 }
