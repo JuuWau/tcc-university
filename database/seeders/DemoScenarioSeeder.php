@@ -37,9 +37,9 @@ class DemoScenarioSeeder extends Seeder
 
     public function run(PermissionSeeder $permissions): void
     {
-        if (! app()->environment('local', 'testing')) {
-            throw new RuntimeException('O cenário de demonstração só pode ser criado em ambiente local ou de testes.');
-        }
+        // if (! app()->environment('local', 'testing')) {
+        //     throw new RuntimeException('O cenário de demonstração só pode ser criado em ambiente local ou de testes.');
+        // }
 
         $today = CarbonImmutable::today();
         $currentSemester = $this->semesterStart($today);
