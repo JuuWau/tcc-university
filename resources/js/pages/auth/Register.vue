@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
+import BaseInput from '@/components/inputs/BaseInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,7 +33,6 @@ import { Form, Head } from '@inertiajs/vue3';
                         type="text"
                         required
                         autofocus
-                        :tabindex="1"
                         autocomplete="name"
                         name="name"
                         placeholder="Full name"
@@ -46,7 +46,6 @@ import { Form, Head } from '@inertiajs/vue3';
                         id="email"
                         type="email"
                         required
-                        :tabindex="2"
                         autocomplete="email"
                         name="email"
                         placeholder="email@example.com"
@@ -56,28 +55,28 @@ import { Form, Head } from '@inertiajs/vue3';
 
                 <div class="grid gap-2">
                     <Label for="password">Password</Label>
-                    <Input
+                    <BaseInput
                         id="password"
                         type="password"
                         required
-                        :tabindex="3"
                         autocomplete="new-password"
                         name="password"
                         placeholder="Password"
+                        class="h-9"
                     />
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="grid gap-2">
                     <Label for="password_confirmation">Confirm password</Label>
-                    <Input
+                    <BaseInput
                         id="password_confirmation"
                         type="password"
                         required
-                        :tabindex="4"
                         autocomplete="new-password"
                         name="password_confirmation"
                         placeholder="Confirm password"
+                        class="h-9"
                     />
                     <InputError :message="errors.password_confirmation" />
                 </div>
@@ -85,7 +84,6 @@ import { Form, Head } from '@inertiajs/vue3';
                 <Button
                     type="submit"
                     class="mt-2 w-full"
-                    tabindex="5"
                     :disabled="processing"
                     data-test="register-user-button"
                 >
@@ -99,7 +97,6 @@ import { Form, Head } from '@inertiajs/vue3';
                 <TextLink
                     :href="login()"
                     class="underline underline-offset-4"
-                    :tabindex="6"
                     >Log in</TextLink
                 >
             </div>

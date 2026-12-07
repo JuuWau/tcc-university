@@ -4,6 +4,7 @@ import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
 import StatusBadge from '@/components/badges/StatusBadge.vue';
 import CreateButton from '@/components/buttons/CreateButton.vue';
 import StudentTableActionsButtons from '@/components/buttons/StudentTableActionsButtons.vue';
+import { usePaginatedRowSelection } from '@/composables/usePaginatedRowSelection';
 import { RefreshTableKey } from '@/keys/students/studentKeys';
 import { Student } from '@/types/student/student';
 import { AgGridVue } from 'ag-grid-vue3';
@@ -18,7 +19,7 @@ import BaseInput from '@/components/inputs/BaseInput.vue';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import Button from '@/components/ui/button/Button.vue';
 
-defineProps<{
+const props = defineProps<{
     periods: Array<{
         id: number;
         academic_year: string;
@@ -48,9 +49,21 @@ type SortField = 'person.name' | 'registration' | 'created_at';
 type SortDir = 'asc' | 'desc';
 
 const refreshTableRef = inject<{ value: (() => void) | null }>(RefreshTableKey);
-const gridApi = ref<any>(null);
 
 const rowData = ref<Student[]>([]);
+const {
+    selectedRows: selectedStudents,
+    isRowSelected: isStudentSelected,
+    isGridRowSelectable,
+    getRowId,
+    onSelectionChanged,
+    restoreGridSelection,
+    toggleCardSelection,
+    clearSelection,
+} = usePaginatedRowSelection(rowData, {
+    isEligible: (student) => !student.deleted_at,
+});
+
 const loading = ref(false);
 const page = ref(1);
 const perPage = ref(10);
@@ -59,9 +72,23 @@ const totalPages = ref(0);
 const sortField = ref<SortField>('created_at');
 const sortDir = ref<SortDir>('desc');
 const activeStatus = ref<StatusFilter>('all');
+const activeCalendarYear = ref<number | null>(null);
 const activePeriod = ref<number | null>(null);
-const selectedStudents = ref<Student[]>([]);
 const isChangePeriodModalOpen = ref(false);
+
+const calendarYearOptions = computed(() =>
+    [...new Set(props.periods.map((period) => Number(period.calendar_year)))]
+        .sort((a, b) => b - a)
+        .map((year) => ({ value: year, label: String(year) })),
+);
+const periodOptions = computed(() =>
+    props.periods
+        .filter((period) =>
+            activeCalendarYear.value === null ||
+            Number(period.calendar_year) === activeCalendarYear.value,
+        )
+        .map((period) => ({ value: period.id, label: formatPeriodLabel(period) })),
+);
 
 const statusContainer = ref<HTMLElement | null>(null);
 const hasHorizontalScroll = ref(false);
@@ -82,6 +109,7 @@ const statusLabel: Record<StatusFilter, string> = {
 };
 
 let searchTimeout: number;
+let studentsRequest: AbortController | null = null;
 
 const fromTo = computed(() => {
     const f = (page.value - 1) * perPage.value + 1;
@@ -95,8 +123,11 @@ watch(search, () => {
     clearTimeout(searchTimeout);
 
     searchTimeout = window.setTimeout(() => {
-        page.value = 1;
-        fetchStudents();
+        if (page.value === 1) {
+            fetchStudents();
+        } else {
+            page.value = 1;
+        }
     }, 400);
 });
 
@@ -115,22 +146,10 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+    clearTimeout(searchTimeout);
+    studentsRequest?.abort();
     window.removeEventListener('resize', checkHorizontalScroll);
 });
-
-function onGridReady(params: any) {
-    gridApi.value = params.api;
-}
-
-function onSelectionChanged(params: any) {
-    selectedStudents.value = params.api
-        .getSelectedRows()
-        .filter((student: Student) => !student.deleted_at);
-}
-
-function isRowSelectable(rowNode: any) {
-    return !rowNode.data?.deleted_at;
-}
 
 function closeChangePeriodModal() {
     isChangePeriodModalOpen.value = false;
@@ -138,13 +157,14 @@ function closeChangePeriodModal() {
 
 async function onStudentsPeriodUpdated() {
     closeChangePeriodModal();
-    gridApi.value?.deselectAll();
-    selectedStudents.value = [];
+    clearSelection();
     await fetchStudents();
 }
 
 async function fetchStudents() {
-    if (loading.value) return;
+    studentsRequest?.abort();
+    const request = new AbortController();
+    studentsRequest = request;
     loading.value = true;
     try {
         const { data } = await axios.get<{
@@ -164,15 +184,24 @@ async function fetchStudents() {
                 sort_field: sortField.value,
                 sort_dir: sortDir.value,
                 status: activeStatus.value,
+                calendar_year: activeCalendarYear.value,
                 period_id: activePeriod.value,
                 search: search.value,
             },
+            signal: request.signal,
         });
+        if (request.signal.aborted) return;
+
         rowData.value = data.data;
         total.value = data.meta.total;
         totalPages.value = data.meta.last_page;
+    } catch (error) {
+        if (!request.signal.aborted) throw error;
     } finally {
-        loading.value = false;
+        if (studentsRequest === request) {
+            studentsRequest = null;
+            loading.value = false;
+        }
     }
 }
 
@@ -180,20 +209,33 @@ function refetch() {
     return fetchStudents();
 }
 
-onMounted(() => {
-    fetchStudents();
-    if (refreshTableRef) {
-        refreshTableRef.value = refetch;
-    }
-});
-
 watch(
-    [page, perPage, sortField, sortDir, activeStatus, activePeriod],
+    [
+        page,
+        perPage,
+        sortField,
+        sortDir,
+        activeStatus,
+        activeCalendarYear,
+        activePeriod,
+    ],
     fetchStudents,
     {
         deep: false,
     }
 );
+
+function selectCalendarYear(year: number | null) {
+    activeCalendarYear.value = year;
+    page.value = 1;
+
+    if (
+        activePeriod.value !== null &&
+        !periodOptions.value.some((period) => period.value === activePeriod.value)
+    ) {
+        activePeriod.value = null;
+    }
+}
 
 function filterByStatus(status: StatusFilter) {
     if (activeStatus.value === status) return;
@@ -315,8 +357,10 @@ function onAction(payload: { action: string; student: Student }) {
             />
         </div>
         <div class="mb-4">
-            <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div class="min-w-0 flex-1">
+            <div
+                class="mb-3 grid items-center gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_18rem]"
+            >
+                <div class="min-w-0 sm:col-span-2 xl:col-span-1">
                     <div class="relative">
                         <BaseInput
                             v-model="search"
@@ -326,12 +370,23 @@ function onAction(payload: { action: string; student: Student }) {
                         />
                     </div>
                 </div>
-                <div class="w-full sm:w-72 sm:shrink-0">
+                <div class="min-w-0">
+                    <AppMultiselect
+                        :model-value="activeCalendarYear"
+                        :options="calendarYearOptions"
+                        :aria="{ 'aria-label': 'Ano calendário' }"
+                        placeholder="Todos os anos"
+                        :searchable="true"
+                        :can-clear="true"
+                        :append-to-body="true"
+                        @update:model-value="selectCalendarYear"
+                    />
+                </div>
+                <div class="min-w-0">
                     <AppMultiselect
                         v-model="activePeriod"
-                        :options="periods.map((period) => ({ ...period, name: formatPeriodLabel(period) }))"
-                        label="name"
-                        value-prop="id"
+                        :options="periodOptions"
+                        period-search
                         placeholder="Todos os períodos"
                         :searchable="true"
                         :can-clear="true"
@@ -415,11 +470,13 @@ function onAction(payload: { action: string; student: Student }) {
                     :defaultColDef="defaultColDef"
                     :context="{ emit: onAction }"
                     :components="{ StudentTableActionsButtons }"
-                    @grid-ready="onGridReady"
+                    :getRowId="getRowId"
+                    @grid-ready="restoreGridSelection"
+                    @row-data-updated="restoreGridSelection"
                     rowSelection="multiple"
                     :rowMultiSelectWithClick="false"
                     :suppressRowClickSelection="true"
-                    :isRowSelectable="isRowSelectable"
+                    :isRowSelectable="isGridRowSelectable"
                     @selection-changed="onSelectionChanged"
                     :localeText="AG_GRID_LOCALE_BR"
                 />
@@ -431,13 +488,8 @@ function onAction(payload: { action: string; student: Student }) {
                             type="checkbox"
                             class="mt-4 h-4 w-4 rounded border-gray-300 text-sky-600"
                             :disabled="!!student.deleted_at"
-                            :checked="selectedStudents.some((selected) => selected.id === student.id)"
-                            @change="(event) => {
-                                const checked = (event.target as HTMLInputElement).checked;
-                                selectedStudents = checked
-                                    ? [...selectedStudents, student]
-                                    : selectedStudents.filter((selected) => selected.id !== student.id);
-                            }"
+                            :checked="isStudentSelected(student)"
+                            @change="toggleCardSelection(student)"
                         />
                         <StudentCard
                             class="min-w-0 flex-1"

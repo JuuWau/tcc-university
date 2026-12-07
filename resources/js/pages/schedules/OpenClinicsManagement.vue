@@ -8,6 +8,7 @@ import {
 } from '@/keys/schedules/openClinicsManagementKeys';
 import AppLayout from '@/layouts/AppLayout.vue';
 import OpenClinicCard from '@/pages/schedules/components/OpenClinicCard.vue';
+import type { ClinicScheduleStatus } from '@/types/schedule/openClinicSchedules';
 import { router } from '@inertiajs/vue3';
 import { Search } from 'lucide-vue-next';
 import { onMounted, provide, ref, watch } from 'vue';
@@ -40,8 +41,8 @@ watch(
     { deep: true },
 );
 
-function goManageClinic(clinicId: number) {
-    router.visit(`/schedules/open-clinics/${clinicId}`, {
+function goManageClinic(clinicId: number, status: ClinicScheduleStatus) {
+    router.get(`/schedules/open-clinics/${clinicId}`, { schedule_status: status }, {
         preserveScroll: true,
     });
 }
@@ -70,11 +71,10 @@ provide(OpenClinicsManagementKey, {
                         <h1
                             class="text-xl font-semibold tracking-tight text-gray-900"
                         >
-                            Gerenciar clínicas com agenda aberta
+                            Gerenciar agendas das clínicas
                         </h1>
                         <p class="text-sm text-gray-500">
-                            Visualize as clínicas que possuem dias abertos e
-                            acompanhe a próxima disponibilidade.
+                            Consulte as agendas cadastradas por clínica.
                         </p>
                     </div>
                     <CreateButton
@@ -101,7 +101,7 @@ provide(OpenClinicsManagementKey, {
                     v-if="!visibleClinics.length"
                     class="rounded border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600"
                 >
-                    Nenhuma clínica com agenda aberta no momento.
+                    Nenhuma clínica com agenda disponível para gerenciamento.
                 </div>
 
                 <div

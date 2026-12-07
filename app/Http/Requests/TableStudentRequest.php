@@ -29,6 +29,7 @@ class TableStudentRequest extends FormRequest
             'status' => ['sometimes', 'string', 'in:all,pending,active,inactive'],
             'search' => ['nullable', 'string', 'max:255'],
             'period_id' => ['nullable', 'integer', 'min:1'],
+            'calendar_year' => ['nullable', 'integer', 'digits:4'],
         ];
     }
 }

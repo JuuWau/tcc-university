@@ -6,6 +6,7 @@ interface Props {
 	label?: string;
 	placeholder?: string;
 	rows?: number;
+	maxlength?: number;
 	disabled?: boolean;
 	required?: boolean;
 	error?: string;
@@ -60,6 +61,7 @@ const textareaValue = computed({
 			:name="name"
 			:placeholder="placeholder"
 			:rows="rows"
+			:maxlength="maxlength"
 			:disabled="disabled"
 			:required="required"
 			:autocomplete="autocomplete"

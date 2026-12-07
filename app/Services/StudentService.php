@@ -76,10 +76,18 @@ class StudentService
                 }
 
                 $query->when(
-                        $filters->periodId,
+                        $filters->periodId !== null || $filters->calendarYear !== null,
                         fn($q) => $q->whereHas(
                                 'currentPeriod',
-                                fn($period) => $period->where('period_id', $filters->periodId)
+                                fn($currentPeriod) => $currentPeriod
+                                        ->when(
+                                                $filters->periodId !== null,
+                                                fn($q) => $q->where('period_id', $filters->periodId)
+                                        )
+                                        ->when($filters->calendarYear !== null, fn($q) => $q->whereHas(
+                                                'period',
+                                                fn($period) => $period->where('calendar_year', $filters->calendarYear)
+                                        ))
                         )
                 );
 

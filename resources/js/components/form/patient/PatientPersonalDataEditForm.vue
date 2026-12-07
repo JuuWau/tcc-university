@@ -3,7 +3,10 @@ import { City, IbgeService, Uf } from '@/api/ibge';
 import { ViaCep } from '@/api/viacep';
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import BaseInput from '@/components/inputs/BaseInput.vue';
-import { patientPersonalDataEditSchema } from '@/schemas/patientPersonalDataEdit.schema';
+import {
+	patientPersonalDataEditSchema,
+	type PatientPersonalDataEditForm,
+} from '@/schemas/patientPersonalDataEdit.schema';
 import { toDateInputValue } from '@/src/utils/formatters';
 import type { PatientForTab } from '@/types/patient/patient';
 import { computed, reactive, ref, watch } from 'vue';
@@ -14,24 +17,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-	submit: [
-		data: {
-			name: string;
-			email: string;
-			phone: string;
-			cpf: string;
-			birth_date: string;
-			patient_type: 'adult' | 'pediatrics' | null;
-			biological_sex: 'male' | 'female' | null;
-			cep: string;
-			street: string;
-			neighborhood: string;
-			number: string;
-			complement: string | null;
-			city: string;
-			state: string;
-		},
-	];
+	submit: [data: PatientPersonalDataEditForm];
 }>();
 
 const states = ref<Uf[]>([]);
@@ -297,7 +283,6 @@ defineExpose({
 				maxlength="9"
 				v-mask="'#####-###'"
 				placeholder="00000-000"
-				required
 			/>
 
 			<div class="md:col-span-2">
@@ -307,7 +292,6 @@ defineExpose({
 					type="text"
 					maxlength="100"
 					placeholder="Logradouro"
-					required
 				/>
 			</div>
 		</div>
@@ -319,7 +303,6 @@ defineExpose({
 				type="text"
 				maxlength="50"
 				placeholder="Bairro"
-				required
 			/>
 
 			<BaseInput
@@ -328,7 +311,6 @@ defineExpose({
 				type="text"
 				maxlength="5"
 				placeholder="Número"
-				required
 			/>
 
 			<BaseInput
@@ -352,7 +334,6 @@ defineExpose({
 				:can-clear="true"
 				:append-to-body="true"
 				placeholder="Selecione o estado"
-				required
 			/>
 
 			<AppMultiselect
@@ -366,7 +347,6 @@ defineExpose({
 				:can-clear="true"
 				:append-to-body="true"
 				placeholder="Selecione a cidade"
-				required
 			/>
 		</div>
 	</form>

@@ -13,7 +13,7 @@ const props = defineProps<{
 const ctx = inject(OpenClinicsManagementKey);
 
 function onManage() {
-    ctx?.goManageClinic(props.clinic.clinic_id);
+    ctx?.goManageClinic(props.clinic.clinic_id, props.clinic.open_slots_count > 0 ? 'open' : 'closed');
 }
 </script>
 
@@ -26,7 +26,7 @@ function onManage() {
                 {{ clinic.clinic_name }}
             </h2>
             <p class="mt-1 text-xs text-gray-500">
-                Agenda aberta para atendimento
+                {{ clinic.open_slots_count > 0 ? 'Agenda aberta para atendimento' : 'Agendas encerradas' }}
             </p>
         </header>
 

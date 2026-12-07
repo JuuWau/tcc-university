@@ -8,7 +8,7 @@ import LoadingSpinner from '@/components/ui/spinner/Spinner.vue';
 import { Button } from '@/components/ui/button';
 import { usePaginatedScheduleSelection } from '@/composables/schedules/usePaginatedScheduleSelection';
 import type { AppPageProps } from '@/types/index';
-import type { OpenClinicScheduleClinic, OpenClinicSchedulePeriodOption, OpenClinicScheduleResponsibleOption, OpenClinicScheduleRow, OpenClinicSchedulesFilters, } from '@/types/schedule/openClinicSchedules';
+import type { ClinicScheduleStatus, OpenClinicScheduleClinic, OpenClinicSchedulePeriodOption, OpenClinicScheduleResponsibleOption, OpenClinicScheduleRow, OpenClinicSchedulesFilters } from '@/types/schedule/openClinicSchedules';
 import { formatChairLimit, formatDateBr, formatTimeRange } from '@/src/utils/formatters';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import type { ColDef, GridState, SortChangedEvent } from 'ag-grid-community';
@@ -46,6 +46,7 @@ type OpenClinicSchedulesPage = AppPageProps<{
     slots: PaginatedSlots;
     responsible: OpenClinicScheduleResponsibleOption[];
     filters: OpenClinicSchedulesFilters & { sort_field: SortField; sort_dir: SortDir };
+    canViewClosedSchedules: boolean;
 }>;
 
 const page = usePage<OpenClinicSchedulesPage>();
@@ -80,6 +81,7 @@ const initialGridState = computed<GridState>(() => {
     const { sort_field, sort_dir } = filters.value;
 
     return {
+        partialColumnState: true,
         sort: {
             sortModel: sortableColumns.some((field) => field === sort_field)
                 ? [{ colId: sort_field, sort: sort_dir }]
@@ -91,9 +93,15 @@ const initialGridState = computed<GridState>(() => {
 const form = reactive({
     period_id: null as number | null,
     date: '' as string,
+    schedule_status: 'open' as ClinicScheduleStatus,
 });
 
 const hasPeriodSelected = computed(() => !!form.period_id);
+const isClosed = computed(() => form.schedule_status === 'closed');
+const scheduleStatuses = [
+    { value: 'open', label: 'Abertas' },
+    { value: 'closed', label: 'Encerradas' },
+] as const;
 
 watch(
     () => [page.props.slots, filters.value.sort_field, filters.value.sort_dir] as const,
@@ -126,6 +134,7 @@ watch(
 
         form.period_id = next?.period_id ?? null;
         form.date = next?.date ?? '';
+        form.schedule_status = next?.schedule_status ?? 'open';
 
         setTimeout(() => {
             isUpdatingFromServer.value = false;
@@ -144,7 +153,7 @@ const periodOptions = computed(() =>
     })),
 );
 
-watch([() => clinic.value.id, () => form.period_id, () => form.date], clearSelection);
+watch([() => clinic.value.id, () => form.period_id, () => form.date, () => form.schedule_status], clearSelection);
 
 function applyFilters(sortField = filters.value.sort_field, sortDir = filters.value.sort_dir): void {
     isLoading.value = true;
@@ -160,6 +169,7 @@ function applyFilters(sortField = filters.value.sort_field, sortDir = filters.va
                 ? Number(form.period_id)
                 : undefined,
             date: form.date || undefined,
+            schedule_status: form.schedule_status,
         },
         {
             preserveState: true,
@@ -185,21 +195,32 @@ function onSortChanged({ api, source }: SortChangedEvent<OpenClinicScheduleRow>)
 }
 
 watch(
-    () => [form.period_id, form.date],
-    () => {
+    () => [form.period_id, form.date, form.schedule_status] as const,
+    ([, , status], [, , previousStatus]) => {
         if (isUpdatingFromServer.value) {
             return;
         }
 
         pageNumber.value = 1;
 
-        applyFilters();
+        if (status !== previousStatus) {
+            applyFilters('date', status === 'closed' ? 'desc' : 'asc');
+        } else {
+            applyFilters();
+        }
     },
 );
 
 function clearFilters(): void {
     form.period_id = null;
     form.date = '';
+}
+
+function selectScheduleStatus(status: ClinicScheduleStatus): void {
+    if (form.schedule_status === status) return;
+
+    form.schedule_status = status;
+    clearFilters();
 }
 
 function goToPage(page: number): void {
@@ -228,13 +249,16 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
         checkboxSelection: true,
         width: 50,
         pinned: 'left',
+        resizable: false,
+        suppressSizeToFit: true,
         headerCheckboxSelectionFilteredOnly: true,
     },
 
     {
         headerName: 'Data',
         field: 'date',
-        flex: 1,
+        width: 112,
+        minWidth: 90,
         sortable: true,
         filter: false,
         valueFormatter: (params: { value: string }) =>
@@ -244,7 +268,8 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Horário',
         field: 'start_time',
-        flex: 1,
+        width: 130,
+        minWidth: 105,
         sortable: true,
         filter: false,
         valueFormatter: (
@@ -258,14 +283,16 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Período',
         field: 'period_label',
-        flex: 2,
+        width: 230,
+        minWidth: 155,
         filter: false,
     },
 
     {
         headerName: 'Responsável',
         field: 'responsible_names',
-        flex: 1.5,
+        width: 180,
+        minWidth: 105,
         sortable: true,
         filter: false,
         valueFormatter: (params: { value?: string[] | null }) =>
@@ -275,9 +302,9 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Vagas',
         field: 'available_slots',
-        minWidth: 190,
+        width: 180,
+        minWidth: 176,
         valueFormatter: ({ value }: { value: number | null }) => formatChairLimit(value),
-        flex: 1,
         sortable: true,
         filter: false,
     },
@@ -285,7 +312,9 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
     {
         headerName: 'Ações',
         colId: 'actions',
-        flex: 1,
+        width: 110,
+        resizable: false,
+        suppressSizeToFit: true,
         sortable: false,
         filter: false,
         cellClass: 'cell-center',
@@ -304,7 +333,6 @@ const columnDefs: ColDef<OpenClinicScheduleRow>[] = [
 ];
 
 const defaultColDef: ColDef<OpenClinicScheduleRow> = {
-    flex: 1,
     resizable: true,
     sortable: false,
     sortingOrder: ['asc', 'desc'],
@@ -321,7 +349,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                 <h1
                     class="text-xl font-semibold tracking-tight text-gray-900"
                 >
-                    Agendas abertas da clínica
+                    {{ isClosed ? 'Agendas encerradas da clínica' : 'Agendas abertas da clínica' }}
                 </h1>
 
                 <p class="text-sm text-gray-500">
@@ -333,7 +361,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                 class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-end"
             >
                 <CreateButton
-                    v-if="hasPeriodSelected"
+                    v-if="hasPeriodSelected && !isClosed"
                     label="Cadastrar Agenda"
                     icon="Plus"
                     :disabled="!form.period_id"
@@ -360,11 +388,30 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                         />
 
                         <span>
-                            Voltar para clínicas abertas
+                            Voltar para clínicas
                         </span>
                     </Button>
                 </Link>
             </div>
+        </div>
+
+        <div
+            v-if="page.props.canViewClosedSchedules"
+            class="mb-4 inline-flex gap-1 rounded-full bg-gray-100 p-1"
+            role="group"
+            aria-label="Situação das agendas"
+        >
+            <button
+                v-for="status in scheduleStatuses"
+                :key="status.value"
+                type="button"
+                class="cursor-pointer rounded-full px-4 py-2 text-sm font-medium"
+                :class="form.schedule_status === status.value ? 'bg-white text-gray-900 shadow' : 'text-gray-500 hover:text-gray-900'"
+                :aria-pressed="form.schedule_status === status.value"
+                @click="selectScheduleStatus(status.value)"
+            >
+                {{ status.label }}
+            </button>
         </div>
 
         <div
@@ -375,6 +422,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                     id="period_id"
                     v-model="form.period_id"
                     :options="periodOptions"
+                    period-search
                     field-label="Período"
                     label="label"
                     value-prop="value"
@@ -408,7 +456,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
         </div>
 
         <div
-            v-if="!hasPeriodSelected"
+            v-if="!hasPeriodSelected && !isClosed"
             class="rounded border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600"
         >
             Selecione um período e filtre para visualizar as datas de agendas abertas.
@@ -418,17 +466,14 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
             v-else-if="!slots.length"
             class="rounded border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600"
         >
-            Nenhuma agenda encontrada para o período selecionado.
+            {{ isClosed ? 'Nenhuma agenda encerrada encontrada.' : 'Nenhuma agenda encontrada para o período selecionado.' }}
         </div>
 
         <div
             v-else-if="!isLoading"
             class="overflow-x-auto"
         >
-            <div
-                class="ag-theme-alpine relative hidden md:block"
-                style="height: 500px; width: 100%"
-            >
+            <div class="relative hidden w-full md:block">
                 <div
                     v-if="selectedRows.length"
                     class="mb-4 flex justify-end gap-2"
@@ -461,10 +506,12 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                 </div>
 
                 <AgGridVue
-                    class="ag-theme-alpine h-full"
+                    class="ag-theme-alpine h-[500px] w-full"
                     :rowData="slots"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
+                    :auto-size-strategy="{ type: 'fitGridWidth' }"
+                    col-resize-default="shift"
                     :initialState="initialGridState"
                     :suppressMultiSort="true"
                     :getRowId="getRowId"
@@ -478,6 +525,7 @@ const defaultColDef: ColDef<OpenClinicScheduleRow> = {
                     @selection-changed="onSelectionChanged"
                     @sort-changed="onSortChanged"
                     @grid-ready="restoreGridSelection"
+                    @grid-size-changed="({ api, clientWidth }) => clientWidth > 0 && api.sizeColumnsToFit()"
                     @row-data-updated="restoreGridSelection"
                 />
             </div>

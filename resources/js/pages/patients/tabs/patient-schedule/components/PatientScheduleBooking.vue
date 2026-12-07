@@ -60,6 +60,7 @@ const canShowCalendar = booking.canShowCalendar;
                 <AppMultiselect
                     v-model="periodId"
                     :options="periods"
+                    period-search
                     label="label"
                     value-prop="value"
                     placeholder="Selecione um período"

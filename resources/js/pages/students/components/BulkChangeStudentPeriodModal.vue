@@ -2,7 +2,6 @@
 import AppMultiselect from '@/components/AppMultiselect.vue';
 import FormFooter from '@/components/form/FormFooter.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
-import { formatPeriodLabel } from '@/src/utils/formatters';
 import { findCurrentStudentPeriod } from '@/src/utils/studentPeriods';
 import type { AppPageProps } from '@/types';
 import type {
@@ -13,6 +12,7 @@ import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref, watch } from 'vue';
 import { toast } from 'vue3-toastify';
+import StudentPeriodFields from './StudentPeriodFields.vue';
 
 const props = defineProps<{
     isOpen: boolean;
@@ -107,21 +107,11 @@ async function submit() {
             />
             <div class="min-h-0 flex-1 overflow-y-auto px-6">
                 <div class="space-y-4 py-5">
-                    <AppMultiselect
+                    <StudentPeriodFields
                         v-model="targetPeriod"
-                        :options="
-                            periods.map((period) => ({
-                                ...period,
-                                name: formatPeriodLabel(period),
-                            }))
-                        "
+                        :periods="periods"
                         field-label="Novo período"
-                        label="name"
-                        value-prop="id"
                         placeholder="Selecione o novo período"
-                        :searchable="true"
-                        :can-clear="true"
-                        :append-to-body="true"
                     />
                     <AppMultiselect
                         v-if="requiresPeriodChangeReason"

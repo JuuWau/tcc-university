@@ -19,7 +19,7 @@ class ScheduleSlotPolicy
         }
 
         if ($user->hasRole(Role::PROFESSOR)) {
-            return $this->isResponsible($user, $slot);
+            return $slot->date->lte(today()) && $this->isResponsible($user, $slot);
         }
 
         return false;
@@ -27,19 +27,23 @@ class ScheduleSlotPolicy
 
     public function updateAttendance(User $user, ScheduleSlot $slot): bool
     {
-        if ((int) $slot->university_id !== (int) $user->university_id) {
+        if (! $this->viewAttendance($user, $slot)) {
             return false;
         }
 
-        if ($user->hasRole(Role::ADMIN)) {
+        if ($user->hasRole(Role::ADMIN) || $slot->date->isToday()) {
             return true;
         }
 
-        if ($user->hasRole(Role::PROFESSOR)) {
-            return $slot->date->isToday() && $this->isResponsible($user, $slot);
-        }
+        return $slot->date->lt(today()) && $slot->attendanceReopenings()->activeFor($user)->exists();
+    }
 
-        return false;
+    public function requestAttendanceReopening(User $user, ScheduleSlot $slot): bool
+    {
+        return $user->hasRole(Role::PROFESSOR)
+            && ! $user->hasRole(Role::ADMIN)
+            && $slot->date->lt(today())
+            && $this->viewAttendance($user, $slot);
     }
 
     private function isResponsible(User $user, ScheduleSlot $slot): bool

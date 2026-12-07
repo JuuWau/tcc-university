@@ -10,9 +10,12 @@ use App\Models\ScheduleEnrollment;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 
 class AttendanceService
 {
@@ -48,15 +51,20 @@ class AttendanceService
 
         public function getAvailableDates(Clinic $clinic, int $periodId, User $user): Collection
         {
+                $isAdmin = $user->hasRole(Role::ADMIN);
+
                 return ScheduleSlot::query()
                         ->where('clinic_id', $clinic->id)
                         ->where('period_id', $periodId)
+                        ->when(! $isAdmin, fn ($query) => $query->where('date', '<=', today()))
                         ->when(
-                                $user->hasRole(Role::PROFESSOR),
+                                ! $isAdmin && $user->hasRole(Role::PROFESSOR),
                                 fn($query) => $query->whereHas(
                                         'responsibles',
                                         fn($query) => $query->where('users.id', $user->id)
-                                )
+                                )->withExists([
+                                        'attendanceReopenings as has_active_reopening' => fn ($query) => $query->activeFor($user),
+                                ])
                         )
                         ->orderBy('date')
                         ->orderBy('start_time')
@@ -65,28 +73,41 @@ class AttendanceService
 
         public function getStudents(ScheduleSlot $slot): Collection
         {
-                return ScheduleEnrollment::query()
-                        ->with('student.person')
-                        ->where('schedule_slot_id', $slot->id)
-                        ->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED)
-                        ->get();
+                return $this->studentsQuery($slot)->get();
         }
 
-        public function updateAttendance(ScheduleSlot $slot, array $data,): void
+        private function studentsQuery(ScheduleSlot $slot): Builder
         {
-                DB::transaction(function () use ($data, $slot) {
+                return $slot->enrollments()->getQuery()
+                        ->with('student.person')
+                        ->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED)
+                        ->orderBy('id');
+        }
 
-                        foreach ($data['students'] as $studentData) {
+        public function revision(Collection $enrollments): string
+        {
+                return hash('sha256', $enrollments->map(fn (ScheduleEnrollment $enrollment) =>
+                        $enrollment->id.':'.$enrollment->status
+                )->implode('|'));
+        }
 
-                                $enrollment = ScheduleEnrollment::query()
-                                        ->whereKey($studentData['id'])
-                                        ->where('schedule_slot_id', $slot->id)
-                                        ->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED)
-                                        ->lockForUpdate()
-                                        ->first();
+        public function updateAttendance(ScheduleSlot $slot, User $user, array $data): string
+        {
+                return DB::transaction(function () use ($data, $slot, $user) {
+                        $slot = ScheduleSlot::query()->lockForUpdate()->findOrFail($slot->id);
+                        $enrollments = $this->studentsQuery($slot)->lockForUpdate()->get()->keyBy('id');
+                        Gate::forUser($user)->authorize('updateAttendance', $slot);
 
-                                if (!$enrollment) {
-                                        continue;
+                        abort_unless($this->revision($enrollments) === $data['revision'], 409,
+                                'A chamada foi alterada desde que você a abriu. Recarregue antes de salvar.');
+
+                        foreach ($data['students'] as $index => $studentData) {
+                                $enrollment = $enrollments->get($studentData['id']);
+
+                                if (! $enrollment) {
+                                        throw ValidationException::withMessages([
+                                                "students.{$index}.id" => 'A inscrição não está disponível nesta sessão.',
+                                        ]);
                                 }
 
                                 $enrollment->fill([
@@ -121,6 +142,8 @@ class AttendanceService
                                         $changes,
                                 );
                         }
+
+                        return $this->revision($enrollments);
                 });
         }
 }

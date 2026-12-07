@@ -31,8 +31,8 @@ class AdminDashboardService
         $appointments = Appointment::query()->whereHas(
             'patient',
             fn ($query) => $query->where('university_id', $universityId),
-        )
-        ->where('status', Appointment::STATUS_COMPLETED);
+        );
+        $completedAppointments = (clone $appointments)->where('status', Appointment::STATUS_COMPLETED);
         $employees = User::query()->where('university_id', $universityId)->whereDoesntHave('student');
 
         $comparison = null;
@@ -42,7 +42,7 @@ class AdminDashboardService
             $comparison = [
                 'new_students' => $this->filterDates(clone $students, 'created_at', $previousStart, $previousEnd)->count(),
                 'new_patients' => $this->filterDates(clone $patients, 'created_at', $previousStart, $previousEnd)->count(),
-                'appointments' => $this->filterDates(clone $appointments, 'scheduled_start_at', $previousStart, $previousEnd)->count(),
+                'appointments' => $this->filterDates(clone $completedAppointments, 'scheduled_start_at', $previousStart, $previousEnd)->count(),
                 'employees' => $this->filterDates(clone $employees, 'created_at', $previousStart, $previousEnd)->count(),
             ];
         }
@@ -50,10 +50,11 @@ class AdminDashboardService
         $this->filterDates($students, 'created_at', $startDate, $endDate);
         $this->filterDates($patients, 'created_at', $startDate, $endDate);
         $this->filterDates($appointments, 'scheduled_start_at', $startDate, $endDate);
+        $this->filterDates($completedAppointments, 'scheduled_start_at', $startDate, $endDate);
         $this->filterDates($employees, 'created_at', $startDate, $endDate);
 
         $dateFormat = $this->evolutionDateFormat($filters->period, $startDate, $endDate);
-        $appointmentsByDate = $this->totalsByDate(clone $appointments, 'scheduled_start_at', $dateFormat);
+        $appointmentsByDate = $this->totalsByDate($completedAppointments, 'scheduled_start_at', $dateFormat);
         $studentsByDate = $this->totalsByDate($students, 'created_at', $dateFormat);
         $patientsByDate = $this->totalsByDate($patients, 'created_at', $dateFormat);
         $labels = $this->evolutionLabels(

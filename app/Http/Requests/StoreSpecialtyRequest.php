@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Validation\UniversityRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSpecialtyRequest extends FormRequest
@@ -22,7 +23,7 @@ class StoreSpecialtyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:3', 'max:255', 'unique:specialties,name'],
+            'name' => ['required', 'string', 'min:3', 'max:255', UniversityRule::unique('specialties', 'name')],
         ];
     }
 
@@ -31,7 +32,7 @@ class StoreSpecialtyRequest extends FormRequest
         return [
             'name.required' => 'O nome da especialidade é obrigatório.',
             'name.min' => 'O nome deve ter no mínimo 3 caracteres.',
-            'name.unique' => 'Essa especialidade já existe.',
+            'name.unique' => 'Já existe uma especialidade com esse nome nesta universidade.',
         ];
     }
 }

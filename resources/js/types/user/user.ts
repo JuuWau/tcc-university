@@ -18,15 +18,24 @@ export interface PersonOption {
     name: string;
 }
 
+export const USER_STATUS_LABELS = {
+    pending: 'Pendente',
+    active: 'Ativo',
+    inactive: 'Inativo',
+} as const;
+
+export type UserStatus = keyof typeof USER_STATUS_LABELS;
+
 export interface UserWithInvite {
     id: number;
     email: string;
     created_at?: string;
     updated_at?: string;
     deleted_at?: string | null;
+    status: UserStatus;
     person: PersonOption | null;
     role: RoleOption;
-    invite?: UserInvite | null;
+    invite: Pick<UserInvite, 'used_at' | 'expires_at'> | null;
 }
 
 export interface Address {

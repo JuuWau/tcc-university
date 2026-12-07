@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\StudentPeriod;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -17,20 +18,22 @@ class PeriodService
 {
         public function paginate(PeriodTableFiltersData $filters): LengthAwarePaginator
         {
+                $search = Str::of($filters->search ?? '')
+                        ->replace(['º', 'ª', '°'], ' ')
+                        ->squish()
+                        ->lower()
+                        ->toString();
+
                 $query = Period::query()
                         ->when(
                                 $filters->universityId,
                                 fn ($q) => $q->where('university_id', $filters->universityId)
                         )
-                        ->when($filters->search, function ($query) use ($filters) {
-                                $query->where(function ($q) use ($filters) {
-                                        $search = $filters->search;
-
-                                        $q->where('academic_year', 'like', "%{$search}%")
-                                                ->orWhere('semester', 'like', "%{$search}%")
-                                                ->orWhere('calendar_year', 'like', "%{$search}%");
-                                });
-                        });
+                        ->when($search !== '', fn ($query) => $query->whereRaw(
+                                "(CAST(academic_year AS TEXT) || ' ano ' || CAST(semester AS TEXT)
+                                        || ' semestre de ' || CAST(calendar_year AS TEXT)) LIKE ?",
+                                ["%{$search}%"],
+                        ));
 
                 $query->orderBy($filters->sortField, $filters->sortDir)
                         ->orderBy('id', $filters->sortDir);

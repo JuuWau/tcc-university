@@ -105,7 +105,7 @@ const actionLogs = useUserActionLogs(
 
 provide(UserActionLogsContextKey, actionLogs);
 
-type StudentTab = 'personal' | 'calendar' | 'clinics' | 'appointments' | 'logs';
+type StudentTab = 'personal' | 'calendar' | 'appointments' | 'logs';
 
 const activeTab = ref<StudentTab>(
     'personal',
@@ -122,7 +122,6 @@ const tabs: {
         label: 'Agenda',
         permission: 'students.personal-page.viewSchedule',
     },
-    { key: 'clinics', label: 'Clínicas' },
     { key: 'appointments', label: 'Atendimentos' },
     {
         key: 'logs',

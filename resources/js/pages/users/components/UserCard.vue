@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import type { UserWithInvite } from '@/types/user/user';
+import { USER_STATUS_LABELS, type UserStatus, type UserWithInvite } from '@/types/user/user';
 import { BadgeMinus, Eye, Mail, CircleCheck, Trash2 } from 'lucide-vue-next';
-import { computed } from 'vue';
 
-const props = defineProps<{
+defineProps<{
 	user: UserWithInvite;
 	onResend?: (user: UserWithInvite) => void;
 	onView?: (user: UserWithInvite) => void;
@@ -12,19 +11,10 @@ const props = defineProps<{
 	onDelete?: (user: UserWithInvite) => void;
 }>();
 
-const status = computed(() => {
-	const invite = props.user.invite;
-
-	if (props.user.deleted_at) return 'Inativo';
-	if (invite && !invite.used_at) return 'Pendente';
-
-	return 'Ativo';
-});
-
-const statusClasses: Record<string, string> = {
-	Ativo: 'bg-green-200 text-green-800',
-	Inativo: 'bg-gray-300 text-gray-500',
-	Pendente: 'bg-yellow-100 text-yellow-800',
+const statusClasses: Record<UserStatus, string> = {
+	active: 'bg-green-200 text-green-800',
+	inactive: 'bg-gray-300 text-gray-500',
+	pending: 'bg-yellow-100 text-yellow-800',
 };
 </script>
 
@@ -52,16 +42,13 @@ const statusClasses: Record<string, string> = {
 		<div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
 			<span
 				class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold"
-				:class="
-					statusClasses[status] ??
-					'bg-gray-100 text-gray-800'
-				"
+				:class="statusClasses[user.status]"
 			>
-				{{ status }}
+				{{ USER_STATUS_LABELS[user.status] }}
 			</span>
 
                         <div class="flex items-center gap-4">
-                                <template v-if="status === 'Pendente'">
+                                <template v-if="user.status === 'pending' && user.invite && !user.invite.used_at">
                                         <Mail
                                                 class="cursor-pointer text-blue-500 hover:text-blue-700"
                                                 :size="20"
@@ -77,7 +64,7 @@ const statusClasses: Record<string, string> = {
                                         />
                                 </template>
 
-                                <template v-else-if="status === 'Ativo'">
+                                <template v-else-if="user.status !== 'inactive'">
                                         <Eye
                                                 class="cursor-pointer text-blue-600 hover:text-blue-800"
                                                 :size="20"
@@ -93,7 +80,7 @@ const statusClasses: Record<string, string> = {
                                         />
                                 </template>
 
-                                <template v-else-if="status === 'Inativo'">
+                                <template v-else>
                                         <Eye
                                                 class="cursor-pointer text-blue-600 hover:text-blue-800"
                                                 :size="20"

@@ -6,6 +6,7 @@ import { useTemplateRef } from 'vue';
 // Components
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
+import BaseInput from '@/components/inputs/BaseInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -17,7 +18,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const passwordInput = useTemplateRef('passwordInput');
@@ -48,7 +48,7 @@ const passwordInput = useTemplateRef('passwordInput');
                     <Form
                         v-bind="ProfileController.destroy.form()"
                         reset-on-success
-                        @error="() => passwordInput?.$el?.focus()"
+                        @error="() => passwordInput?.focus()"
                         :options="{
                             preserveScroll: true,
                         }"
@@ -73,12 +73,13 @@ const passwordInput = useTemplateRef('passwordInput');
                             <Label for="password" class="sr-only"
                                 >Password</Label
                             >
-                            <Input
+                            <BaseInput
                                 id="password"
                                 type="password"
                                 name="password"
                                 ref="passwordInput"
                                 placeholder="Password"
+                                class="h-9"
                             />
                             <InputError :message="errors.password" />
                         </div>

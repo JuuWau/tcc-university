@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PasswordVisibilityButton from '@/components/inputs/PasswordVisibilityButton.vue';
 import { computed, ref } from 'vue';
 
 import type { Component } from 'vue';
@@ -103,13 +104,20 @@ const inputValue = computed({
 				:autocomplete="autocomplete"
 				v-bind="$attrs"
 				:class="[
-					'w-full rounded-lg border bg-white py-2.5 pr-3 text-sm text-gray-900 transition-[border-color,box-shadow] placeholder:text-gray-400 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100',
+					'w-full rounded-lg border bg-white py-2.5 text-sm text-gray-900 transition-[border-color,box-shadow] placeholder:text-gray-400 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100',
+					type === 'password' ? 'pr-11 [&::-ms-reveal]:hidden' : 'pr-3',
 					icon ? 'pl-9' : 'pl-3',
 					error
 						? 'border-red-300 focus:border-red-500 focus:ring-red-100'
 						: 'border-gray-300 focus:border-sky-500 focus:ring-sky-100',
 				]"
 				@input="emit('input', $event)"
+			/>
+
+			<PasswordVisibilityButton
+				v-if="type === 'password'"
+				:get-input="() => inputRef"
+				:disabled="disabled"
 			/>
 		</div>
 

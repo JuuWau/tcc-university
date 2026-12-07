@@ -8,15 +8,20 @@ use App\Http\Requests\UpdateAttendanceRequest;
 use App\Http\Resources\AttendanceClinicResource;
 use App\Http\Resources\AttendanceDateResource;
 use App\Http\Resources\AttendanceStudentResource;
+use App\Models\AttendanceReopening;
 use App\Models\Clinic;
+use App\Models\Role;
 use App\Models\ScheduleSlot;
 use App\Services\AttendanceService;
 use App\Services\ClinicService;
 use App\Services\PeriodService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class AttendanceController extends Controller
@@ -29,9 +34,11 @@ class AttendanceController extends Controller
         protected PeriodService $periodService,
     ) {}
 
-    public function clinics()
+    public function clinics(Request $request)
     {
-        return Inertia::render('attendance/AttendanceClinics');
+        return Inertia::render('attendance/AttendanceClinics', [
+            'canReviewReopenings' => $request->user()->hasRole(Role::ADMIN) && $request->user()->can('attendance.update'),
+        ]);
     }
 
     public function clinicsTable(AttendanceClinicsTableRequest $request)
@@ -66,6 +73,7 @@ class AttendanceController extends Controller
             'initialSlotId' => $request->filled('slot_id')
                 ? $request->integer('slot_id')
                 : null,
+            'reopeningReasons' => AttendanceReopening::REASONS,
         ]);
     }
 
@@ -80,6 +88,7 @@ class AttendanceController extends Controller
         return Inertia::render('attendance/AttendanceClinic', [
             'clinic' => new AttendanceClinicResource($clinic),
             'periods' => $this->periodService->getPeriods($universityId),
+            'reopeningReasons' => AttendanceReopening::REASONS,
         ]);
     }
 
@@ -105,25 +114,42 @@ class AttendanceController extends Controller
     public function getStudents(Request $request, ScheduleSlot $slot): JsonResponse
     {
         $this->authorize('viewAttendance', $slot);
+        $user = $request->user();
+        $canUpdate = $user->can('attendance.update');
+        $students = $this->attendanceService->getStudents($slot);
+        $reopening = $user->hasRole(Role::PROFESSOR) && ! $user->hasRole(Role::ADMIN)
+            ? $slot->attendanceReopenings()->where('requested_by', $user->id)->latest('id')->first()
+            : null;
+        $reopeningStatus = $reopening?->displayStatus();
 
         return response()->json([
-            'students' => AttendanceStudentResource::collection(
-                $this->attendanceService->getStudents($slot)
-            )->resolve(),
+            'students' => AttendanceStudentResource::collection($students)->resolve(),
+            'revision' => $this->attendanceService->revision($students),
+            'editable' => $canUpdate && $user->can('updateAttendance', $slot),
+            'can_request_reopening' => $canUpdate && $user->can('requestAttendanceReopening', $slot)
+                && ! in_array($reopeningStatus, [AttendanceReopening::PENDING, AttendanceReopening::APPROVED], true),
+            'reopening' => $reopening ? [
+                'status' => $reopeningStatus,
+                'expires_at' => $reopening->expires_at?->toIso8601String(),
+            ] : null,
         ]);
     }
 
     public function updateAttendance(UpdateAttendanceRequest $request, ScheduleSlot $slot): JsonResponse
     {
         try {
-            $this->attendanceService->updateAttendance(
+            $revision = $this->attendanceService->updateAttendance(
                 $slot,
+                $request->user(),
                 $request->validated()
             );
 
             return response()->json([
                 'message' => 'Presença salva com sucesso.',
+                'revision' => $revision,
             ]);
+        } catch (AuthorizationException|HttpExceptionInterface|ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             report($e);
 

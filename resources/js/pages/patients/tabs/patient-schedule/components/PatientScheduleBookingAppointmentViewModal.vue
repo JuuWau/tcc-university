@@ -168,10 +168,13 @@ async function submit() {
             }
         });
 
-        const firstError = result.error.issues[0]?.path[0];
+        const firstIssue = result.error.issues[0];
+        toast.error(firstIssue.message);
 
-        if (firstError) {
-            focusFirstError(firstError as string);
+        const firstError = firstIssue.path[0];
+
+        if (typeof firstError === 'string') {
+            focusFirstError(firstError);
         }
 
         return;

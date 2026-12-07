@@ -19,6 +19,7 @@ use App\Models\ScheduleEnrollment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -210,42 +211,30 @@ class PatientService
                         $changes = ActivityLogService::getChanges($patient);
 
                         $address = $patient->address()->firstOrNew();
+                        $addressData = Arr::only($data, $address->getFillable());
+                        $address->fill($addressData);
 
-                        $address->fill([
-                                'cep' => $data['cep'] ?? null,
-                                'street' => $data['street'] ?? null,
-                                'number' => $data['number'] ?? null,
-                                'neighborhood' => $data['neighborhood'] ?? null,
-                                'city' => $data['city'] ?? null,
-                                'state' => $data['state'] ?? null,
-                                'complement' => $data['complement'] ?? null,
-                        ]);
+                        $addressChanges = [];
+                        if ($address->exists) {
+                                $addressChanges = ActivityLogService::getChanges($address, ActivityLogPrefixes::ADDRESS);
+                        } elseif (Arr::whereNotNull($addressData) !== []) {
+                                $addressChanges = ActivityLogService::getCreatedChanges($address, ActivityLogPrefixes::ADDRESS);
+                        }
 
-                        $changes = array_merge(
-                                $changes,
-                                $address->exists
-                                        ? ActivityLogService::getChanges(
-                                                $address,
-                                                ActivityLogPrefixes::ADDRESS,
-                                        )
-                                        : ActivityLogService::getCreatedChanges(
-                                                $address,
-                                                ActivityLogPrefixes::ADDRESS,
-                                        ),
-                        );
-
-                        if (empty($changes)) {
+                        if (empty($changes) && empty($addressChanges)) {
                                 return $patient;
                         }
 
                         $patient->save();
-                        $address->save();
+                        if ($addressChanges !== []) {
+                                $address->save();
+                        }
 
                         ActivityLogService::updated(
                                 ActivityModules::PATIENTS,
                                 "Atualizou o paciente '{$patient->name}'.",
                                 $patient,
-                                $changes,
+                                array_merge($changes, $addressChanges),
                         );
 
                         return $patient;

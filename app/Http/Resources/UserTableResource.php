@@ -18,6 +18,11 @@ class UserTableResource extends JsonResource
             'id' => $this->id,
             'email' => $this->email,
             'email_verified_at' => $this->email_verified_at,
+            'status' => match (true) {
+                $this->trashed() => 'inactive',
+                $this->hasVerifiedEmail() => 'active',
+                default => 'pending',
+            },
             'person' => [
                 'name' => $this->person?->name,
             ],
@@ -26,10 +31,10 @@ class UserTableResource extends JsonResource
                 'name' => $this->roles->first()?->name,
                 'slug' => $this->roles->first()?->slug,
             ],
-            'invite' => [
-                'used_at' => $this->invite?->used_at,
-                'expires_at' => $this->invite?->expires_at,
-            ],
+            'invite' => $this->invite ? [
+                'used_at' => $this->invite->used_at,
+                'expires_at' => $this->invite->expires_at,
+            ] : null,
             'deleted_at' => $this->deleted_at,
         ];
     }

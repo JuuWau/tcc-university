@@ -132,6 +132,42 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertSame(2, Appointment::where('student_id', $student->id)->where('status', Appointment::STATUS_COMPLETED)->count());
     }
 
+    public function test_demo_profiles_have_the_data_needed_for_the_edit_forms(): void
+    {
+        $this->seed(DemoScenarioSeeder::class);
+
+        $admin = User::where('email', 'admin@demo.acadent.test')->firstOrFail();
+        $this->actingAs($admin);
+
+        $profiles = $admin->university->users()->whereNotNull('email_verified_at')
+            ->with(['person.address', 'student'])->get();
+
+        foreach ($profiles as $user) {
+            $person = $user->person;
+            $route = $user->student ? route('students.update', $user->student) : route('users.update', $user);
+
+            $this->patchJson($route, [
+                'email' => $user->email,
+                ...$person->only(['name', 'cpf', 'birth_date', 'phone']),
+                ...($person->address?->only(['cep', 'street', 'number', 'neighborhood', 'city', 'state']) ?? []),
+            ])->assertOk();
+        }
+
+        $invitePending = User::where('email', 'aluno13@demo.acadent.test')->firstOrFail();
+        $this->assertNull($invitePending->person->cpf);
+
+        foreach (['A-0001' => 'adult', 'P-0017' => 'pediatrics', 'A-0019' => 'adult'] as $code => $type) {
+            $patient = $admin->university->patients()->where('code', $code)->firstOrFail();
+            $this->assertSame($type, $patient->patient_type);
+            $this->assertNotEmpty($patient->cpf);
+            $this->assertNotEmpty($patient->phone);
+
+            $this->patchJson(route('patients.update', $patient), $patient->only([
+                'name', 'email', 'cpf', 'phone', 'birth_date', 'biological_sex', 'patient_type',
+            ]))->assertOk();
+        }
+    }
+
     public function test_demo_is_repeatable_and_preserves_existing_data_and_role_permissions(): void
     {
         $this->travelTo(Carbon::parse('2027-01-02 10:00:00'));
@@ -143,12 +179,28 @@ class DemoScenarioSeederTest extends TestCase
 
         $this->seed(DemoScenarioSeeder::class);
         $university = University::where('slug', DemoScenarioSeeder::UNIVERSITY_SLUG)->firstOrFail();
+        $manualUser = User::factory()->create(['university_id' => $university->id, 'email' => 'manual@demo.acadent.test']);
+        $manualPerson = $manualUser->person()->create([
+            'university_id' => $university->id,
+            'name' => 'Perfil criado manualmente',
+        ]);
+        $professor = $university->users()->where('email', 'professor02@demo.acadent.test')->firstOrFail()->person;
+        $originalCpf = $professor->cpf;
+        $professor->update(['cpf' => null, 'phone' => '(11) 00000-2222']);
+        $professor->address()->update(['number' => '51', 'neighborhood' => null]);
+        $existingUser->person()->create([
+            'university_id' => $existingUser->university_id,
+            'name' => 'Pessoa fora da demonstração',
+            'cpf' => $originalCpf,
+        ]);
         $patient = $university->patients()->where('code', 'A-0001')->firstOrFail();
         $patient->update(['name' => 'Nome atualizado no teste manual']);
         $evaluation = $patient->evaluations()->firstOrFail();
         $evaluation->update(['notes' => 'Anotações editadas no teste manual.']);
         $additionalPatient = $university->patients()->where('code', 'A-0019')->firstOrFail();
-        $additionalPatient->update(['code' => 'A-0050']);
+        $additionalPatient->update(['code' => 'A-0050', 'phone' => null]);
+        $pediatricPatient = $university->patients()->where('code', 'P-0017')->firstOrFail();
+        $pediatricPatient->update(['patient_type' => 'pediatric']);
         $this->assertSame(1, $additionalPatient->evaluations()->forceDelete());
 
         $this->seed(DemoScenarioSeeder::class);
@@ -168,6 +220,16 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertSame($additionalPatient->students()->firstOrFail()->user_id, $additionalPatient->evaluations()->sole()->user_id);
         $this->assertSame('Nome atualizado no teste manual', $patient->fresh()->name);
         $this->assertSame('A-0050', $additionalPatient->fresh()->code);
+        $this->assertNotEmpty($additionalPatient->fresh()->phone);
+        $this->assertSame('pediatrics', $pediatricPatient->fresh()->patient_type);
+        $professor->refresh();
+        $this->assertNotEmpty($professor->cpf);
+        $this->assertNotSame($originalCpf, $professor->cpf);
+        $this->assertSame('(11) 00000-2222', $professor->phone);
+        $this->assertSame('51', $professor->address->number);
+        $this->assertNotEmpty($professor->address->neighborhood);
+        $this->assertNull($existingUser->person->phone);
+        $this->assertNull($manualPerson->fresh()->cpf);
         $this->assertSame(['existing.custom.permission'], $existingUser->fresh()->getAllPermissions()->pluck('name')->all());
     }
 }

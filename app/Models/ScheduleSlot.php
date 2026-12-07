@@ -76,6 +76,11 @@ class ScheduleSlot extends Model
         return $this->hasMany(ScheduleEnrollment::class);
     }
 
+    public function attendanceReopenings(): HasMany
+    {
+        return $this->hasMany(AttendanceReopening::class);
+    }
+
     public function occupiedEnrollments(): HasMany
     {
         return $this->enrollments()->where('status', '!=', ScheduleEnrollment::STATUS_CANCELED);

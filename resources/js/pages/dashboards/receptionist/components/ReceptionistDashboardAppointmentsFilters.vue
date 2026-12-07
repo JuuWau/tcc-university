@@ -79,6 +79,7 @@ if (!appointmentsFilter) {
         <AppMultiselect
                 v-model="appointmentsFilter.periodId.value"
                 :options="dashboard.periods.value"
+                period-search
                 label="label"
                 value-prop="value"
                 placeholder="Todos os períodos"

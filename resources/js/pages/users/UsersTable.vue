@@ -3,7 +3,7 @@ import StatusBadge from '@/components/badges/StatusBadge.vue';
 import CreateButton from '@/components/buttons/CreateButton.vue';
 import UserTableActionsButtons from '@/components/buttons/UserTableActionsButtons.vue';
 import { RefreshTableKey } from '@/keys/users/userKeys';
-import type { UserWithInvite } from '@/types/user/user';
+import { USER_STATUS_LABELS, type UserStatus, type UserWithInvite } from '@/types/user/user';
 import { AgGridVue } from 'ag-grid-vue3';
 import axios from 'axios';
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -14,7 +14,7 @@ import BaseInput from '@/components/inputs/BaseInput.vue';
 
 const emit = defineEmits(['create', 'resend', 'view', 'deactivate', 'activate', 'delete']);
 
-type StatusFilter = 'all' | 'pending' | 'active' | 'inactive';
+type StatusFilter = 'all' | UserStatus;
 type SortField = 'name' | 'email' | 'created_at';
 type SortDir = 'asc' | 'desc';
 
@@ -35,9 +35,7 @@ const activeStatus = ref<StatusFilter>('all');
 
 const statusLabel: Record<StatusFilter, string> = {
     all: 'Todos',
-    pending: 'Pendente',
-    active: 'Ativo',
-    inactive: 'Inativo',
+    ...USER_STATUS_LABELS,
 };
 
 const search = ref('');
@@ -176,14 +174,8 @@ const columnDefs = [
         headerName: 'Status',
         colId: 'status',
         filter: false,
-        valueGetter: (params: any) => {
-            const user = params.data;
-            if (user?.deleted_at) return 'Inativo';
-            const invite = user?.invite;
-            if (!invite) return 'Ativo';
-            if (invite.used_at) return 'Ativo';
-            return 'Pendente';
-        },
+        valueGetter: ({ data }: { data?: UserWithInvite }) =>
+            data ? USER_STATUS_LABELS[data.status] : '',
         cellRenderer: StatusBadge,
     },
     {
