@@ -43,26 +43,17 @@ class AppointmentService
                         ->get();
 
 
-                $slot = ScheduleSlot::query()
-                        ->where('clinic_id', $clinicId)
-                        ->when(
-                                $date,
-                                fn($query) => $query->whereDate('date', $date)
-                        )
-                        ->first();
-
-
                 $enrollment = ScheduleEnrollment::query()
+                        ->with('slot')
                         ->where('student_id', $studentId)
-                        ->when(
-                                $slot,
-                                fn($query) => $query->where(
-                                        'schedule_slot_id',
-                                        $slot->id
-                                )
-                        )
+                        ->whereHas('slot', fn($query) => $query
+                                ->when($clinicId, fn($slot) => $slot->where('clinic_id', $clinicId))
+                                ->when($date, fn($slot) => $slot->whereDate('date', $date)))
+                        ->orderBy('id')
                         ->first();
 
+                $slot = $enrollment?->slot;
+                $slot?->setRelation('enrollment', $enrollment);
 
                 return [
                         'slot' => $slot,
@@ -138,21 +129,11 @@ class AppointmentService
 
                         $scheduledEndAt = Carbon::parse($data['scheduled_end_at']);
 
-                        $enrollment = ScheduleEnrollment::query()
-                                ->where('student_id', $appointment->student_id)
-                                ->whereHas('slot', function ($query) use ($scheduledStartAt) {
-                                        $query->whereDate(
-                                                'date',
-                                                $scheduledStartAt->toDateString()
-                                        );
-                                })
-                                ->first();
-
-                        if (!$enrollment) {
-                                throw new \DomainException(
-                                        'Não existe agenda aberta para esta data.'
-                                );
-                        }
+                        $enrollment = $this->resolveStudentBookingEnrollment(
+                                $appointment->student_id,
+                                $appointment->schedule_enrollment_id,
+                                $scheduledStartAt,
+                        );
 
                         $this->assertNoConflict(
                                 $enrollment,
@@ -243,21 +224,11 @@ class AppointmentService
 
                         $this->validateStudentBookingDeadline($scheduledStartAt);
 
-                        $enrollment = ScheduleEnrollment::query()
-                                ->where('student_id', $studentId)
-                                ->whereHas('slot', function ($query) use ($scheduledStartAt) {
-                                        $query->whereDate(
-                                                'date',
-                                                $scheduledStartAt->toDateString()
-                                        );
-                                })
-                                ->first();
-
-                        if (!$enrollment) {
-                                throw new \DomainException(
-                                        'Não existe agenda aberta para esta data.'
-                                );
-                        }
+                        $enrollment = $this->resolveStudentBookingEnrollment(
+                                $studentId,
+                                (int) $data['schedule_enrollment_id'],
+                                $scheduledStartAt,
+                        );
 
                         $this->assertNoConflict(
                                 $enrollment,
@@ -284,6 +255,29 @@ class AppointmentService
                                 'enrollment.slot',
                         ]);
                 });
+        }
+
+        private function resolveStudentBookingEnrollment(int $studentId, int $enrollmentId, Carbon $date): ScheduleEnrollment
+        {
+                $enrollments = ScheduleEnrollment::query()
+                        ->with('slot')
+                        ->where('student_id', $studentId);
+                $enrollment = (clone $enrollments)->find($enrollmentId);
+                $slot = $enrollment?->slot;
+
+                if (!$slot) {
+                        throw new \DomainException('Não existe agenda aberta para esta data.');
+                }
+
+                if ($slot->date->isSameDay($date)) {
+                        return $enrollment;
+                }
+
+                return $enrollments->whereHas('slot', fn($query) => $query
+                        ->where('clinic_id', $slot->clinic_id)
+                        ->whereDate('date', $date->toDateString()))
+                        ->orderBy('id')
+                        ->first() ?? throw new \DomainException('Não existe agenda aberta para esta data.');
         }
 
         public function getAvailableDays(array $filters): array

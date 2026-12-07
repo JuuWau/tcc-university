@@ -202,6 +202,49 @@ class RouteAuthorizationTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_student_calendar_uses_the_selected_clinic_when_two_schedules_share_the_date(): void
+    {
+        $student = $this->makeStudent();
+        $patient = $this->makePatient($student);
+        $otherEnrollment = $this->makeEnrollment($student);
+        $enrollment = $this->makeEnrollment($student);
+        $payload = $this->bookingPayload($enrollment, $patient);
+
+        Appointment::query()->create([
+            ...$this->bookingPayload($otherEnrollment, $patient),
+            'student_id' => $student->id,
+        ]);
+
+        $this->actingAs($student->user);
+        $storeUrl = route('student-calendar.store', $student);
+        $appointmentId = $this->postJson($storeUrl, $payload)
+            ->assertOk()
+            ->assertJsonPath('data.schedule_enrollment_id', $enrollment->id)
+            ->json('data.id');
+
+        $this->getJson(route('student-calendar.listByStudent', [
+            'student' => $student,
+            'clinic_id' => $enrollment->slot->clinic_id,
+            'date' => $enrollment->slot->date->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('slot.id', $enrollment->slot->id)
+            ->assertJsonPath('slot.schedule_enrollment_id', $enrollment->id)
+            ->assertJsonPath('schedule_enrollment_id', $enrollment->id)
+            ->assertJsonCount(1, 'appointments')
+            ->assertJsonPath('appointments.0.id', $appointmentId);
+
+        $this->putJson(route('student-calendar.updateAppointment', $appointmentId), [
+            ...$payload,
+            'notes' => 'Consulta atualizada',
+        ])->assertOk()
+            ->assertJsonPath('data.schedule_enrollment_id', $enrollment->id);
+
+        $this->postJson($storeUrl, $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Já existe um agendamento neste horário.');
+    }
+
     #[DataProvider('bookingCalendars')]
     public function test_student_must_book_at_least_24_hours_in_advance(string $routeName): void
     {

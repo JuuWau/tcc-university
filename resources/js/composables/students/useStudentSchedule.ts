@@ -94,11 +94,11 @@ export function useStudentSchedule(studentId: number) {
 
             dayEvents.value = response.data.appointments;
 
-            slotStartTime.value = response.data.slot.start_time;
+            slotStartTime.value = response.data.slot?.start_time ?? null;
 
-            slotEndTime.value = response.data.slot.end_time;
+            slotEndTime.value = response.data.slot?.end_time ?? null;
 
-            allowProcedureBooking.value = response.data.slot.allow_procedure_booking;
+            allowProcedureBooking.value = response.data.slot?.allow_procedure_booking ?? null;
 
             scheduleEnrollmentId.value = response.data.schedule_enrollment_id;
 
