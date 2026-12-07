@@ -4,7 +4,8 @@ import { computed, inject, reactive, ref, watch } from 'vue';
 import axios from 'axios';
 import { toast } from 'vue3-toastify';
 import AppMultiselect from '@/components/AppMultiselect.vue';
-import { PatientScheduleBookingContextKey, PatientScheduleViewModalKey, type PatientScheduleBookingAppointment } from '@/keys/patients/patientScheduleBookingKeys';
+import { PatientScheduleBookingContextKey, PatientScheduleViewModalKey } from '@/keys/patients/patientScheduleBookingKeys';
+import type { PatientScheduleBookingAppointment } from '@/types/patient/patientScheduleBooking';
 import { formatDateBr } from '@/src/utils/formatters';
 import { patientScheduleBookingSchema } from '@/schemas/patientScheduleBooking.schema';
 import CancelButton from '@/components/buttons/CancelButton.vue';
@@ -12,6 +13,7 @@ import SaveButton from '@/components/buttons/SaveButton.vue';
 import { Pencil } from 'lucide-vue-next';
 import BaseInput from '@/components/inputs/BaseInput.vue';
 import FormHeader from '@/components/form/FormHeader.vue';
+import { Button } from '@/components/ui/button';
 
 const modal = inject(PatientScheduleViewModalKey);
 const booking = inject(PatientScheduleBookingContextKey);

@@ -27,6 +27,10 @@ export interface PatientScheduleBookingContext {
     selectedDate: Ref<string | null>;
     selectedTime: Ref<string | null>;
 
+    currentMonth: Ref<Date>;
+    monthDays: ComputedRef<{ date: string; day: number }[]>;
+    monthLabel: ComputedRef<string>;
+
     procedureOptions: Ref<PatientScheduleBookingOption[]>;
 
     availableDays: Ref<PatientScheduleBookingDay[]>;
@@ -66,8 +70,8 @@ export interface PatientScheduleBookingContext {
 
 export interface PatientScheduleBookingTime {
     schedule_enrollment_id: number;
-    start: string;
-    end: string;
+    start_time: string;
+    end_time: string;
     allow_procedure_booking: boolean;
 }
 
@@ -89,13 +93,6 @@ export interface PatientScheduleBookingAppointment {
 export interface PatientScheduleViewModal {
     isOpen: Ref<boolean>;
     appointment: Ref<PatientScheduleBookingAppointment | null>;
-    initialData: Ref<{
-        date: string;
-        start_time: string;
-        end_time: string;
-    }>;
-    patientOptions: Ref<any[]>;
-    procedureOptions: Ref<any[]>;
 }
 
 export interface PatientScheduleCreateData {

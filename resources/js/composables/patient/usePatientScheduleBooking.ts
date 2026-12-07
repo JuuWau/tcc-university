@@ -234,7 +234,10 @@ export function usePatientScheduleBooking(patientId: number, patientName: string
         loadingAvailability.value = true;
 
         try {
-            const { data } = await axios.get(
+            const { data } = await axios.get<{
+                available_times: PatientScheduleBookingTime[];
+                appointments: PatientScheduleBookingAppointment[];
+            }>(
                 `/patient-calendar/${patientId}/available-times`,
                 {
                     params: {
@@ -428,6 +431,7 @@ export function usePatientScheduleBooking(patientId: number, patientName: string
         loadClinics,
         loadPeriods,
         loadStudents,
+        loadAvailableDays,
         loadAvailableTimes,
         loadProcedures,
         updateAppointmentTime,
